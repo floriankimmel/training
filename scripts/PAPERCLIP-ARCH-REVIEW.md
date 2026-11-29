@@ -30,7 +30,7 @@ Hard rules:
    Before opening a PR, check `gh pr list --head NAME/DATE --state all`: reuse an existing PR, never open a second one.
    In each worktree: ln -s REPO/db/.venv db/.venv (db/ is git-ignored). If a test needs db/training.duckdb, copy it in; never write to REPO/db.
 
-1. Architecture pass (worktree WT/arch-DATE): run /mattpocock-skills:improve-codebase-architecture. From its candidates pick at most ONE: the best value-to-risk deepening. Implement it. No worthwhile candidate = no change, skip to step 3.
+1. Architecture pass (worktree WT/arch-DATE): run the improve-codebase-architecture skill. The skill is user-only (disable-model-invocation), so the Skill tool refuses it: Read `~/.claude/plugins/marketplaces/mattpocock/skills/engineering/improve-codebase-architecture/SKILL.md` (missing: newest `~/.claude/plugins/cache/*/mattpocock-skills/*/skills/engineering/improve-codebase-architecture/SKILL.md`) and follow its steps directly. From its candidates pick at most ONE: the best value-to-risk deepening. Implement it. No worthwhile candidate = no change, skip to step 3.
 
 2. Domain-model pass (worktree WT/domain-DATE): run /mattpocock-skills:domain-modeling. Reconcile GLOSSARY.md and docs/adr/ with the terms the code and docs really use: fix drift, add missing terms, sharpen ambiguous ones, record an ADR only for a decision already visible in the code. Do not rename athlete-facing training terms. Nothing to fix = no change.
 
