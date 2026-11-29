@@ -5,7 +5,8 @@ global time range + sport variables, synced crosshair) with a training-calendar 
 annual plan, workout analysis).
 
 ```sh
-db/.venv/bin/python -m training dashboard          # dev server, http://localhost:1600
+make dashboard                                    # dev server, http://localhost:1600 (= python -m training dashboard)
+make dashboard-prod                               # production build + node server
 db/.venv/bin/python -m training dashboard --build  # production build + node server
 tailscale serve --bg --https=1600 http://localhost:1600   # tailnet: https://<host>.<tailnet>.ts.net:1600
 ```
