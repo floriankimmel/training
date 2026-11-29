@@ -1,5 +1,5 @@
 ---
-// App shell, monitoring-board style: sidebar (grouped nav) · toolbar (breadcrumb, time range, sport, refresh, kiosk)
+// App shell, monitoring-board style: sidebar (grouped nav) · toolbar (breadcrumb, time range, sport, refresh)
 // · board · coach drawer. Global variables live in the URL (?range=, ?sport=; lib/range.ts).
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
@@ -102,7 +102,6 @@ const asOf = shell.lastActivity
           <GitStatus client:load />
           <Toolbar client:load range={range} sport={sport} sportAware={sportAware} rangeAware={rangeAware} />
           <ThemeToggle client:load />
-          <button type="button" id="coach-toggle" class="btn min-h-8! text-xs! px-2.5!" title="Coach (i, ⌘K)">Coach</button>
         </div>
       </header>
 
@@ -167,10 +166,6 @@ const asOf = shell.lastActivity
     document.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const el = document.documentElement;
-      if (t.closest('#coach-toggle')) {
-        if (el.dataset.coachOpen === '1') delete el.dataset.coachOpen;
-        else document.dispatchEvent(new CustomEvent('coach-focus'));
-      }
       if (t.closest('#nav-toggle')) {
         const mini = el.dataset.nav !== 'mini';
         if (mini) el.dataset.nav = 'mini'; else delete el.dataset.nav;
