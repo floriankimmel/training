@@ -10,6 +10,7 @@ Sections:
   2. Readiness    — training.readiness gate (GLOSSARY: Readiness, Recovery-Flag) + training.weight trend
                     + Feldtest-Gate (training.feldtest) in the 2 weeks before the planned test
   3. Outcome      — run pace at fixed HR on flat runs (fitness signal, terrain-robust)
+  4. Entkopplung  — Pa:HR drift per run >= 60 min in the last DECOUPLING_DAYS (training.decoupling)
 
 TRIMP assumes 1 Hz records (HealthFit). hrMax + zones from zones.md (training.zones);\noutcome uses training.pace (GLOSSARY: Pace in Zone). resting HR = 30d median from daily_metrics.
 """
@@ -18,12 +19,13 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import feldtest, injuries, load, pace, readiness, weight, zones
+from . import decoupling, feldtest, injuries, load, pace, readiness, weight, zones
 from .repo import ROOT
 
 DB = ROOT / "db" / "training.duckdb"
 ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
 ACWR_SPIKE = 1.5          # above = load spike
+DECOUPLING_DAYS = 28      # look-back for section 4
 
 
 def main(argv: list[str]) -> int:
@@ -121,4 +123,19 @@ def main(argv: list[str]) -> int:
         print(f"  {p.period.replace('..', ' → ')}: {pace.fmt(p.pace)} /km  ({p.secs} s, {p.runs} runs)"
               + ("  ⚠ <3 runs, noisy" if p.runs < 3 else ""))
     print("Faster pace at same HR = fitness up; slower = fatigue/detraining/illness. Compare blocks, not single runs.")
+
+    # ---- 4. aerobic decoupling ------------------------------------------
+    print(f"\n== 4. Aerobe Entkopplung (Pa:HR), runs >= {decoupling.MIN_MINUTES} min, last {DECOUPLING_DAYS}d ==")
+    for line in decoupling_lines(con, asof):
+        print(line)
     return 0
+
+
+def decoupling_lines(con: duckdb.DuckDBPyConnection, asof: date, days: int = DECOUPLING_DAYS) -> list[str]:
+    """Section 4: one training.decoupling.describe line per long run up to `asof`, plus the legend."""
+    out = [f"  {decoupling.describe(d)}" for d in decoupling.runs(con, asof - timedelta(days=days), asof)]
+    if not out:
+        out = [f"  no runs >= {decoupling.MIN_MINUTES} min in last {days}d"]
+    out.append(f"Pa:HR < {decoupling.GOOD_PCT:.0f}% gekoppelt · {decoupling.GOOD_PCT:.0f}–{decoupling.HIGH_PCT:.0f}% "
+               f"grenzwertig · >= {decoupling.HIGH_PCT:.0f}% Drift. Hilly runs only rough; trend over weeks, not one run.")
+    return out

@@ -17,7 +17,7 @@
 - `trainings/week-XX-YYYY.md` — weekly plans · `feedback/feedback-XX-YYYY.md` — session feedback
 - `dashboard/` — **Training-Dashboard** (Astro + React, Board-Stil): Kalender, Woche, PMC, Erholung, Körper … Start: `db/.venv/bin/python -m training dashboard` (Port 1600, Tailnet `https://<host>.ts.net:1600`). Jeder Screen = `training/views/<screen>.py` (`python -m training view <screen>`), keine Domain-Logik in TS (ADR 0001). Siehe `dashboard/README.md`.
 - **Data source**: HealthFit `.fit` only (offline). No Tredict / Strava / Runalyze / MCP. DB sync: `scripts/auto-import.sh`, daily via Paperclip (see `scripts/PAPERCLIP-SYNC.md`).
-- **Load/readiness/outcome**: `db/.venv/bin/python -m training report` (TRIMP, ACWR, Monotonie/Strain, Readiness gate, Aerobe Effizienz = Pace in Zone Z1, Körpergewicht-Trend) — coach runs it before planning.
+- **Load/readiness/outcome**: `db/.venv/bin/python -m training report` (TRIMP, ACWR, Monotonie/Strain, Readiness gate, Aerobe Effizienz = Pace in Zone Z1, Körpergewicht-Trend, Aerobe Entkopplung 28d) — coach runs it before planning.
 - **Plan-Gate**: `db/.venv/bin/python -m training plangate [--week WW-YYYY]` — drafted plan vs. caps (run min ≤ +10 % vs. last week, projected ACWR ≤ 1.3); coach runs it before output, exit 1 = FAIL.
 - **Aerobe Entkopplung**: `db/.venv/bin/python -m training decoupling [--date YYYY-MM-DD]` — Pa:HR drift for runs ≥ 60 min; feedback uses it on long runs.
 - **Abgehakt ≠ trainiert**: `db/.venv/bin/python -m training verify [--days N]` — ticked-off run/bike/Kraft reminders without a recorded activity. Runs daily in `scripts/auto-import.sh`; coach + feedback treat a GAP as not trained.
