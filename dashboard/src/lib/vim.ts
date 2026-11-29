@@ -37,6 +37,38 @@ function mark(i: number) {
   el.scrollIntoView({ behavior: 'smooth', block: el.offsetHeight > innerHeight * 0.8 ? 'start' : 'center' });
 }
 
+/** Visual rows of the movement targets: items whose vertical spans overlap share a row, so
+ * wrapped panels (phone) form their own rows. Rows top to bottom, items left to right. */
+function grid(list: HTMLElement[]): number[][] {
+  const box = list.map(el => el.getBoundingClientRect());
+  const order = list.map((_, i) => i).sort((a, b) => box[a].top - box[b].top || box[a].left - box[b].left);
+  const rows: number[][] = [];
+  let bottom = -Infinity;
+  for (const i of order) {
+    const r = box[i];
+    // new row once an item starts below the middle of the current row's tallest item
+    if (!rows.length || r.top >= bottom) { rows.push([i]); bottom = r.top + r.height / 2; }
+    else { rows[rows.length - 1].push(i); bottom = Math.max(bottom, r.top + r.height / 2); }
+  }
+  for (const row of rows) row.sort((a, b) => box[a].left - box[b].left);
+  return rows;
+}
+
+/** Grid move: dy = ±1 row (keeps the horizontally nearest item), dx = ±1 within the row. */
+function move(dy: number, dx: number) {
+  const list = items();
+  if (!list.length) return;
+  if (cursor < 0 || cursor >= list.length) { mark(0); return; }
+  const rows = grid(list);
+  const ri = rows.findIndex(r => r.includes(cursor));
+  const row = rows[ri];
+  if (dx) { mark(row[Math.max(0, Math.min(row.length - 1, row.indexOf(cursor) + dx))]); return; }
+  const target = rows[Math.max(0, Math.min(rows.length - 1, ri + dy))];
+  const center = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  const x = center(list[cursor]);
+  mark(target.reduce((best, i) => Math.abs(center(list[i]) - x) < Math.abs(center(list[best]) - x) ? i : best));
+}
+
 function current(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-vim-active]');
 }
@@ -135,15 +167,18 @@ function handle(e: KeyboardEvent) {
   }
 
   switch (k) {
-    case 'j': mark(cursor + 1); return;
-    case 'k': mark(cursor < 0 ? 0 : cursor - 1); return;
+    case 'j': case 'ArrowDown': move(1, 0); return;
+    case 'k': case 'ArrowUp': move(-1, 0); return;
     case 'G': scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); mark(items().length - 1); return;
     case 'g': setMode('g'); return;
     case 'Enter': case 'o': { const el = current(); if (el) activate(el); return; }
     case 'H': screenOffset(-1); return;
     case 'L': screenOffset(1); return;
-    case 'h': case '[': case 'ArrowLeft': period('prev'); return;
-    case 'l': case ']': case 'ArrowRight': period('next'); return;
+    // h/l: within the row while a panel is selected, else the period; [ ] always the period
+    case 'h': case 'ArrowLeft': if (current()) move(0, -1); else period('prev'); return;
+    case 'l': case 'ArrowRight': if (current()) move(0, 1); else period('next'); return;
+    case '[': period('prev'); return;
+    case ']': period('next'); return;
     case 'i': coach(); return;
     case '?': help(); return;
     case 'r': location.reload(); return;

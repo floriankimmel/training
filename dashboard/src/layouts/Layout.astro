@@ -133,11 +133,12 @@ const asOf = shell.lastActivity
       <div class="flex items-center justify-between"><span class="font-semibold">Tastatur · vim</span><kbd class="font-mono text-xs text-tx3">? / Esc</kbd></div>
       <div class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm">
         {[
-          ['j / k', 'nächstes / vorheriges Panel (Screens mit eigener Liste: Zeile/Tag)'],
+          ['j / k', 'Panel-Zeile runter / rauf (Screens mit eigener Liste: Zeile/Tag)'],
+          ['h / l', 'Panel links / rechts in der Zeile (ohne Auswahl: Periode)'],
           ['Enter / o', 'Panel öffnen (Link, Details, Button)'],
           ['gg / G', 'Anfang / Ende'],
           ['Ctrl-d / Ctrl-u', 'halbe Seite runter / hoch'],
-          ['h / l  ·  [ / ]', 'vorherige / nächste Woche bzw. Periode'],
+          ['[ / ]', 'vorherige / nächste Woche bzw. Periode'],
           ['H / L', 'vorheriger / nächster Screen'],
           [NAV.map(n => 'g' + n.g).join(' '), NAV.map(n => n.label.split(' ')[0]).join(' · ')],
           ['1 – 0', 'Screen direkt'],
