@@ -40,6 +40,6 @@ Payload types live next to the component that renders them (`src/components/<scr
   Note: theme colour `r` means `border-r` is a red border — use `border-e` for a right border.
 - Coach drawer: `CoachRail.tsx`, streams `pi --print` via `/api/chat`. Ask from anywhere:
   `document.dispatchEvent(new CustomEvent('coach-ask', { detail: { message, autoSend: true } }))`.
-- `/api/sync` (AutoSync): git stash/pull/push + import, only on branch `main`.
+- `/api/sync` (AutoSync): git pull/push + import, only on branch `main`; one run at a time, never stashes (dirty tree = ff-only pull).
 
-Keys (vim, `src/lib/vim.ts`, `?` shows all): `j/k` panel · `gg/G` · `g<letter>` screen · `H/L` prev/next screen · `h/l` `[ ]` period · `v` kiosk · `i` `⌘K` coach · `1`–`0` screens; screens add their own (calendar/week/workouts).
+Keys (vim, `src/lib/vim.ts`, `?` shows all): `j/k` panel row down/up · `h/l` panel left/right (no selection: period) · `gg/G` · `g<letter>` screen · `H/L` prev/next screen · `[ ]` period · `v` kiosk · `i` `⌘K` coach · `1`–`0` screens; screens add their own (calendar/week/workouts).
