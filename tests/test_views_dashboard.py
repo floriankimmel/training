@@ -18,5 +18,7 @@ def test_view_without_db():
 
 def test_real_repo_smoke():
     out = run("dashboard", {"range": "30d"})
-    assert len(out["series"]) == 30
-    assert not out["pmc"] or len(out["pmc"]) == 30
+    assert out["range"]["days"] == 30
+    if (ROOT / "db" / "training.duckdb").exists():   # CI has no DB
+        assert len(out["series"]) == 30
+        assert not out["pmc"] or len(out["pmc"]) == 30
