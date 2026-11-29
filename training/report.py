@@ -4,7 +4,8 @@
 Usage:  db/.venv/bin/python -m training report [--weeks N] [--asof YYYY-MM-DD]
 
 Sections:
-  1. Weekly load  — HR-based TRIMP (Banister) per week/sport, ramp vs. 4-wk avg, ACWR
+  1. Weekly load  — HR-based TRIMP (Banister) per week/sport, ramp vs. 4-wk avg, ACWR,
+                    Foster Monotonie/Strain per week (7 days to Sun or asof) + rolling 7d (training.load)
      weeks without runs name the injuries.md episode that explains them
   2. Readiness    — training.readiness gate (GLOSSARY: Readiness, Recovery-Flag) + training.weight trend
                     + Feldtest-Gate (training.feldtest) in the 2 weeks before the planned test
@@ -17,7 +18,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import feldtest, injuries, pace, readiness, weight, zones
+from . import feldtest, injuries, load, pace, readiness, weight, zones
 from .repo import ROOT
 
 DB = ROOT / "db" / "training.duckdb"
@@ -39,30 +40,17 @@ def main(argv: list[str]) -> int:
 
     # ---- 1. weekly load -------------------------------------------------
     start = asof - timedelta(days=asof.weekday()) - timedelta(weeks=a.weeks - 1)
-    rows = con.execute(
-        f"""
-        WITH r AS (
-          SELECT a.start_time::date d, a.sport,
-                 greatest(0, least(1, (r.hr - {rest}) / ({hmax} - {rest}))) x
-          FROM records r JOIN activities a ON a.id = r.activity_id
-          WHERE r.hr > 60 AND a.start_time::date BETWEEN DATE '{start - timedelta(days=28)}' AND DATE '{asof}'
-        )
-        SELECT d, sport, sum(x * 0.64 * exp(1.92 * x)) / 60.0 AS trimp, count(*) / 60.0 AS minutes
-        FROM r GROUP BY 1, 2
-        """
-    ).fetchall()
-    daily: dict[date, float] = {}
+    rows = load.daily_trimp(con, start - timedelta(days=28), asof, rest, hmax)
+    daily = load.per_day(rows)
     weekly: dict[date, dict[str, list[float]]] = {}
-    for d, sport, trimp, mins in rows:
-        daily[d] = daily.get(d, 0.0) + trimp
+    for d, s, trimp, mins in rows:
         wk = d - timedelta(days=d.weekday())
-        s = "run" if sport == "running" else "bike" if sport == "cycling" else "other"
         w = weekly.setdefault(wk, {}).setdefault(s, [0.0, 0.0])
         w[0] += trimp
         w[1] += mins
 
     print(f"== 1. Load (TRIMP, hrMax {hmax:.0f}, rest {rest:.0f}) — week of Mon ==")
-    print(f"{'week':<11}{'TRIMP':>7}{'run':>7}{'bike':>7}{'other':>7}{'min':>6}")
+    print(f"{'week':<11}{'TRIMP':>7}{'run':>7}{'bike':>7}{'other':>7}{'min':>6}{'mono':>6}{'strain':>8}")
     totals = []
     episodes = injuries.load()
     wk = start
@@ -76,17 +64,25 @@ def main(argv: list[str]) -> int:
         if g("run") < 1:
             why = injuries.explaining(episodes, wk, wk + timedelta(days=6))
             note = "  ← kein Lauf: " + ("; ".join(i.title for i in why) if why else "kein Grund in injuries.md")
-        print(f"{wk.isoformat():<11}{t:7.0f}{g('run'):7.0f}{g('bike'):7.0f}{g('other'):7.0f}{mins:6.0f}{note}")
+        mono, strain = load.monotony(daily, min(wk + timedelta(days=6), asof))
+        ms = f"{mono:6.1f}{strain:8.0f}" if mono is not None else f"{'–':>6}{'–':>8}"
+        print(f"{wk.isoformat():<11}{t:7.0f}{g('run'):7.0f}{g('bike'):7.0f}{g('other'):7.0f}{mins:6.0f}{ms}{note}")
         wk += timedelta(weeks=1)
 
     acute = sum(v for d, v in daily.items() if asof - timedelta(days=6) <= d <= asof)
     chronic = sum(v for d, v in daily.items() if asof - timedelta(days=27) <= d <= asof) / 4.0
-    acwr = acute / chronic if chronic > 5 else None
+    acwr = load.acwr(daily, asof)
     prev4 = totals[-5:-1]
     ramp = (totals[-1] / (sum(prev4) / len(prev4)) - 1) * 100 if prev4 and sum(prev4) > 5 else None
     print(f"\nAcute 7d {acute:.0f} | chronic 28d/wk {chronic:.0f} | ACWR "
           f"{'n/a' if acwr is None else f'{acwr:.2f}'} | this wk vs prev-4 avg "
           f"{'n/a' if ramp is None else f'{ramp:+.0f}%'}  (sweet spot ACWR 0.8–1.3; >1.5 = spike)")
+    mono, strain = load.monotony(daily, asof)
+    if mono is not None:
+        print(f"Monotonie 7d {mono:.2f} | Strain {strain:.0f}  (Foster: mean/SD daily TRIMP, rest = 0; "
+              f">{load.MONOTONY_HIGH:.1f} = all days alike → easy days too hard or no rest day)")
+        if mono > load.MONOTONY_HIGH:
+            print("⚠ Monotonie high → make easy days easier (strict Z1) or add a real rest day.")
     if chronic < 100:
         print("⚠ chronic load low (rebuild after break) → ACWR inflated; judge ramp by absolute weekly TRIMP, cap +30%/wk.")
 
