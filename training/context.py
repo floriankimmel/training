@@ -1,10 +1,10 @@
-"""Season context for the webview header: target race, macro-plan phase, active injuries.
+"""Season context for the dashboard header: target race, macro-plan phase, active injuries.
 
 The one reader of STATUS.md "Current Target", the build-plan macro table and injuries.md.
-Domain rules do not live in TypeScript (ADR 0001); the webview gets this through `page --json`.
+Domain rules do not live in TypeScript (ADR 0001); the dashboard gets this through `page --json`.
 
 Parse functions take markdown text so they are testable without the repo; `context()` reads
-the files and shapes the payload. Wire keys are camelCase: the webview consumes them as-is.
+the files and shapes the payload. Wire keys are camelCase: the dashboard consumes them as-is.
 """
 from __future__ import annotations
 

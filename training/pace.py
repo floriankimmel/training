@@ -1,6 +1,6 @@
 """Pace in Zone (GLOSSARY.md): median flat-run pace while HR sits in one named zone.
 
-One rule set for every caller (lint, report, webview insights):
+One rule set for every caller (lint, report, dashboard insights):
   flat run      = total_ascent / km < FLAT_HM_PER_KM (missing ascent counts as flat)
   counted run   = at least MIN_SECS_PER_RUN seconds inside the zone (filters HR spikes)
   bucket        = local (Europe/Vienna) month, or 28-day block back from `asof`

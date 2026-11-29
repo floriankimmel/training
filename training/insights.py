@@ -1,4 +1,4 @@
-"""Fitness insights for the webview Insights modal: `python -m training insights --json`.
+"""Fitness insights for the dashboard Insights modal: `python -m training insights --json`.
 
 Aerobe Effizienz = Pace in Zone pace.AEROBIC_ZONE (Z1, GLOSSARY.md), shown as km/h per month; the verdict compares
 the last month with the mean of the earlier ones.

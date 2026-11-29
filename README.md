@@ -8,7 +8,7 @@ Markdown is the memory. DuckDB is the truth. AI agents are the coach.
 [![CI](https://github.com/floriankimmel/training/actions/workflows/ci.yml/badge.svg)](https://github.com/floriankimmel/training/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-10.7M_records-FFF000?logo=duckdb&logoColor=black)
-![Astro](https://img.shields.io/badge/webview-Astro_+_React-BC52EE?logo=astro&logoColor=white)
+![Astro](https://img.shields.io/badge/dashboard-Astro_+_React-BC52EE?logo=astro&logoColor=white)
 ![Data](https://img.shields.io/badge/data-HealthFit_.fit_only-E4405F)
 ![Coach](https://img.shields.io/badge/coach-Claude-D97757)
 
@@ -64,7 +64,7 @@ flowchart LR
     PY --> FB
     FB -->|feedback/ · STATUS.md<br/>injuries.md · benchmarks.md| PLAN
     RS --> PLAN & REM
-    PLAN --> WEB["🖥️ Astro webview"]
+    PLAN --> WEB["🖥️ Astro dashboard"]
     DB --> WEB
 ```
 
@@ -120,7 +120,7 @@ training/
 ├── metrics/                daily HRV · RHR · sleep · weight
 ├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
 ├── db/                     🦆 DuckDB + .fit importers
-├── webview/                🖥️ Astro + React + Tailwind dashboard
+├── dashboard/                🖥️ Astro + React + Tailwind dashboard
 ├── scripts/                auto-import, lint, Paperclip routines
 ├── tests/                  pytest suite
 └── docs/adr/               architecture decision records

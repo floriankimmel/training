@@ -5,7 +5,7 @@ from training.pace import PacePoint
 
 MD = """## Fitness Trend
 
-**Schwelle (Z3, HF 153–160)** — speist Webview-Karte.
+**Schwelle (Z3, HF 153–160)** — speist Dashboard-Karte.
 
 | Monat | Pace @ HF 153–160 |
 |-------|-------------------|

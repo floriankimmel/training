@@ -8,7 +8,7 @@ Canonical layout (linted):
     body lines ...
 
 Legacy-Plans (text dates, "## Weekend (...)" blocks, bullet-only days) are still read so the
-webview can show history, but they carry no `problems` and lint skips them.
+dashboard can show history, but they carry no `problems` and lint skips them.
 """
 from __future__ import annotations
 

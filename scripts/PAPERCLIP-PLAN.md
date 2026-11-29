@@ -20,7 +20,7 @@ On each fire (Monday 06:30, plan must be done by 08:00): build THIS week's train
 4. HR targets in absolute bpm: running from zones.md "Laufen", bike from zones.md "Rad" (aerobic bike cap 144). Recovery-run @workout alert hr:125-138.
 5. Strength from the digitized Mark Lauren program (strength-plan.md pointer), respecting calendar constraints.
 6. Run scripts/lint.sh, then commit the week doc + STATUS.md (snapshot) + STATUS-log.md (new dated entry on top, max ~3 lines / 400 chars) together.
-7. Sync Apple Reminders (list 🏅 Trainingsplan, tag training, @workout line on run/bike tasks), refresh the webview. Finish everything (commit + Reminders) by 08:00.
+7. Sync Apple Reminders (list 🏅 Trainingsplan, tag training, @workout line on run/bike tasks), refresh the dashboard. Finish everything (commit + Reminders) by 08:00.
 8. Mark the existing Apple Reminders task 👟 Training Planen completed.
 9. Report the week plan + the one thing to fix, no sugarcoating.
 ```

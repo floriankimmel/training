@@ -18,7 +18,7 @@ Weekly codebase review of /Users/fkimmel/Documents/workspace/training. Fully aut
 Hard rules:
 - Never edit, checkout, reset or stash in REPO itself. The user and other routines use it. Work only in throwaway worktrees.
 - PR base is always `main`. Never push to main or master directly. Never force-push. Never merge anything except the PRs this run created.
-- Scope is code and tooling (training/, scripts/, tests/, webview/, GLOSSARY.md, docs/adr/). Never change weekly plans, feedback, metrics, STATUS*, races, injuries, calendar, zones values, or Apple Reminders.
+- Scope is code and tooling (training/, scripts/, tests/, dashboard/, GLOSSARY.md, docs/adr/). Never change weekly plans, feedback, metrics, STATUS*, races, injuries, calendar, zones values, or Apple Reminders.
 - No behavior change in architecture refactors. Keep the diff small: one focused change per PR.
 - Do not post progress comments on the issue while working. Comment only once, at the end, with the final summary.
 - WT = ~/.cache/training-review (stable, survives run restarts). Never use $TMPDIR: it is deleted when a run ends.
@@ -37,7 +37,7 @@ Hard rules:
 3. Verify each worktree that has changes:
    bash scripts/lint.sh
    db/.venv/bin/python -m pytest -q tests
-   If webview/ changed: install deps with its lockfile's package manager, then run the build.
+   If dashboard/ changed: install deps with its lockfile's package manager, then run the build.
    On failure: fix once. Still failing: drop that branch (no PR) and record the exact error for the report.
 
 4. For each verified branch: conventional commit, push, `gh pr create --base main` (body: what, why, how verified, decisions you made in place of the user).

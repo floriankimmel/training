@@ -149,7 +149,7 @@ which judges every past day once with the Readiness gate (GLOSSARY.md, ADR 0002)
 HRV 3-day z-score, resting HR 7-day delta and sleep debt vs. the 30 days before that
 day raise Recovery-Flags; 0/1/2+ flags = GREEN/AMBER/RED. Only data up to the day is
 used, so a frozen day never changes unless its own inputs change (late correction).
-Today stays unfrozen and is judged live by the same module (webview: dashed border).
+Today stays unfrozen and is judged live by the same module (dashboard: dashed border).
 Rule changes: edit `training/readiness.py` only and bump `ALGO_VERSION`; the next
 freeze re-judges every day.
 

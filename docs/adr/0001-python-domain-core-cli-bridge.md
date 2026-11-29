@@ -1,6 +1,6 @@
-# Python domain core, webview reads it through a CLI call
+# Python domain core, dashboard reads it through a CLI call
 
-Weekly plan parsing, zones, Pace in Zone and Readiness live in one Python package (`training/`). The TypeScript webview gets them as JSON from one `python -m training page … --json` call per page. Before, four parsers and three pace queries in bash, Python and TS drifted apart. Python already owns the DB, the importers and lint, so it is the only side that can hold the rules once.
+Weekly plan parsing, zones, Pace in Zone and Readiness live in one Python package (`training/`). The TypeScript dashboard gets them as JSON from one `python -m training view <screen> …` call per page (one module per screen in `training/views/`, dispatcher `training/view.py`). Before, four parsers and three pace queries in bash, Python and TS drifted apart. Python already owns the DB, the importers and lint, so it is the only side that can hold the rules once.
 
 ## Considered Options
 
@@ -11,4 +11,4 @@ Weekly plan parsing, zones, Pace in Zone and Readiness live in one Python packag
 
 ## Consequences
 
-Each webview page load spawns Python, which takes about 150–300 ms. `db.ts` keeps only plain data queries; domain rules must not be added back to TS.
+Each dashboard page load spawns Python, which takes about 150–300 ms. The dashboard has no DB access of its own; domain rules and queries must not be added back to TS.

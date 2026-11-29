@@ -1,6 +1,6 @@
 # Training
 
-Shared vocabulary for plans, feedback, benchmarks and the webview. Zone boundaries live only in `zones.md`; terms here refer to zones by name.
+Shared vocabulary for plans, feedback, benchmarks and the dashboard. Zone boundaries live only in `zones.md`; terms here refer to zones by name.
 
 ## Intensity
 

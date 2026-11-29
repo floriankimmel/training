@@ -1,6 +1,6 @@
 """Schwelle trend table in benchmarks.md ("**Schwelle (Z3, ...)**"): read it, check it against the DB.
 
-Feeds the webview trend card (via `page`) and the lint threshold-trend check.
+Feeds the dashboard trend card (via `page`) and the lint threshold-trend check.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class Trend:
     label: str
     rows: list[dict] = field(default_factory=list)   # {"period": "Jul 2026", "value": "5:07 /km", "month": "2026-07"}
     note: str = ""
-    staleMonths: int = 0                              # camelCase: consumed as-is by the webview
+    staleMonths: int = 0                              # camelCase: consumed as-is by the dashboard
 
     def to_dict(self) -> dict:
         return asdict(self)
