@@ -2,6 +2,7 @@
 import sys
 
 COMMANDS: dict[str, str] = {
+    "dashboard": "training.dashboard",
     "decoupling": "training.decoupling",
     "insights": "training.insights",
     "lint": "training.lint",
