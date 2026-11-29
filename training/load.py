@@ -13,6 +13,8 @@ from datetime import date, timedelta
 import duckdb
 
 MONOTONY_HIGH = 2.0
+CTL_DAYS = 42   # Fitness (chronic training load), Banister/Coggan PMC time constant
+ATL_DAYS = 7    # Ermüdung (acute training load)
 SPORTS = {"running": "run", "cycling": "bike"}
 
 
@@ -52,3 +54,27 @@ def acwr(daily: dict[date, float], end: date) -> float | None:
     acute = sum(v for d, v in daily.items() if end - timedelta(days=6) <= d <= end)
     chronic = sum(v for d, v in daily.items() if end - timedelta(days=27) <= d <= end) / 4.0
     return acute / chronic if chronic > 5 else None
+
+
+def pmc(daily: dict[date, float], start: date, end: date, warmup_from: date | None = None) -> list[dict]:
+    """Performance Management Chart from daily TRIMP (GLOSSARY: Fitness/Ermüdung/Form).
+
+    CTL/ATL = exponentially weighted daily load, time constants CTL_DAYS / ATL_DAYS:
+    x_today = x_yesterday + (load - x_yesterday) / days.  Form (TSB) = CTL - ATL of the day before,
+    i.e. how fresh you start the day. Rest days count as 0. Seeded from `warmup_from` (default: first
+    load day) so the first shown values are already settled. Returns one row per day in [start, end].
+    """
+    first = warmup_from or (min(daily) if daily else start)
+    ctl = atl = 0.0
+    out = []
+    d = min(first, start)
+    while d <= end:
+        form = ctl - atl
+        load_d = daily.get(d, 0.0)
+        ctl += (load_d - ctl) / CTL_DAYS
+        atl += (load_d - atl) / ATL_DAYS
+        if d >= start:
+            out.append({"day": d.isoformat(), "trimp": round(load_d, 1), "ctl": round(ctl, 1),
+                        "atl": round(atl, 1), "form": round(form, 1)})
+        d += timedelta(days=1)
+    return out

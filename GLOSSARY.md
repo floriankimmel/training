@@ -46,6 +46,10 @@ _Avoid_: Belastungspunkte, load (unqualified), Trainingsumfang
 The last 7 days of TRIMP divided by the average TRIMP week of the last 28. Sweet spot 0.8–1.3; above 1.5 is a load spike.
 _Avoid_: Belastungsquotient, acute load (for the ratio itself)
 
+**Fitness / Ermüdung / Form (PMC)**:
+Performance Management Chart from daily TRIMP (`training/load.py` `pmc`): Fitness = 42-day exponentially weighted load (CTL), Ermüdung = 7-day (ATL), Form = Fitness − Ermüdung of the day before (TSB). Positive Form = fresh, strongly negative = deep fatigue. Same TRIMP as ACWR, smoothed instead of windowed.
+_Avoid_: CTL/ATL/TSB in German text (use in charts only), Fitnesslevel
+
 **Monotonie**:
 Foster: mean daily TRIMP divided by its standard deviation over 7 days, rest days counting as 0 (`training/load.py`, report section 1). Above 2.0 every day is equally hard: easy days too fast or no real rest day.
 _Avoid_: Abwechslung, variety score

@@ -40,3 +40,15 @@ def test_daily_trimp_per_sport(seed_db):
     rows = load.daily_trimp(seed_db.con, date(2026, 11, 22), END, rest=50, hmax=180)
     assert [(d, s, round(m)) for d, s, _, m in rows] == [(date(2026, 11, 28), "run", 10)]
     assert rows[0][2] > 0
+
+
+def test_pmc_ewma_and_form_uses_previous_day():
+    from datetime import date
+    from training import load
+    d0 = date(2026, 1, 1)
+    rows = load.pmc({d0: 70.0}, d0, date(2026, 1, 3))
+    assert rows[0]["form"] == 0.0                       # starts fresh
+    assert rows[0]["ctl"] == round(70 / load.CTL_DAYS, 1)
+    assert rows[0]["atl"] == 10.0                        # 70 / 7
+    assert rows[1]["form"] == round(rows[0]["ctl"] - rows[0]["atl"], 1)
+    assert rows[2]["trimp"] == 0.0 and rows[2]["atl"] < rows[1]["atl"]
