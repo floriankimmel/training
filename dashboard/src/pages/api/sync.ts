@@ -60,58 +60,60 @@ function recentFitFiles(days: number): string[] {
     .map((f) => join(HEALTHFIT, f));
 }
 
+// One sync at a time per server: every open tab and every page load fires a sync, and two
+// concurrent git runs raced each other and lost uncommitted work. Bursts reuse the last result.
+let inflight: Promise<Response> | null = null;
+let last: { at: number; body: unknown } | null = null;
+const MIN_GAP_MS = 20 * 1000;
+
 export const POST: APIRoute = async () => {
+  if (last && Date.now() - last.at < MIN_GAP_MS) return json(last.body);
+  if (!inflight) {
+    inflight = syncRepo().finally(() => { inflight = null; });
+  }
+  return (await inflight).clone();
+};
+
+async function syncRepo(): Promise<Response> {
+  const res = await doSync();
+  last = { at: Date.now(), body: await res.clone().json() };
+  return res;
+}
+
+async function doSync(): Promise<Response> {
   const steps: string[] = [];
 
-  // Only sync the main checkout on branch main: stash/pull/push on a feature branch or worktree
-  // destroys in-progress work and would push the branch to origin/main.
+  // Only sync the main checkout on branch main: pull/push on a feature branch or worktree
+  // would push the branch to origin/main.
   const branch = (await git(['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
   if (branch !== 'main') return json({ ok: true, changed: false, skipped: true, steps: [`skipped: branch ${branch}`] });
 
   // 0. Old HEAD
   const oldHead = (await git(['rev-parse', 'HEAD'])).stdout.trim();
 
-  // 1. Uncommitted changes → stash (include untracked)
-  const status = await git(['status', '--porcelain']);
-  const dirty = status.stdout.trim().length > 0;
-  let stashed = false;
-  if (dirty) {
-    const stash = await git(['stash', 'push', '--include-untracked', '-m', `autosync-${Date.now()}`]);
-    if (stash.code !== 0) {
-      return json({ ok: false, changed: false, error: `stash failed: ${stash.stderr.trim()}` }, 500);
-    }
-    stashed = true;
-    steps.push('stashed local changes');
-  }
+  // 1. Never stash: uncommitted work stays in the worktree. ff-only pull refuses (no data loss)
+  // if incoming commits touch dirty files; rebase only runs on a clean tree.
+  const dirty = (await git(['status', '--porcelain'])).stdout.trim().length > 0;
 
   // 2. Fetch + pull (ff-only, fall back to rebase). SSH auth via agent, no prompt.
   const fetch = await git(['fetch', 'origin']);
   if (fetch.code !== 0) {
-    if (stashed) await git(['stash', 'pop']);
     // Not fatal (offline/auth). Report as skipped, not error.
     return json({ ok: true, changed: false, skipped: true, reason: 'fetch failed (offline/auth?)', detail: fetch.stderr.trim() });
   }
 
-  let pull = await git(['pull', '--ff-only']);
+  const pull = await git(['pull', '--ff-only']);
   if (pull.code !== 0) {
+    if (dirty) {
+      return json({ ok: true, changed: false, skipped: true, reason: 'dirty worktree, pull not fast-forward', detail: pull.stderr.trim() });
+    }
     // Diverged → try rebase
     const rebase = await git(['rebase', 'origin/main']);
     if (rebase.code !== 0) {
       await git(['rebase', '--abort']);
-      if (stashed) await git(['stash', 'pop']);
       return json({ ok: false, changed: false, error: `pull/rebase failed: ${(pull.stderr || rebase.stderr).trim()}` }, 500);
     }
-    pull = rebase;
     steps.push('rebased onto origin/main');
-  }
-
-  // 3. Restore stash
-  if (stashed) {
-    const pop = await git(['stash', 'pop']);
-    if (pop.code !== 0) {
-      return json({ ok: false, changed: false, error: `stash pop conflict — resolve manually (git stash list): ${pop.stderr.trim()}` }, 500);
-    }
-    steps.push('restored local changes');
   }
 
   // 3b. Local commits not on origin → push (after rebase, so it fast-forwards).
@@ -165,4 +167,4 @@ export const POST: APIRoute = async () => {
     pushed,
     steps,
   });
-};
+}
