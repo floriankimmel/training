@@ -1,6 +1,6 @@
 // Board building blocks: Board (12-col grid), Row (collapsible group), Panel, Stat, Gauge, BarGauge.
 // Presentation only — values and thresholds come from the Python views.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Sparkline, toneVar, type Tone } from '../ui';
 
 /** 12-column grid. Children set their width with `w` (1–12); below md everything is full width. */
@@ -44,6 +44,33 @@ export function Row({ id, title, hint, defaultOpen = true, children }: {
   );
 }
 
+/** Info badge: click/tap toggles the explanation, hover previews it; Esc or outside click closes. */
+function Info({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span ref={ref} className="relative shrink-0" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <button type="button" aria-label="Info" aria-expanded={open}
+        onClick={e => { e.stopPropagation(); e.preventDefault(); setOpen(o => !o); }}
+        className={`cursor-help text-[11px] border rounded-full w-4 h-4 grid place-items-center ${open ? 'text-tx border-tx2' : 'text-tx3 border-ln2 hover:text-tx'}`}>i</button>
+      {(open || hover) && (
+        <span role="tooltip" className="absolute left-0 top-6 z-40 w-64 max-w-[80vw] rounded-md border border-ln2 bg-s2 px-3 py-2 text-xs font-normal normal-case leading-relaxed text-tx2 shadow-[var(--sh)] whitespace-normal">
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** A panel: title bar (+ info tooltip, link, tools) and body. `w` = columns of 12, `h` = body min height. */
 export function Panel({ title, info, href, tools, w = 6, sm, h, className = '', bodyClass = '', children }: {
   title?: ReactNode; info?: string; href?: string; tools?: ReactNode; w?: number; sm?: number; h?: number;
@@ -54,7 +81,7 @@ export function Panel({ title, info, href, tools, w = 6, sm, h, className = '', 
       {(title || tools || href) && (
         <div className="panel-h">
           <span className="truncate">{title}</span>
-          {info && <span className="cursor-help text-tx3 text-[11px] border border-ln2 rounded-full w-4 h-4 grid place-items-center shrink-0" title={info}>i</span>}
+          {info && <Info text={info} />}
           <span className="flex-1" />
           {tools}
           {href && <a href={href} className="text-tx3 hover:text-tx text-xs" title="Öffnen">↗</a>}
