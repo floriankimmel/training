@@ -33,12 +33,12 @@ jobs:
       - name: Tests
         run: db/.venv/bin/python -m pytest -q
 
-  webview:
-    name: Webview build
+  dashboard:
+    name: Dashboard build
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: webview
+        working-directory: dashboard
     steps:
       - uses: actions/checkout@v7
 
