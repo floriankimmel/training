@@ -29,7 +29,7 @@ Each carries a `Last updated` line — treat >30 days stale as a flag.
 
 | File | Update trigger | Who/when |
 |------|----------------|----------|
-| `STATUS.md` + `STATUS-log.md` | Every plan or feedback run (snapshot overwrite + log entry) | coach skill (tracking step) · feedback skill step 7 |
+| `STATUS.md` + `STATUS-log.md` | Every plan or feedback run (snapshot overwrite + log entry) | coach skill (tracking step) · feedback skill step 5 (tracking) |
 | `injuries.md` | Any pain/illness/injury reported, or comeback/deload week | feedback (on report) · coach (on reaction) |
 | `benchmarks.md` | After a race, time trial, or notable test/PR run | feedback (race/test session) |
 | `benchmarks.md` reference paces | After a training block — refresh from DuckDB (median-per-second pace in HR bands) | manual/coach |
