@@ -1,0 +1,183 @@
+---
+// App shell, monitoring-board style: sidebar (grouped nav) · toolbar (breadcrumb, time range, sport, refresh, kiosk)
+// · board · coach drawer. Global variables live in the URL (?range=, ?sport=; lib/range.ts).
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import GitStatus from '../components/GitStatus.tsx';
+import AutoSync from '../components/AutoSync.tsx';
+import CoachRail from '../components/CoachRail.tsx';
+import ThemeToggle from '../components/ThemeToggle.tsx';
+import Toolbar from '../components/Toolbar.tsx';
+import { NAV, GROUPS, isActive } from '../lib/nav';
+import { readVars, withVars } from '../lib/range';
+import { coreShell } from '../lib/core';
+
+interface Props {
+  title: string;
+  /** shown after the title in the breadcrumb, e.g. "KW 48" */
+  crumb?: string;
+  /** page honours ?sport= → show the sport variable */
+  sportAware?: boolean;
+  /** page honours ?range= → show the time range picker (default true) */
+  rangeAware?: boolean;
+}
+const { title, crumb, sportAware = false, rangeAware = true } = Astro.props;
+const url = Astro.url;
+const path = url.pathname;
+const { range, sport } = readVars(url);
+const shell = coreShell();
+const asOf = shell.lastActivity
+  ? new Date(shell.lastActivity).toLocaleString('de-AT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  : '–';
+---
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>{title} · Training</title>
+  <script is:inline>
+    const applyPrefs = () => {
+      try {
+        const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t;
+        if (localStorage.getItem('nav') === 'mini') document.documentElement.dataset.nav = 'mini';
+      } catch { /* storage blocked */ }
+    };
+    applyPrefs();
+    document.addEventListener('astro:after-swap', applyPrefs);
+  </script>
+  <ClientRouter />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <!-- sidebar -->
+    <nav id="sidenav" class="hidden md:flex flex-col shrink-0 w-52 border-e border-ln bg-s1 sticky top-0 h-screen overflow-y-auto">
+      <a href={withVars('/', url)} class="flex items-center gap-2 h-12 px-4 border-b border-ln shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--o)" stroke-width="2.2"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>
+        <span class="nav-label font-semibold tracking-wide">Training</span>
+      </a>
+      <div class="flex-1 py-2">
+        {GROUPS.map(g => (
+          <div class="mb-2">
+            <div class="nav-label px-4 pt-2 pb-1 text-[11px] text-tx3">{g.label}</div>
+            {NAV.filter(n => n.group === g.key).map(n => (
+              <a href={withVars(n.href, url)} data-astro-prefetch title={`${n.label} (g${n.g})`}
+                class:list={['group relative flex items-center gap-3 mx-2 px-2.5 h-8 rounded-[3px] text-[13px] hv',
+                  isActive(n.href, path) ? 'bg-s3 text-tx' : 'text-tx2']}>
+                {isActive(n.href, path) && <span class="absolute left-0 top-1 bottom-1 w-0.5 rounded bg-o" />}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="shrink-0"><path d={n.icon} /></svg>
+                <span class="nav-label flex-1 truncate">{n.label}</span>
+                <kbd class="nav-label font-mono text-[10px] text-tx3 opacity-0 group-hover:opacity-100">g{n.g}</kbd>
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div class="border-t border-ln p-2 flex flex-col gap-1 text-[11px] text-tx3">
+        <div class="nav-label px-2 leading-relaxed">Daten bis <span class="text-tx2">{asOf}</span>{shell.lastMetricsDay && <><br/>Metriken <span class="text-tx2">{shell.lastMetricsDay}</span></>}</div>
+        <button type="button" id="nav-toggle" class="flex items-center gap-2 px-2 h-7 rounded-[3px] hover:bg-s2 text-tx3" title="Seitenleiste ein-/ausklappen">
+          <span class="nav-arrow">«</span><span class="nav-label">Einklappen</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- toolbar -->
+      <header class="sticky top-0 z-30 flex items-center gap-3 h-12 px-3 md:px-4 border-b border-ln bg-bg/95 backdrop-blur">
+        <div class="flex items-center gap-1.5 min-w-0 text-[14px]">
+          <span class="text-tx3 hidden sm:inline">Training</span>
+          <span class="text-tx3 hidden sm:inline">/</span>
+          <span class="font-medium text-tx truncate">{title}</span>
+          {crumb && <><span class="text-tx3">/</span><span class="text-tx2 truncate">{crumb}</span></>}
+        </div>
+        <div class="ml-auto flex items-center gap-1.5">
+          {!shell.dbOk && <span class="chip bg-rt text-r">DB nicht verfügbar</span>}
+          <AutoSync client:load />
+          <GitStatus client:load />
+          <Toolbar client:load range={range} sport={sport} sportAware={sportAware} rangeAware={rangeAware} />
+          <ThemeToggle client:load />
+          <button type="button" id="coach-toggle" class="btn min-h-8! text-xs! px-2.5!" title="Coach (i, ⌘K)">Coach</button>
+        </div>
+      </header>
+
+      <main class="flex-1 min-w-0 p-2 md:p-3 pb-20 md:pb-4">
+        <slot />
+      </main>
+    </div>
+
+    <!-- coach drawer -->
+    <aside id="coach-rail" class="fixed inset-y-0 right-0 z-40 w-[min(420px,100vw)] translate-x-full bg-s1 border-l border-ln px-4 py-4 transition-transform shadow-card overflow-y-auto">
+      <CoachRail client:load transition:persist />
+    </aside>
+  </div>
+
+  <!-- mobile tab bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex overflow-x-auto gap-1 border-t border-ln bg-s1/95 backdrop-blur px-2 py-1.5">
+    {NAV.map(n => (
+      <a href={withVars(n.href, url)} class:list={['shrink-0 flex flex-col items-center gap-0.5 rounded-[3px] px-2.5 py-1 text-[10px] whitespace-nowrap', isActive(n.href, path) ? 'bg-s3 text-tx' : 'text-tx2']}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d={n.icon} /></svg>
+        {n.label.split(' ')[0]}
+      </a>
+    ))}
+  </nav>
+
+  <!-- vim help (?) -->
+  <div id="vim-help" hidden class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onclick="this.hidden=true;this.removeAttribute('data-modal-open')">
+    <div class="panel max-w-xl w-full shadow-card p-4 gap-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between"><span class="font-semibold">Tastatur · vim</span><kbd class="font-mono text-xs text-tx3">? / Esc</kbd></div>
+      <div class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm">
+        {[
+          ['j / k', 'nächstes / vorheriges Panel (Screens mit eigener Liste: Zeile/Tag)'],
+          ['Enter / o', 'Panel öffnen (Link, Details, Button)'],
+          ['gg / G', 'Anfang / Ende'],
+          ['Ctrl-d / Ctrl-u', 'halbe Seite runter / hoch'],
+          ['h / l  ·  [ / ]', 'vorherige / nächste Woche bzw. Periode'],
+          ['H / L', 'vorheriger / nächster Screen'],
+          [NAV.map(n => 'g' + n.g).join(' '), NAV.map(n => n.label.split(' ')[0]).join(' · ')],
+          ['1 – 0', 'Screen direkt'],
+          ['t', 'heute (Kalender, Woche, Erholung)'],
+          ['v', 'Kiosk / TV-Modus'],
+          ['i  ·  /  ·  ⌘K', 'Coach fragen'],
+          ['Esc', 'Auswahl / Coach schließen, Eingabe verlassen'],
+          ['r', 'neu laden'],
+        ].map(([k, v]) => <><kbd class="font-mono text-xs text-tx whitespace-nowrap">{k}</kbd><span class="text-tx2">{v}</span></>)}
+      </div>
+    </div>
+  </div>
+  <span id="vim-mode" hidden class="fixed bottom-20 md:bottom-4 left-4 z-50 chip bg-s3 text-tx font-mono"></span>
+
+  <style is:global>
+    html[data-coach-open='1'] #coach-rail { transform: none; }
+    [data-vim-active] { outline: 2px solid var(--o); outline-offset: 2px; }
+    html[data-nav='mini'] #sidenav { width: 3.25rem; }
+    html[data-nav='mini'] #sidenav .nav-label { display: none; }
+    html[data-nav='mini'] #sidenav .nav-arrow { transform: rotate(180deg); }
+    html[data-kiosk='1'] #sidenav, html[data-kiosk='1'] header { display: none; }
+  </style>
+
+  <script>
+    import { installVim } from '../lib/vim';
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const el = document.documentElement;
+      if (t.closest('#coach-toggle')) {
+        if (el.dataset.coachOpen === '1') delete el.dataset.coachOpen;
+        else document.dispatchEvent(new CustomEvent('coach-focus'));
+      }
+      if (t.closest('#nav-toggle')) {
+        const mini = el.dataset.nav !== 'mini';
+        if (mini) el.dataset.nav = 'mini'; else delete el.dataset.nav;
+        try { localStorage.setItem('nav', mini ? 'mini' : 'full'); } catch { /* storage blocked */ }
+      }
+    });
+    installVim();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+  </script>
+</body>
+</html>

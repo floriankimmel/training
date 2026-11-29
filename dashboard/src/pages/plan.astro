@@ -1,0 +1,19 @@
+---
+// Woche: one week of plan vs. what happened. Payload: training/views/plan.py.
+import Layout from '../layouts/Layout.astro';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+import PlanScreen from '../components/plan/PlanScreen';
+import { EMPTY_PLAN, type PlanData } from '../components/plan/types';
+
+const year = Astro.url.searchParams.get('year');
+const week = Astro.url.searchParams.get('week');
+const { range } = readVars(Astro.url);
+const data = coreView<PlanData>('plan', { year, week, range }, { ...EMPTY_PLAN, today: new Date().toISOString().slice(0, 10) });
+// global variables carried on week/day links
+const keep = new URLSearchParams();
+for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }
+---
+<Layout title="Woche" crumb={data.week ? `KW ${data.week}` : undefined}>
+  <PlanScreen client:load data={data} vars={keep.toString()} />
+</Layout>

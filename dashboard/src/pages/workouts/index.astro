@@ -1,0 +1,23 @@
+---
+// Einheiten — workout history. Payload: training/views/workouts.py (ADR 0001).
+// Honours the global ?range= and ?sport= (lib/range.ts); legacy ?range=6w|3m|all still passed through.
+import Layout from '../../layouts/Layout.astro';
+import { coreView } from '../../lib/core';
+import { readVars } from '../../lib/range';
+import Workouts, { type WorkoutsData } from '../../components/workouts/Workouts';
+
+const vars = readVars(Astro.url);
+const raw = Astro.url.searchParams.get('range') ?? '';
+const range = ['6w', '3m', 'all'].includes(raw) ? raw : vars.range;
+const today = new Date().toISOString().slice(0, 10);
+const empty: WorkoutsData = {
+  sport: 'all', range: vars.range, days: 90, today, from: null, to: today,
+  stats: { sessions: 0, runKm: 0, runHm: 0, minutes: 0, trimp: 0 }, prevStats: null, usual: null,
+  counts: { all: 0, run: 0, bike: 0, strength: 0, other: 0 }, heatmap: [], weekly: [], rows: [], total: 0, capped: false,
+  restHr: 55, hrMax: 180, dbOk: false,
+};
+const data = coreView<WorkoutsData>('workouts', { sport: vars.sport, range }, empty);
+---
+<Layout title="Einheiten" crumb={`${data.total} im Zeitraum`} sportAware>
+  <Workouts client:load data={data} search={Astro.url.search} />
+</Layout>

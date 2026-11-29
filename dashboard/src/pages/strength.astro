@@ -1,0 +1,15 @@
+---
+// Kraft: Mark Lauren program board. Payload: training/views/strength.py.
+import Layout from '../layouts/Layout.astro';
+import Strength, { type StrengthData } from '../components/strength/Strength';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+
+const { range } = readVars(Astro.url);
+const data = coreView<StrengthData | null>('strength', { range }, null);
+const keep = new URLSearchParams();
+for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }
+---
+<Layout title="Kraft" crumb={data?.pointer ? `${data.pointer.programName} · Wo ${data.pointer.week}` : undefined}>
+  {data ? <Strength client:load d={data} vars={keep.toString()} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view strength).</div>}
+</Layout>

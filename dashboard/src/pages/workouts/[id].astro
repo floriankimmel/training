@@ -1,0 +1,14 @@
+---
+// Einheit-Detail. Payload: training/views/workout.py (ADR 0001). No range/sport variable (one session).
+import Layout from '../../layouts/Layout.astro';
+import { coreView } from '../../lib/core';
+import WorkoutDetail, { type WorkoutDetailData } from '../../components/workouts/WorkoutDetail';
+
+const id = Astro.params.id ?? '';
+const data = coreView<WorkoutDetailData>('workout', { id }, { found: false, dbOk: false, id });
+const title = data.found ? (data.title ?? 'Einheit') : 'Einheit';
+const crumb = data.found ? `${data.date ?? ''} ${data.start?.slice(11, 16) ?? ''}`.trim() : undefined;
+---
+<Layout title={title} crumb={crumb} rangeAware={false}>
+  <WorkoutDetail client:load data={data} search={Astro.url.search} />
+</Layout>

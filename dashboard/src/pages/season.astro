@@ -1,0 +1,15 @@
+---
+// Saison: Annual Training Plan + PMC + repo status. Payload: training/views/season.py.
+import Layout from '../layouts/Layout.astro';
+import Season, { type SeasonData } from '../components/season/Season';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+
+const { range } = readVars(Astro.url);
+const data = coreView<SeasonData | null>('season', { range }, null);
+const keep = new URLSearchParams();
+for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }
+---
+<Layout title="Saison" crumb={data ? `KW ${data.isoWeek}` : undefined}>
+  {data ? <Season client:load d={data} vars={keep.toString()} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view season).</div>}
+</Layout>

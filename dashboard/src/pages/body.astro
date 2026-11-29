@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Body, { type BodyData } from '../components/body/Body';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+import { fmt } from '../components/ui';
+
+const { range } = readVars(Astro.url);
+const data = coreView<BodyData | null>('body', { range }, null);
+---
+<Layout title="Körper & Ernährung" crumb={data ? fmt.day(data.day) : undefined}>
+  {data ? <Body client:load d={data} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view body).</div>}
+</Layout>

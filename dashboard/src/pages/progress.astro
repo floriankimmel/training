@@ -1,0 +1,15 @@
+---
+// Fortschritt: Aerobe Effizienz, Pace in Zone, Schwelle, Entkopplung, Feldtest (training/views/progress.py).
+import Layout from '../layouts/Layout.astro';
+import ProgressView, { type ProgressData } from '../components/progress/ProgressView';
+import { coreView } from '../lib/core';
+import { readVars, withVars } from '../lib/range';
+
+const { range } = readVars(Astro.url);
+const data = coreView<ProgressData | null>('progress', { range }, null);
+---
+<Layout title="Fortschritt" crumb={data ? `${data.months} Monate` : undefined}>
+  {data
+    ? <ProgressView client:load data={data} qs={withVars('', Astro.url)} />
+    : <div class="panel p-6 text-sm text-tx3">Fortschritt nicht verfügbar — <code>python -m training view progress</code> fehlgeschlagen (siehe Server-Log).</div>}
+</Layout>

@@ -1,0 +1,107 @@
+/* Design tokens — "training ops": a monitoring-board look (flat dense panels, global time range)
+   with a training-calendar core. Dark first; html[data-theme=light] for light. Tailwind utilities map to tokens via @theme:
+   bg-bg bg-s1 bg-s2 bg-s3 · text-tx text-tx2 text-tx3 · border-ln border-ln2 · g/y/r/b/v/o/c (+ -t tints)
+   · sport colours run/bike/strength/foot/rest · zone colours z0..z5 · font-cond / font-mono. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import "tailwindcss";
+
+:root {
+  --bg: #0b0c0e; --s1: #15171b; --s2: #1c1f24; --s3: #262a31;
+  --ln: #262a31; --ln2: #363b44;
+  --tx: #d8d9e0; --tx2: #a3a5b3; --tx3: #7b7f8e; --on: #0b0c0e;
+  --g: #56c271; --y: #e8c547; --r: #f2555a; --b: #5a9cf8; --v: #b38cf0; --o: #f5924a; --c: #4fc3c8;
+  --gt: rgba(61,220,132,.14); --yt: rgba(242,193,78,.14); --rt: rgba(255,107,107,.14); --bt: rgba(74,163,255,.14);
+  --vt: rgba(169,155,255,.14); --ot: rgba(255,159,74,.14); --ct: rgba(91,209,215,.14);
+  /* sports */
+  --run: #5a9cf8; --bike: #4fc3c8; --strength: #f5924a; --foot: #b38cf0; --rest: #7b7f8e;
+  /* PMC */
+  --ctl: #5a9cf8; --atl: #e05fa3; --form: #e8c547;
+  /* HR zones Z0..Z5 */
+  --z0: #5d6270; --z1: #5a9cf8; --z2: #56c271; --z3: #e8c547; --z4: #f5924a; --z5: #f2555a;
+  --sh: 0 4px 18px rgba(0,0,0,.45);
+  color-scheme: dark;
+}
+html[data-theme='light'] {
+  --bg: #f4f5f7; --s1: #ffffff; --s2: #f0f1f4; --s3: #e3e5ea;
+  --ln: rgba(12,16,20,.09); --ln2: rgba(12,16,20,.18);
+  --tx: #0c1014; --tx2: #434d56; --tx3: #5b656f; --on: #ffffff;
+  --g: #077a42; --y: #8f6400; --r: #c92f37; --b: #1a64c8; --v: #5b48d0; --o: #b0550a; --c: #0e7c86;
+  --gt: rgba(10,133,73,.10); --yt: rgba(143,100,0,.10); --rt: rgba(201,47,55,.09); --bt: rgba(26,100,200,.09);
+  --vt: rgba(91,72,208,.09); --ot: rgba(176,85,10,.09); --ct: rgba(14,124,134,.10);
+  --run: #1a64c8; --bike: #0e7c86; --strength: #b0550a; --foot: #5b48d0; --rest: #5b656f;
+  --ctl: #1a64c8; --atl: #b8337a; --form: #8f6400;
+  --z0: #9aa3ab; --z1: #1a64c8; --z2: #077a42; --z3: #8f6400; --z4: #b0550a; --z5: #c92f37;
+  --sh: 0 1px 2px rgba(12,16,20,.06), 0 10px 28px rgba(12,16,20,.07);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-s1: var(--s1); --color-s2: var(--s2); --color-s3: var(--s3);
+  --color-ln: var(--ln); --color-ln2: var(--ln2);
+  --color-tx: var(--tx); --color-tx2: var(--tx2); --color-tx3: var(--tx3); --color-on: var(--on);
+  --color-g: var(--g); --color-y: var(--y); --color-r: var(--r); --color-b: var(--b); --color-v: var(--v); --color-o: var(--o); --color-c: var(--c);
+  --color-gt: var(--gt); --color-yt: var(--yt); --color-rt: var(--rt); --color-bt: var(--bt); --color-vt: var(--vt); --color-ot: var(--ot); --color-ct: var(--ct);
+  --color-run: var(--run); --color-bike: var(--bike); --color-strength: var(--strength); --color-foot: var(--foot); --color-rest: var(--rest);
+  --color-ctl: var(--ctl); --color-atl: var(--atl); --color-form: var(--form);
+  --color-z0: var(--z0); --color-z1: var(--z1); --color-z2: var(--z2); --color-z3: var(--z3); --color-z4: var(--z4); --color-z5: var(--z5);
+  --font-sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  --font-cond: Inter, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --shadow-card: var(--sh);
+}
+
+html, body { background: var(--bg); color: var(--tx); overflow-x: clip; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+
+@layer components {
+  /* Condensed tabular numbers — every big figure. */
+  .num { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -.02em; }
+  /* Small uppercase section label. */
+  .lbl { font-size: 11px; font-weight: 500; letter-spacing: .02em; color: var(--tx3); }
+  .card { border-radius: 4px; border: 1px solid var(--ln); background: var(--s1); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 4px; background: var(--b); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--ln2); background: var(--s2); color: var(--tx); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn2:hover { background: var(--s2); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+  .hv { transition: background .18s ease, border-color .18s ease; }
+  .hv:hover { background: var(--s2); }
+  .rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
+  /* Markdown from plan/feedback files */
+  .md { font-size: 14px; line-height: 1.55; color: var(--tx2); }
+  .md p, .md ul, .md ol, .md table, .md blockquote, .md pre { margin: 0 0 10px; }
+  .md ul { padding-left: 18px; list-style: disc; } .md ol { padding-left: 20px; list-style: decimal; }
+  .md h1, .md h2, .md h3, .md h4 { color: var(--tx); font-weight: 700; margin: 14px 0 6px; font-size: 15px; }
+  .md h2 { font-size: 17px; }
+  .md strong { color: var(--tx); }
+  .md code { font-family: var(--font-mono); font-size: 12px; background: var(--s2); padding: 1px 4px; border-radius: 4px; }
+  .md pre { padding: 10px 12px; border-radius: 8px; background: var(--s2); overflow-x: auto; }
+  .md pre code { background: none; padding: 0; }
+  .md table { width: 100%; border-collapse: collapse; font-size: 13px; display: block; overflow-x: auto; }
+  .md th, .md td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--ln); }
+  .md th { color: var(--tx3); font-weight: 600; }
+  .md blockquote { padding: 6px 12px; border-left: 3px solid var(--ln2); }
+  .md hr { border: 0; border-top: 1px solid var(--ln); margin: 12px 0; }
+  .md a { color: var(--b); text-decoration: underline; }
+}
+
+/* Flatten the soft-card look everywhere: panels are square-ish. */
+@layer utilities {
+  .rounded-xl, .rounded-2xl, .rounded-3xl { border-radius: 4px; }
+  .rounded-lg { border-radius: 3px; }
+}
+
+@layer components {
+  /* panel header: title left, tools right, thin divider */
+  .panel { border: 1px solid var(--ln); background: var(--s1); border-radius: 4px; min-width: 0; display: flex; flex-direction: column; }
+  .panel-h { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; font-size: 13px; font-weight: 500; color: var(--tx); }
+  .panel-b { padding: 4px 10px 10px; min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Recovery, { type RecoveryData } from '../components/recovery/Recovery';
+import { coreView } from '../lib/core';
+import { readVars, withVars } from '../lib/range';
+import { fmt } from '../components/ui';
+
+const day = Astro.url.searchParams.get('day');
+const { range } = readVars(Astro.url);
+const data = coreView<RecoveryData | null>('recovery', { day, range }, null);
+const vars = withVars('', Astro.url).replace(/^\?/, '');
+const crumb = data ? `${fmt.day(data.day)}${data.day !== data.latestDay ? ' · Rückblick' : ''}` : undefined;
+---
+<Layout title="Erholung & Schlaf" crumb={crumb}>
+  {data ? <Recovery client:load d={data} vars={vars} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view recovery).</div>}
+</Layout>

@@ -1,0 +1,17 @@
+---
+// Kalender: TrainingPeaks-style month grid. Payload: training/views/calendar.py. Params: ?month=YYYY-MM, ?sport=.
+import Layout from '../layouts/Layout.astro';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+import Calendar from '../components/calendar/Calendar';
+import type { CalendarData } from '../components/calendar/types';
+
+const { sport } = readVars(Astro.url);
+const month = Astro.url.searchParams.get('month');
+const data = coreView<CalendarData | null>('calendar', { month, sport }, null);
+const keep = new URLSearchParams();
+for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }
+---
+<Layout title="Kalender" crumb={data?.label} sportAware rangeAware={false}>
+  {data ? <Calendar client:load data={data} vars={keep.toString()} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view calendar).</div>}
+</Layout>

@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Dashboard, { type DashboardData } from '../components/dashboard/Dashboard';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+
+const { range } = readVars(Astro.url);
+const data = coreView<DashboardData | null>('dashboard', { range }, null);
+---
+<Layout title="Dashboard" crumb={data ? `KW ${data.week}` : undefined}>
+  {data ? <Dashboard client:load d={data} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view dashboard).</div>}
+</Layout>

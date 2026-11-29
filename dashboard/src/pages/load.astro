@@ -1,0 +1,15 @@
+---
+// Fitness & Belastung: PMC, ACWR, this week vs usual, weekly load history (training/views/load.py).
+import Layout from '../layouts/Layout.astro';
+import LoadView, { type LoadData } from '../components/load/LoadView';
+import { coreView } from '../lib/core';
+import { readVars } from '../lib/range';
+
+const { range, sport } = readVars(Astro.url);
+const data = coreView<LoadData | null>('load', { range, sport }, null);
+---
+<Layout title="Fitness & Belastung" crumb={data ? `${data.weeks} Wochen` : undefined} sportAware>
+  {data
+    ? <LoadView client:load data={data} />
+    : <div class="panel p-6 text-sm text-tx3">Belastung nicht verfügbar — <code>python -m training view load</code> fehlgeschlagen (siehe Server-Log).</div>}
+</Layout>
