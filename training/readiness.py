@@ -5,6 +5,7 @@ Per day d, using only data up to d:
   RHR flag    7-day mean resting HR minus the 30-day mean           >= RHR_DELTA bpm
   sleep flag  7-day mean sleep minus the 30-day mean                <= SLEEP_DEBT min
 Verdict = number of flags: 0 GREEN, 1 AMBER, 2+ RED. Sleep entries <= 60 min are missing data.
+HRV z >= HRV_Z_HIGH is no flag, only a note to check (measurement error / parasympathetic saturation).
 
 Past days are frozen into `daily_readiness` (`python -m training readiness --freeze`, run by the
 import pipeline); today is judged live. A frozen day is re-judged only when its own inputs changed.
@@ -21,6 +22,7 @@ from .repo import ROOT
 
 ALGO_VERSION = 2
 HRV_Z = -1.0
+HRV_Z_HIGH = 2.0
 RHR_DELTA = 4
 SLEEP_DEBT = -45
 BASE_DAYS = 30
@@ -72,8 +74,15 @@ class Readiness:
             out.append(f"sleep debt {self.sleep_7d - self.sleep_30d:.0f} min/night")
         return out
 
+    @property
+    def notes(self) -> list[str]:
+        """Not flags, do not change the verdict: unusual values worth a plausibility check."""
+        if self.hrv_z is not None and self.hrv_z >= HRV_Z_HIGH:
+            return [f"HRV 3d z=+{self.hrv_z:.1f} ungewöhnlich hoch → prüfen (Messfehler/Sättigung), kein Flag"]
+        return []
+
     def to_dict(self) -> dict:
-        return {**asdict(self), "reasons": self.reasons}
+        return {**asdict(self), "reasons": self.reasons, "notes": self.notes}
 
 
 def gate(con: duckdb.DuckDBPyConnection, day: date) -> Readiness:

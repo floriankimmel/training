@@ -1,0 +1,104 @@
+"""Feldtest-Gate: the preconditions zones.md sets for the planned field test.
+
+zones.md heading `## Nächster Feldtest (geplant: WNN, ... YYYY)` names the test week. Preconditions:
+  1. Readiness GREEN (latest metrics day)
+  2. Vorwoche with a first Z3-Reiz: >= Z3_MIN_SECS run seconds in the Z3 band
+  3. Tag nach Ruhetag: the plan day before the Feldtest Einheit has no run/bike Einheit
+Each check is True / False / None (cannot judge yet: no plan, week not over).
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from pathlib import Path
+
+import duckdb
+
+from . import plan, readiness, zones
+from .repo import ROOT
+
+Z3_MIN_SECS = 300
+WINDOW_DAYS = 14  # report shows the gate from 2 weeks before the test week until its end
+_PLANNED = re.compile(r"^## Nächster Feldtest \(geplant: W(\d+),.*?(\d{4})\)", re.M)
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool | None
+    detail: str
+
+
+@dataclass
+class Gate:
+    year: int
+    week: int
+    checks: list[Check] = field(default_factory=list)
+
+    @property
+    def met(self) -> int:
+        return sum(1 for c in self.checks if c.ok)
+
+    def describe(self) -> str:
+        icon = {True: "✅", False: "❌", None: "⏳"}
+        parts = [f"{icon[c.ok]} {c.name} ({c.detail})" for c in self.checks]
+        return f"Feldtest-Gate W{self.week}: {self.met}/{len(self.checks)} erfüllt — " + " · ".join(parts)
+
+
+def planned_week(md: str) -> tuple[int, int] | None:
+    m = _PLANNED.search(md)
+    return (int(m.group(2)), int(m.group(1))) if m else None
+
+
+def _readiness(con: duckdb.DuckDBPyConnection, asof: date) -> Check:
+    day = con.execute("SELECT max(day) FROM daily_metrics WHERE day <= ?", [asof]).fetchone()[0]
+    if day is None:
+        return Check("Readiness GREEN", None, "keine Metriken")
+    v = readiness.gate(con, day).verdict
+    return Check("Readiness GREEN", None if v is None else v == "GREEN", f"{v}, {day}")
+
+
+def _z3_week(con: duckdb.DuckDBPyConnection, monday: date, asof: date, root: Path) -> Check:
+    lo, hi = zones.band("Z3", root=root)
+    end = monday + timedelta(days=6)
+    secs = con.execute("""
+        SELECT count(*) FROM records r JOIN activities a ON a.id = r.activity_id
+        WHERE a.sport = 'running' AND a.start_time::date BETWEEN ? AND ? AND r.hr BETWEEN ? AND ?""",
+        [monday, min(end, asof), lo, hi]).fetchone()[0]
+    wk = monday.isocalendar()[1]
+    detail = f"W{wk}: {secs}s in Z3 {lo}–{hi}, Ziel ≥{Z3_MIN_SECS}s"
+    if secs >= Z3_MIN_SECS:
+        return Check(f"Z3-Reiz W{wk}", True, detail)
+    return Check(f"Z3-Reiz W{wk}", None if asof < end else False, detail)
+
+
+def _rest_before(year: int, week: int, root: Path) -> Check:
+    name = "Ruhetag davor"
+    w = plan.load_week(year, week, root)
+    if w is None:
+        return Check(name, None, f"kein Plan W{week}")
+    test_day = next((d for d in w.days if any("feldtest" in e.title.lower() for e in d.einheiten)), None)
+    if test_day is None:
+        return Check(name, None, f"keine Feldtest-Einheit in W{week}")
+    prev = date.fromisoformat(test_day.date) - timedelta(days=1)
+    pw = w if prev.isocalendar()[1] == week else plan.load_week(*prev.isocalendar()[:2], root)
+    pd = pw.day(prev.isoformat()) if pw else None
+    if pd is None:
+        return Check(name, None, f"Tag {prev} nicht im Plan")
+    load = [e.title for e in pd.einheiten if e.kind in ("run", "bike")]
+    return Check(name, not load, f"{pd.weekday[:2]} {prev}: " + (", ".join(load) if load else "frei"))
+
+
+def gate(con: duckdb.DuckDBPyConnection, asof: date, root: Path = ROOT) -> Gate | None:
+    """None when no test is planned or asof is outside the window around the test week."""
+    pw = planned_week((root / "zones.md").read_text())
+    if pw is None:
+        return None
+    year, week = pw
+    monday = plan.week_monday(year, week)
+    if not (monday - timedelta(days=WINDOW_DAYS) <= asof <= monday + timedelta(days=6)):
+        return None
+    return Gate(year, week, [_readiness(con, asof),
+                             _z3_week(con, monday - timedelta(weeks=1), asof, root),
+                             _rest_before(year, week, root)])

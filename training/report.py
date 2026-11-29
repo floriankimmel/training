@@ -5,7 +5,9 @@ Usage:  db/.venv/bin/python -m training report [--weeks N] [--asof YYYY-MM-DD]
 
 Sections:
   1. Weekly load  — HR-based TRIMP (Banister) per week/sport, ramp vs. 4-wk avg, ACWR
+     weeks without runs name the injuries.md episode that explains them
   2. Readiness    — training.readiness gate (GLOSSARY: Readiness, Recovery-Flag) + training.weight trend
+                    + Feldtest-Gate (training.feldtest) in the 2 weeks before the planned test
   3. Outcome      — run pace at fixed HR on flat runs (fitness signal, terrain-robust)
 
 TRIMP assumes 1 Hz records (HealthFit). hrMax + zones from zones.md (training.zones);\noutcome uses training.pace (GLOSSARY: Pace in Zone). resting HR = 30d median from daily_metrics.
@@ -15,7 +17,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import pace, readiness, weight, zones
+from . import feldtest, injuries, pace, readiness, weight, zones
 from .repo import ROOT
 
 DB = ROOT / "db" / "training.duckdb"
@@ -62,6 +64,7 @@ def main(argv: list[str]) -> int:
     print(f"== 1. Load (TRIMP, hrMax {hmax:.0f}, rest {rest:.0f}) — week of Mon ==")
     print(f"{'week':<11}{'TRIMP':>7}{'run':>7}{'bike':>7}{'other':>7}{'min':>6}")
     totals = []
+    episodes = injuries.load()
     wk = start
     while wk <= asof:
         ws = weekly.get(wk, {})
@@ -69,7 +72,11 @@ def main(argv: list[str]) -> int:
         totals.append(t)
         mins = sum(v[1] for v in ws.values())
         g = lambda k: ws.get(k, [0, 0])[0]  # noqa: E731
-        print(f"{wk.isoformat():<11}{t:7.0f}{g('run'):7.0f}{g('bike'):7.0f}{g('other'):7.0f}{mins:6.0f}")
+        note = ""
+        if g("run") < 1:
+            why = injuries.explaining(episodes, wk, wk + timedelta(days=6))
+            note = "  ← kein Lauf: " + ("; ".join(i.title for i in why) if why else "kein Grund in injuries.md")
+        print(f"{wk.isoformat():<11}{t:7.0f}{g('run'):7.0f}{g('bike'):7.0f}{g('other'):7.0f}{mins:6.0f}{note}")
         wk += timedelta(weeks=1)
 
     acute = sum(v for d, v in daily.items() if asof - timedelta(days=6) <= d <= asof)
@@ -96,9 +103,13 @@ def main(argv: list[str]) -> int:
               f"sleep 7d {r(g.sleep_7d)} vs 30d {r(g.sleep_30d)}")
         print(f"VERDICT: {g.verdict}" + (f" — {'; '.join(g.reasons)}" if g.reasons else "")
               + "   (AMBER: no new hard session, cap at aerobic · RED: easy/rest, no quality)")
+        for n in g.notes:
+            print(f"⚠ {n}")
         print(weight.describe(weight.trend(con, day)))
         if (asof - day).days > 2:
             print(f"⚠ metrics stale ({(asof - day).days}d old) — run db/import_metrics.py")
+    if ft := feldtest.gate(con, asof):
+        print(ft.describe())
 
     # ---- 3. outcome -----------------------------------------------------
     z = pace.AEROBIC_ZONE
