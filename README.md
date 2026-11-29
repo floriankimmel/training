@@ -118,7 +118,7 @@ training/
 ├── trainings/              week-WW-YYYY.md weekly plans
 ├── feedback/               feedback-WW-YYYY.md session analyses
 ├── metrics/                daily HRV · RHR · sleep · weight
-├── training/               🐍 Python domain core (zones, pace, readiness, report, verify, lint)
+├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
 ├── db/                     🦆 DuckDB + .fit importers
 ├── webview/                🖥️ Astro + React + Tailwind dashboard
 ├── scripts/                auto-import, lint, Paperclip routines
@@ -135,11 +135,17 @@ training/
 python -m venv db/.venv
 db/.venv/bin/pip install -e '.[dev]'
 
-# load, readiness and outcome report (TRIMP, ACWR, Pace in Zone, weight trend)
+# load, readiness and outcome report (TRIMP, ACWR, Monotonie/Strain, Pace in Zone, weight trend)
 db/.venv/bin/python -m training report
 
 # ticked-off reminders without a recorded activity
 db/.venv/bin/python -m training verify --days 7
+
+# plan gate for the latest drafted week (run min <= +10 %, projected ACWR <= 1.3; exit 1 = FAIL)
+db/.venv/bin/python -m training plangate
+
+# aerobic decoupling (Pa:HR drift) for runs >= 60 min
+db/.venv/bin/python -m training decoupling --days 28
 
 # consistency check + tests (also run in CI)
 bash scripts/lint.sh

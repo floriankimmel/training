@@ -46,6 +46,22 @@ _Avoid_: Belastungspunkte, load (unqualified), Trainingsumfang
 The last 7 days of TRIMP divided by the average TRIMP week of the last 28. Sweet spot 0.8–1.3; above 1.5 is a load spike.
 _Avoid_: Belastungsquotient, acute load (for the ratio itself)
 
+**Monotonie**:
+Foster: mean daily TRIMP divided by its standard deviation over 7 days, rest days counting as 0 (`training/load.py`, report section 1). Above 2.0 every day is equally hard: easy days too fast or no real rest day.
+_Avoid_: Abwechslung, variety score
+
+**Strain**:
+Foster: weekly TRIMP times Monotonie. High load with high Monotonie = illness/overreach risk.
+_Avoid_: Belastung (unqualified), stress
+
+**Aerobe Entkopplung**:
+Pa:HR drift of one run of at least 60 min: Efficiency (speed per heartbeat) of the second half vs. the first, warm-up (10 min) and standing excluded (`python -m training decoupling`). Under 5 % = aerobic base holds that duration; 8 % or more = drift (base too short, heat, fluids or fuelling). Only flat runs give a clean value.
+_Avoid_: cardiac drift (for the %), HR drift
+
+**Plan-Gate**:
+Hard caps a drafted weekly plan must pass before the coach outputs it (`python -m training plangate`): planned run minutes at most +10 % over last week's recorded run minutes, projected ACWR at most 1.3. FAIL = damp the plan.
+_Avoid_: plan check, sanity check
+
 ## Readiness
 
 **Readiness**:
