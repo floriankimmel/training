@@ -70,6 +70,14 @@ _Avoid_: Session (in German docs), Training (for a single activity)
 The kind of an Einheit: run, bike, strength, footwork or rest. Every Einheit has exactly one.
 _Avoid_: type, sport
 
+**Abgehakt ≠ trainiert**:
+A ticked-off run, bike or Kraft reminder only counts as trained when a recorded activity of that sport exists on its due day or completion day; otherwise it is a GAP (`python -m training verify`). Footwork is never recorded and is exempt.
+_Avoid_: done (for a ticked reminder), completed (for a GAP)
+
+**Deload**:
+A planned week with training volume cut by roughly 30% so the following peak weeks land fresh.
+_Avoid_: Recovery week (clashes with **Readiness**), easy week
+
 **Wochenplan**:
 The plan for one ISO week: a dated day per weekday, each holding its Einheiten.
 _Avoid_: Weekly plan file, Trainingsplan (for a single week), week
