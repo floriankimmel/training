@@ -63,6 +63,11 @@ function recentFitFiles(days: number): string[] {
 export const POST: APIRoute = async () => {
   const steps: string[] = [];
 
+  // Only sync the main checkout on branch main: stash/pull/push on a feature branch or worktree
+  // destroys in-progress work and would push the branch to origin/main.
+  const branch = (await git(['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
+  if (branch !== 'main') return json({ ok: true, changed: false, skipped: true, steps: [`skipped: branch ${branch}`] });
+
   // 0. Old HEAD
   const oldHead = (await git(['rev-parse', 'HEAD'])).stdout.trim();
 
