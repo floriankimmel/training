@@ -22,6 +22,8 @@ from . import feldtest, injuries, load, pace, readiness, weight, zones
 from .repo import ROOT
 
 DB = ROOT / "db" / "training.duckdb"
+ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
+ACWR_SPIKE = 1.5          # above = load spike
 
 
 def main(argv: list[str]) -> int:
@@ -76,7 +78,7 @@ def main(argv: list[str]) -> int:
     ramp = (totals[-1] / (sum(prev4) / len(prev4)) - 1) * 100 if prev4 and sum(prev4) > 5 else None
     print(f"\nAcute 7d {acute:.0f} | chronic 28d/wk {chronic:.0f} | ACWR "
           f"{'n/a' if acwr is None else f'{acwr:.2f}'} | this wk vs prev-4 avg "
-          f"{'n/a' if ramp is None else f'{ramp:+.0f}%'}  (sweet spot ACWR 0.8–1.3; >1.5 = spike)")
+          f"{'n/a' if ramp is None else f'{ramp:+.0f}%'}  (sweet spot ACWR {ACWR_SWEET[0]}–{ACWR_SWEET[1]}; >{ACWR_SPIKE} = spike)")
     mono, strain = load.monotony(daily, asof)
     if mono is not None:
         print(f"Monotonie 7d {mono:.2f} | Strain {strain:.0f}  (Foster: mean/SD daily TRIMP, rest = 0; "

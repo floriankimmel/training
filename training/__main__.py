@@ -5,11 +5,11 @@ COMMANDS: dict[str, str] = {
     "decoupling": "training.decoupling",
     "insights": "training.insights",
     "lint": "training.lint",
-    "page": "training.page",
     "plangate": "training.plangate",
     "readiness": "training.readiness",
     "report": "training.report",
     "verify": "training.verify",
+    "view": "training.view",
     "zones": "training.zones",
 }
 
