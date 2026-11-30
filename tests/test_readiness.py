@@ -37,6 +37,16 @@ def test_amber_one_flag_red_two(seed_db):
 def test_no_metrics_gives_no_verdict(seed_db):
     g = readiness.gate(seed_db.con, D0)
     assert g.verdict is None and g.hrv_flag is None
+    assert [s.endswith("keine Daten") for s in g.signals] == [True, True, True]
+
+
+def test_signals_show_value_threshold_and_state(seed_db):
+    last = [(D0 - timedelta(days=i), 420, 40.0, 55) for i in range(1, 4)]  # HRV crash 3 days
+    seed(seed_db.con, last=last)
+    hrv, rhr, sleep = readiness.gate(seed_db.con, D0 - timedelta(days=1)).signals
+    assert hrv.startswith("HRV    3d 40.0") and "Flag ≤ -1.0" in hrv and hrv.endswith(": FLAG")
+    assert "+0.0 bpm (Flag ≥ +4): ok" in rhr
+    assert "+0 min/Nacht (Flag ≤ -45): ok" in sleep
 
 
 def test_freeze_is_idempotent_and_replaces_v1_table(seed_db):

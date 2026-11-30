@@ -74,6 +74,21 @@ class Readiness:
         return out
 
     @property
+    def signals(self) -> list[str]:
+        """One line per signal: value vs. baseline, distance to its threshold, flag state."""
+        def state(flag):
+            return "keine Daten" if flag is None else ("FLAG" if flag else "ok")
+        hrv = (f"HRV    3d {self.hrv_3d:.1f} vs 30d {self.hrv_base:.1f} → z {self.hrv_z:+.1f} (Flag ≤ {HRV_Z:+.1f})"
+               if self.hrv_z is not None else "HRV    –")
+        rhr = (f"RHR    7d {self.rhr_7d:.1f} vs 30d {self.rhr_base:.1f} → {self.rhr_7d - self.rhr_base:+.1f} bpm "
+               f"(Flag ≥ +{RHR_DELTA})" if self.rhr_flag is not None else "RHR    –")
+        sleep = (f"Schlaf 7d {self.sleep_7d:.0f} vs 30d {self.sleep_30d:.0f} min → "
+                 f"{self.sleep_7d - self.sleep_30d:+.0f} min/Nacht (Flag ≤ {SLEEP_DEBT})"
+                 if self.sleep_flag is not None else "Schlaf –")
+        return [f"{line}: {state(f)}" for line, f in
+                ((hrv, self.hrv_flag), (rhr, self.rhr_flag), (sleep, self.sleep_flag))]
+
+    @property
     def notes(self) -> list[str]:
         """Not flags, do not change the verdict: unusual values worth a plausibility check."""
         if self.hrv_z is not None and self.hrv_z >= HRV_Z_HIGH:
@@ -172,5 +187,7 @@ def main(argv: list[str]) -> int:
     con = duckdb.connect(str(DB), read_only=True)
     g = gate(con, date.fromisoformat(a.day) if a.day else date.today())
     print(f"{g.day}: {g.verdict}" + (f" — {'; '.join(g.reasons)}" if g.reasons else ""))
+    for line in g.signals + [f"⚠ {n}" for n in g.notes]:
+        print(f"  {line}")
     return 0
 
