@@ -7,7 +7,7 @@ import { fmt } from '../components/ui';
 
 const day = Astro.url.searchParams.get('day');
 const { range } = readVars(Astro.url);
-const data = coreView<RecoveryData | null>('recovery', { day, range }, null);
+const data = await coreView<RecoveryData | null>('recovery', { day, range }, null);
 const vars = withVars('', Astro.url).replace(/^\?/, '');
 const crumb = data ? `${fmt.day(data.day)}${data.day !== data.latestDay ? ' · Rückblick' : ''}` : undefined;
 ---

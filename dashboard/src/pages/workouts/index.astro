@@ -16,7 +16,7 @@ const empty: WorkoutsData = {
   counts: { all: 0, run: 0, bike: 0, strength: 0, other: 0 }, heatmap: [], weekly: [], rows: [], total: 0, capped: false,
   restHr: 55, hrMax: 180, dbOk: false,
 };
-const data = coreView<WorkoutsData>('workouts', { sport: vars.sport, range }, empty);
+const data = await coreView<WorkoutsData>('workouts', { sport: vars.sport, range }, empty);
 ---
 <Layout title="Einheiten" crumb={`${data.total} im Zeitraum`} sportAware>
   <Workouts client:load data={data} search={Astro.url.search} />

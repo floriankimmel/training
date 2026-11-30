@@ -6,7 +6,7 @@ import { coreView } from '../lib/core';
 import { readVars } from '../lib/range';
 
 const { range, sport } = readVars(Astro.url);
-const data = coreView<LoadData | null>('load', { range, sport }, null);
+const data = await coreView<LoadData | null>('load', { range, sport }, null);
 ---
 <Layout title="Fitness & Belastung" crumb={data ? `${data.weeks} Wochen` : undefined} sportAware>
   {data

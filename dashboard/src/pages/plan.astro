@@ -9,7 +9,7 @@ import { EMPTY_PLAN, type PlanData } from '../components/plan/types';
 const year = Astro.url.searchParams.get('year');
 const week = Astro.url.searchParams.get('week');
 const { range } = readVars(Astro.url);
-const data = coreView<PlanData>('plan', { year, week, range }, { ...EMPTY_PLAN, today: new Date().toISOString().slice(0, 10) });
+const data = await coreView<PlanData>('plan', { year, week, range }, { ...EMPTY_PLAN, today: new Date().toISOString().slice(0, 10) });
 // global variables carried on week/day links
 const keep = new URLSearchParams();
 for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }

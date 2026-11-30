@@ -6,7 +6,7 @@ import { readVars } from '../lib/range';
 import { fmt } from '../components/ui';
 
 const { range } = readVars(Astro.url);
-const data = coreView<BodyData | null>('body', { range }, null);
+const data = await coreView<BodyData | null>('body', { range }, null);
 ---
 <Layout title="Körper & Ernährung" crumb={data ? fmt.day(data.day) : undefined}>
   {data ? <Body client:load d={data} /> : <div class="text-tx3 py-20 text-center">Core nicht erreichbar (python -m training view body).</div>}

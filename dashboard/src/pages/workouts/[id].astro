@@ -5,7 +5,7 @@ import { coreView } from '../../lib/core';
 import WorkoutDetail, { type WorkoutDetailData } from '../../components/workouts/WorkoutDetail';
 
 const id = Astro.params.id ?? '';
-const data = coreView<WorkoutDetailData>('workout', { id }, { found: false, dbOk: false, id });
+const data = await coreView<WorkoutDetailData>('workout', { id }, { found: false, dbOk: false, id });
 const title = data.found ? (data.title ?? 'Einheit') : 'Einheit';
 const crumb = data.found ? `${data.date ?? ''} ${data.start?.slice(11, 16) ?? ''}`.trim() : undefined;
 ---

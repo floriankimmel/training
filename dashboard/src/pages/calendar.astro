@@ -8,7 +8,7 @@ import type { CalendarData } from '../components/calendar/types';
 
 const { sport } = readVars(Astro.url);
 const month = Astro.url.searchParams.get('month');
-const data = coreView<CalendarData | null>('calendar', { month, sport }, null);
+const data = await coreView<CalendarData | null>('calendar', { month, sport }, null);
 const keep = new URLSearchParams();
 for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }
 ---

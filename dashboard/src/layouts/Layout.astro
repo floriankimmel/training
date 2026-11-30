@@ -25,7 +25,7 @@ const { title, crumb, sportAware = false, rangeAware = true } = Astro.props;
 const url = Astro.url;
 const path = url.pathname;
 const { range, sport } = readVars(url);
-const shell = coreShell();
+const shell = await coreShell();
 const asOf = shell.lastActivity
   ? new Date(shell.lastActivity).toLocaleString('de-AT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   : '–';

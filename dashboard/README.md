@@ -34,6 +34,8 @@ Global URL variables (toolbar): `?range=7d|30d|90d|6m|1y|2y` (default 90d) and `
 
 Each page calls `coreView('<name>', params)` (`src/lib/core.ts`) → `python -m training view <name> --key value`
 (`training/view.py`) → one JSON payload. All rules and DB queries live in Python; TS only renders.
+Calls go to one long-lived worker (`python -m training view --serve`, JSON lines over stdin/stdout): no Python/duckdb
+start per page, payloads cached until athlete files, DB or day change; engine code edits restart it. Fallback: one-shot CLI.
 Payload types live next to the component that renders them (`src/components/<screen>/`).
 
 - Board kit: `src/components/kit/` — `Panel.tsx` (Board, Row, Panel, Stat, Gauge, BarGauge), `TimeSeries.tsx` (TimeChart, synced crosshair via `crosshair.ts`), `compliance.tsx`. Helpers in `src/components/ui.tsx` (`fmt`, `sportStyle`, Sparkline, Md).

@@ -6,7 +6,7 @@ import { coreView } from '../lib/core';
 import { readVars } from '../lib/range';
 
 const { range } = readVars(Astro.url);
-const data = coreView<SeasonData | null>('season', { range }, null);
+const data = await coreView<SeasonData | null>('season', { range }, null);
 const keep = new URLSearchParams();
 for (const k of ['range', 'sport']) { const v = Astro.url.searchParams.get(k); if (v) keep.set(k, v); }
 ---

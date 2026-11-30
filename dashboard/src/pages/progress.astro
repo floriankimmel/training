@@ -6,7 +6,7 @@ import { coreView } from '../lib/core';
 import { readVars, withVars } from '../lib/range';
 
 const { range } = readVars(Astro.url);
-const data = coreView<ProgressData | null>('progress', { range }, null);
+const data = await coreView<ProgressData | null>('progress', { range }, null);
 ---
 <Layout title="Fortschritt" crumb={data ? `${data.months} Monate` : undefined}>
   {data
