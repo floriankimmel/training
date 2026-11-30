@@ -82,12 +82,12 @@ flowchart LR
     subgraph Inputs
         FIT["⌚ HealthFit .fit<br/>(chest strap HR)"]
         HK["❤️ HealthKit<br/>HRV · RHR · sleep · weight"]
-        CAL["📅 calendar.md<br/>travel · family · work"]
+        CFG["📅 athlete/<br/>calendar.md · zones.md · config.toml"]
     end
 
     subgraph Core["🦆 DuckDB + Python domain core"]
         DB[("training.duckdb<br/>activities · laps · records<br/>daily_metrics")]
-        PY["python -m training<br/>report · readiness · verify · lint"]
+        PY["python -m training<br/>report · readiness · plangate<br/>decoupling · verify · lint · view"]
     end
 
     subgraph Agents["🤖 AI skills"]
@@ -96,19 +96,23 @@ flowchart LR
         RS["reschedule"]
     end
 
+    HK -->|daily-metrics skill| MD["📄 athlete/metrics/*.md"]
     FIT -->|auto-import| DB
-    HK -->|daily-metrics| DB
+    MD -->|auto-import| DB
     DB --> PY
-    PY -->|TRIMP · ACWR · Readiness gate| COACH
-    CAL --> COACH
-    COACH -->|trainings/week-WW.md| PLAN["📝 Weekly plan"]
-    COACH -->|remctl, optional| REM["📱 Apple Reminders<br/>list from config.toml"]
+    CFG --> PY
+    CFG --> COACH
+    PY -->|TRIMP · ACWR · Readiness · Plan-Gate| COACH
+    COACH -->|trainings/week-WW-YYYY.md| PLAN["📝 Weekly plan"]
+    COACH -->|remctl, backend = reminders| REM["📱 Apple Reminders<br/>list from config.toml"]
     REM -->|athlete trains| FIT
-    PY --> FB
-    FB -->|feedback/ · STATUS.md<br/>injuries.md · benchmarks.md| PLAN
+    REM -->|ticked off → verify| PY
+    FIT -->|parse_fit| FB
+    PY -->|decoupling| FB
+    FB -->|feedback/ · STATUS.md<br/>injuries.md · benchmarks.md| COACH
     RS --> PLAN & REM
-    PLAN --> WEB["🖥️ Astro dashboard"]
-    DB --> WEB
+    PY -->|view| WEB["🖥️ Astro dashboard"]
+    WEB -->|make deploy| PI["🥧 Pi read-only copy"]
 ```
 
 | Step | Who | What happens |
