@@ -157,11 +157,15 @@ const COLS: { key: SortKey | null; label: string; title?: string }[] = [
   { key: 'avgHr', label: 'Ø HF' }, { key: 'hm', label: 'hm' }, { key: 'trimp', label: 'TRIMP' }, { key: null, label: 'Trend' },
 ];
 
+const TABLE_PAGE = 100;
+
 /** `search` = current query string (global vars), carried into detail links. */
 export default function Workouts({ data, search = '' }: { data: WorkoutsData; search?: string }) {
   const { stats, prevStats: p, usual: u } = data;
   const [sel, setSel] = useState(-1);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'start', dir: -1 });
+  // long ranges (2y ≈ 400 rows) render in pages: keeps the server render + hydration small
+  const [limit, setLimit] = useState(TABLE_PAGE);
 
   const rows = useMemo(() => {
     const k = sort.key;
@@ -184,7 +188,9 @@ export default function Workouts({ data, search = '' }: { data: WorkoutsData; se
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'j' || e.key === 'k') {
         e.preventDefault();
-        setSel(s => Math.max(0, Math.min(rows.length - 1, s + (e.key === 'j' ? 1 : -1))));
+        const n = Math.max(0, Math.min(rows.length - 1, sel + (e.key === 'j' ? 1 : -1)));
+        if (n >= limit) setLimit(l => l + TABLE_PAGE);
+        setSel(n);
       } else if (e.key === 'Enter' && sel >= 0 && rows[sel]) {
         e.preventDefault();
         window.location.href = `/workouts/${rows[sel].id}${search}`;
@@ -192,7 +198,7 @@ export default function Workouts({ data, search = '' }: { data: WorkoutsData; se
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [sel, rows, search]);
+  }, [sel, rows, search, limit]);
   useEffect(() => {
     if (sel >= 0) document.getElementById(`wr-${sel}`)?.scrollIntoView({ block: 'nearest' });
   }, [sel]);
@@ -276,7 +282,7 @@ export default function Workouts({ data, search = '' }: { data: WorkoutsData; se
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r, i) => {
+                  {rows.slice(0, limit).map((r, i) => {
                     const [kv, kl] = keyCell(r);
                     const [sv, sl] = secondCell(r);
                     const href = `/workouts/${r.id}${search}`;
@@ -308,6 +314,12 @@ export default function Workouts({ data, search = '' }: { data: WorkoutsData; se
                 </tbody>
               </table>
             </div>
+          )}
+          {rows.length > limit && (
+            <button type="button" onClick={() => setLimit(l => l + TABLE_PAGE)}
+              className="w-full px-3 py-2 text-xs text-tx2 border-t border-ln hover:bg-s2 hover:text-tx">
+              {limit} von {rows.length} gezeigt · {Math.min(TABLE_PAGE, rows.length - limit)} weitere anzeigen
+            </button>
           )}
           {data.capped && <div className="px-3 py-2 text-xs text-tx3 border-t border-ln">Neueste {data.rows.length} von {data.total} Einheiten gezeigt.</div>}
         </Panel>
