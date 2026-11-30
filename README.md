@@ -104,7 +104,7 @@ flowchart LR
     CFG --> COACH
     PY -->|TRIMP · ACWR · Readiness · Plan-Gate| COACH
     COACH -->|trainings/week-WW-YYYY.md| PLAN["📝 Weekly plan"]
-    COACH -->|remctl, backend = reminders| REM["📱 Apple Reminders<br/>list from config.toml"]
+    COACH -->|training schedule sync| REM["📱 Schedule backend<br/>Apple Reminders · config.toml"]
     REM -->|athlete trains| FIT
     REM -->|ticked off → verify| PY
     FIT -->|parse_fit| FB
@@ -117,10 +117,10 @@ flowchart LR
 
 | Step | Who | What happens |
 |---|---|---|
-| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` and (optionally) mirrors every session to Apple Reminders with an `@workout` spec. |
+| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` with an `@workout` line per run/bike, then `training schedule sync` mirrors it to the schedule backend (Apple Reminders today). |
 | **2 · Execute** | Athlete | Trains with a watch (chest strap recommended). HealthFit exports a `.fit` file. |
 | **3 · Analyze** | `feedback` skill | Parses the `.fit`, grades the session against the plan, updates `athlete/STATUS.md`, `injuries.md`, `benchmarks.md`. |
-| **4 · Adjust** | `reschedule` skill | Moves, swaps or cancels sessions across the plan *and* Reminders in one change when life gets in the way. |
+| **4 · Adjust** | `reschedule` skill | Moves, swaps or cancels sessions in the plan, then `training schedule sync` mirrors it, when life gets in the way. |
 
 ---
 
@@ -129,7 +129,7 @@ flowchart LR
 - **🎯 Readiness gate, not vibes.** HRV (3-day z-score vs. 30 days), resting HR and sleep debt each raise at most one recovery flag → **GREEN / AMBER / RED**. Only the gate changes the plan. ([ADR 0002](docs/adr/0002-readiness-is-the-z-score-gate.md))
 - **⛰️ Terrain-robust fitness metric.** *Pace in Zone*: median per-second pace inside a fixed HR band. Trail and flat runs are finally comparable.
 - **✅ Ticked off ≠ trained.** `python -m training verify` catches reminders marked done with no recorded activity. A GAP counts as *not trained*.
-- **🔒 Single sources of truth, enforced by lint.** HR zones live only in `athlete/zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer and that Reminders match the weekly plan.
+- **🔒 Single sources of truth, enforced by lint.** HR zones live only in `athlete/zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer, the `@workout` lines and that the schedule matches the weekly plan.
 - **🧾 Decisions are written down.** Architecture choices are recorded as [ADRs](docs/adr/).
 - **⏰ Can run itself.** `scripts/auto-import.sh` syncs `.fit` and metrics; schedule it and the weekly plan with any scheduler (e.g. Paperclip, see `scripts/PAPERCLIP-*.md`).
 - **🗣️ Coached the way you ask for.** Tone, rules and strength approach come from your own `athlete.md` and `strength-plan.md`.
@@ -147,7 +147,7 @@ training/                   ← engine (this repo, public)
 ├── athlete/                🔒 YOUR data — separate private repo, git-ignored here
 │   ├── 📍 STATUS.md        ← start here: where am I now (<60 lines)
 │   ├── 📜 STATUS-log.md    dated history
-│   ├── ⚙️ config.toml      timezone, .fit folder, Reminders list, calendars
+│   ├── ⚙️ config.toml      timezone, .fit folder, schedule backend, calendars
 │   ├── 👤 athlete.md       profile, goals, equipment, coaching style
 │   ├── ❤️ zones.md         HR zones (single source of truth)
 │   ├── 📅 calendar.md      future events that shape planning
@@ -202,7 +202,7 @@ training check
 
 0. **Engine and athlete data never mix.** Personal files live only in the private `athlete/` repo; commit them there.
 1. **HealthFit `.fit` is the only data source.** Parsed offline.
-2. **Apple Reminders holds the schedule** (when `schedule.backend = "reminders"` in `config.toml`). Any plan change is mirrored in the same commit. ([ADR 0003](docs/adr/0003-apple-reminders-holds-the-active-schedule.md))
+2. **The plan is the source, the schedule its mirror.** `training schedule sync` writes the week to the backend in `config.toml` (Apple Reminders today). ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
 3. **Living docs stay fresh.** Every file has a `Last updated` line; >30 days is flagged. See the maintenance contract in [`AGENTS.md`](AGENTS.md).
 4. **Lint before commit.** A pre-commit hook in `.githooks/` enforces it.
 

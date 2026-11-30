@@ -1,12 +1,11 @@
 ---
-description: Reschedule training sessions across Apple Reminders and local markdown plans. Use when user says "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "reschedule", "move training", "swap days", or wants to move training days.
+description: Reschedule training sessions in the week plan and mirror them to the schedule backend (Apple Reminders). Use when user says "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "reschedule", "move training", "swap days", or wants to move training days.
 ---
 
 # Skill: reschedule
 
-Verschiebe Trainings konsistent in beiden Systemen: Apple Reminders und lokale Wochenplan-Markdown-Files.
-
-> **Reminders list/tag** come from `athlete/config.toml` → `[schedule]`: `LIST="$(db/.venv/bin/python -m training config schedule.reminders_list)"`, tag `$(db/.venv/bin/python -m training config schedule.reminders_tag)`.
+Verschiebe Trainings im Wochenplan; `training schedule sync` spiegelt die Änderung ins Schedule-Backend (ADR 0004).
+**Nie `remctl` direkt aufrufen.**
 
 ## Wann
 
@@ -16,40 +15,40 @@ User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "res
 
 ### 1. Aktuellen Plan laden
 
-- Reminders Tasks aus Liste `$LIST` (config `schedule.reminders_list`) holen (`reminders` Skill: `remctl show "$LIST" --json`)
-- Aktuelle Wochenplan-MD identifizieren via `glob **/*week*` + aktuelle KW
+- Wochenplan `athlete/trainings/week-{KW}-{YEAR}.md` der aktuellen KW
+- Ist-Stand Schedule: `training schedule list --week KW-YEAR --done` (`[x]` = erledigt, wird nie verändert)
 
 ### 2. Änderung mit User klären
 
 - Zeige betroffene Workouts als Tabelle (Workout | Von | Nach)
 - Bestätigung holen bevor irgendwas geändert wird
 
-### 3. Beide Systeme updaten (parallel wo möglich)
+### 3. Plan ändern, dann sync
 
-**Apple Reminders (`reminders` Skill, remctl CLI):**
-- Tasks finden: `remctl show "$LIST" --json` oder `remctl upcoming 7 --json`, nach Training-Keywords/Emojis filtern
-- Datum ändern: `remctl edit <numericId> -d "YYYY-MM-DD"` (bei Uhrzeit `"YYYY-MM-DD HH:MM"`)
-- numerische ID aus `--json` (`id`) oder `#ID` verwenden
+**Markdown-File (Quelle):**
+- Einheit (`### …` samt Body inkl. `@workout`-Zeile) unter den neuen Tages-Header verschieben
+- Abgesagt: Header durchstreichen `### ~~Titel — 45min~~ 🏃` → Task wird gelöscht
+- Weekly Summary Tabelle + Tages-Kommentare anpassen (z.B. "Montag = ..." → "Dienstag = ...")
 
-**Markdown-File:**
-- Tages-Header und Inhalte entsprechend verschieben
-- Weekly Summary Tabelle aktualisieren
-- Tages-Kommentare anpassen (z.B. "Montag = ..." → "Dienstag = ...")
+**Schedule:**
+```bash
+training schedule sync --week KW-YEAR --dry-run   # erwartet: update "…" (date) pro verschobener Einheit
+training schedule sync --week KW-YEAR
+```
+Einzelne Uhrzeit setzen (Sync kennt nur Tage): `training schedule move <id> YYYY-MM-DD --time HH:MM`.
 
 ### 4. Bestätigung
 
-- Finale Tabelle mit neuem Plan zeigen
-- Beide Systeme als erledigt markieren
+- Finale Tabelle mit neuem Plan zeigen; `training lint` → Abschnitt "schedule vs. latest week plan" OK
 
 ## Regeln
 
-- IMMER beide Systeme updaten. Niemals nur eines.
+- Plan zuerst, dann sync. Niemals nur den Schedule ändern — der nächste sync würde es zurückdrehen.
 - Bei Verschiebungen prüfen ob Konflikte entstehen (2 Workouts am selben Tag)
 - Long Run oder markierte Ankertage nur verschieben wenn User explizit sagt
-- Reminders via `reminders` Skill (remctl CLI), NICHT via Todoist/curl
-- MD-Files liegen in `athlete/trainings/week-{KW}-{YEAR}.md`
 
 ## Fehlerfälle
 
 - Kein MD-File für aktuelle Woche → User fragen ob erstellt werden soll
 - Workout bereits in Vergangenheit → Warnung, nicht verschieben
+- `training schedule` exit 3 (Backend nicht erreichbar) → Plan trotzdem committen, User sagen, sync später nachholen

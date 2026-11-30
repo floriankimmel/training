@@ -17,9 +17,9 @@ mirror on withalm (`scripts/deploy-dashboard.sh` = `make deploy`; `AUTO_DEPLOY=0
   - OK: issue -> `done`, exit 0.
   - Problem (`FAILED`, import errors, activity older than 3 days, metrics older than 2 days):
     issue -> `blocked`, exit 1, so it shows up in the Paperclip inbox.
-- Reminder check: runs `python -m training lint` (Apple Reminders section: duration, `@workout` line,
-  HR targets vs. `athlete/zones.md` via `check_workout_hr`). Mismatches -> new issue "Reminder/@workout korrigieren"
-  assigned to **Running Coach**, who fixes the reminders via `remctl edit`. Needs `canAssignTasks` on the agent.
+- Schedule check: runs `python -m training lint` (sections "@workout specs" — duration, HR targets vs.
+  `athlete/zones.md` via `check_workout_hr` — and "schedule vs. latest week plan"). Mismatches -> new issue
+  "Reminder/@workout korrigieren" assigned to **Running Coach**, who fixes the plan and runs `training schedule sync`. Needs `canAssignTasks` on the agent.
 - The `process` adapter sets no `PAPERCLIP_TASK_ID`; the script resolves the issue from
   `PAPERCLIP_RUN_ID` and falls back to the agent's oldest open issue.
 

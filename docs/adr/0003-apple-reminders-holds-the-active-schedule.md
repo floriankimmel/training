@@ -1,5 +1,7 @@
 # Apple Reminders holds the active schedule, the Wochenplan holds the reasoning
 
+> **Superseded by [ADR 0004](0004-schedule-backend-is-a-seam.md)** (2026-11-30).
+
 The athlete trains off his phone, not off a markdown file, so the reminder is what actually gets acted on. Apple Reminders (list 🏅 Trainingsplan, tag `training`) is therefore the source of truth for *when* an Einheit happens; `trainings/week-WW-YYYY.md` stays the source of truth for *what* it is and *why*. Because two sources can drift, `training/lint.py` shells out to `remctl` and checks every non-rest Einheit of the latest Wochenplan against a reminder of the same Einheit-Art on the same day — duration, Kraft Tag page refs and the `@workout` spec line included.
 
 ## Considered Options

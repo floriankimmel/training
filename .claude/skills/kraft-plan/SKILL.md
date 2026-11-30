@@ -1,19 +1,21 @@
 ---
 name: kraft-plan
-description: Create Apple Reminders tasks from a photo of a strength training plan (book page). Extracts exercises, maps to days starting from a given date, adds to the "🏅 Trainingsplan" list with tag "training". Use when user shares a training plan image, says "trag ein", "Krafttraining eintragen", "plan eintragen", or sends a workout page photo.
-allowed-tools: Bash(remctl:*), Bash(~/.local/bin/remctl:*), Bash(jq:*), Bash(echo:*), Bash(cat:*), Read
+description: Create strength schedule tasks (Apple Reminders via `training schedule`) from a photo of a strength training plan (book page). Extracts exercises, maps to days starting from a given date, adds to the "🏅 Trainingsplan" list with tag "training". Use when user shares a training plan image, says "trag ein", "Krafttraining eintragen", "plan eintragen", or sends a workout page photo.
+allowed-tools: Bash(training schedule:*), Bash(bin/training schedule:*), Bash(jq:*), Bash(echo:*), Bash(cat:*), Read
 user-invocable: true
 ---
 
-# Kraft-Plan → Apple Reminders
+# Kraft-Plan → Schedule
 
-> **Reminders list/tag** come from `athlete/config.toml` → `[schedule]`: `LIST="$(db/.venv/bin/python -m training config schedule.reminders_list)"`, tag `$(db/.venv/bin/python -m training config schedule.reminders_tag)`.
+> Schedule (Apple Reminders or other backend from `athlete/config.toml`) **only via `training schedule …`**, never `remctl` (ADR 0004).
 
 ## Objective
 
 Bild eines Trainingsplans lesen, Übungen extrahieren, als Apple-Reminders-Tasks eintragen.
 
-**Task-Erstellung immer über die `reminders` Skill** (remctl CLI, `remctl add`). Siehe `config/claude/skills/reminders/SKILL.md`.
+**Wohin:**
+- Gibt es für das Datum schon `athlete/trainings/week-KW-YYYY.md` → Kraft-Einheit dort eintragen (`### Kraft Tag X — BEZEICHNUNG — 30min 🏋️` + Übungen als Body), dann `training schedule sync --week KW-YYYY`. Sonst löscht der nächste Sync den Task (nicht im Plan).
+- Noch kein Wochenplan → `training schedule add` (unten). Der Coach übernimmt die Einheit beim Planen der Woche in den Plan; der Sync erkennt sie am gleichen Tag + `Kraft Tag X` wieder.
 
 ## ⚠️ Pflicht: Emoji-Prefix
 
@@ -59,15 +61,11 @@ notes: |
 ## Command Template
 
 ```bash
-remctl add "💪 Kraft Tag X: BEZEICHNUNG" \
-  -l "$LIST" \
-  -n "PROGRAMM_INFO
-
+training schedule add --date YYYY-MM-DD \
+  --title "💪 Kraft Tag X: BEZEICHNUNG" \
+  --notes "PROGRAMM_INFO
 1. Übung (S.XX)
-2. ..." \
-  -d "YYYY-MM-DD" \
-  -t training --private \
-  --json
+2. ..."
 ```
 
 ## After Creating Tasks
@@ -75,11 +73,9 @@ remctl add "💪 Kraft Tag X: BEZEICHNUNG" \
 Nach erfolgreichem Eintragen aller Tasks: den wiederkehrenden Task "Plan Strength for next week" abschließen:
 
 ```bash
-# Task finden (numerische ID aus #ID / --json)
-remctl search "Plan Strength for next week" --json | jq '.[] | {id, title}'
-
-# Task abschließen (recurring → done rückt zur nächsten Woche vor)
-remctl done TASK_ID
+# Task finden (any tag) und abschließen (recurring → done rückt zur nächsten Woche vor)
+ID=$(training schedule find "Plan Strength for next week" --json | jq -r '.[0].id // empty')
+[ -n "$ID" ] && training schedule done "$ID"
 ```
 
 ## Konfliktvermeidung: Intensive Lauftage
@@ -89,9 +85,8 @@ remctl done TASK_ID
 Vor dem Erstellen der Kraft-Tasks: bestehende Trainings-Tasks für den geplanten Zeitraum laden:
 
 ```bash
-# Aktive Tasks in Liste Trainingsplan (nach Fälligkeit filtern client-seitig)
-remctl show "$LIST" --json \
-  | jq '.[] | {id, title, due: .dueDate, notes}'
+# Offene Trainings-Tasks (nach Datum filtern client-seitig)
+training schedule list --json | jq '.[] | {id, title, date, notes}'
 ```
 
 ### Intensive Workouts erkennen
@@ -131,10 +126,9 @@ Easy runs, Dauerlauf, recovery, long run (langer Lauf) gelten als **kompatibel**
 
 ## Source of Truth
 
-Apple Reminders is always the source of truth for strength sessions. When repeating or referencing previous weeks:
-- Fetch completed tasks: `remctl show "$LIST" --completed --json` and filter by "Kraft" content
+Completed schedule tasks are what was actually trained. When repeating or referencing previous weeks:
+- Fetch completed tasks: `training schedule list --done --json | jq '.[] | select(.done and (.title | test("Kraft")))'`
 - Use the notes from those completed tasks (contain program, week, exercises with page refs)
-- Do NOT rely on markdown files or memory — Reminders has the authoritative data
 
 ## Guidelines
 
