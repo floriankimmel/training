@@ -171,31 +171,30 @@ training/                   ← engine (this repo, public)
 ## 🚀 Quick start
 
 ```bash
-# install the domain core
-python -m venv db/.venv
-db/.venv/bin/pip install -e '.[dev]'
+# one-time: put the CLI on your PATH (it creates db/.venv on first run)
+ln -s "$PWD/bin/training" ~/.local/bin/training
+training setup
 
 # your private athlete data (or run the onboarding skill)
 git clone <your-athlete-repo> athlete
 
 # load, readiness and outcome report (TRIMP, ACWR, Monotonie/Strain, Pace in Zone, weight trend)
-db/.venv/bin/python -m training report
+training report
 
 # ticked-off reminders without a recorded activity
-db/.venv/bin/python -m training verify --days 7
+training verify --days 7
 
 # plan gate for the latest drafted week (run min <= +10 %, projected ACWR <= 1.3; exit 1 = FAIL)
-db/.venv/bin/python -m training plangate
+training plangate
 
 # aerobic decoupling (Pa:HR drift) for runs >= 60 min
-db/.venv/bin/python -m training decoupling --days 28
+training decoupling --days 28
 
 # consistency check + tests (also run in CI)
-bash scripts/lint.sh
-db/.venv/bin/python -m pytest -q
+training check
 ```
 
-Other subcommands: `config`, `dashboard`, `insights`, `readiness`, `view`, `zones`.
+`training help` lists all commands. It wraps `db/.venv/bin/python -m training`, which still works.
 
 ---
 
