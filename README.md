@@ -201,11 +201,10 @@ training check
 ## 📏 House rules
 
 0. **Engine and athlete data never mix.** Personal files live only in the private `athlete/` repo; commit them there.
-1. **HealthFit `.fit` is the only data source.** Parsed offline. No Strava, Tredict or Runalyze.
+1. **HealthFit `.fit` is the only data source.** Parsed offline.
 2. **Apple Reminders holds the schedule** (when `schedule.backend = "reminders"` in `config.toml`). Any plan change is mirrored in the same commit. ([ADR 0003](docs/adr/0003-apple-reminders-holds-the-active-schedule.md))
 3. **Living docs stay fresh.** Every file has a `Last updated` line; >30 days is flagged. See the maintenance contract in [`AGENTS.md`](AGENTS.md).
-4. **Plan on Monday morning, never Sunday night.** Late Sunday runs need time to import.
-5. **Lint before commit.** A pre-commit hook in `.githooks/` enforces it.
+4. **Lint before commit.** A pre-commit hook in `.githooks/` enforces it.
 
 <div align="center">
 
