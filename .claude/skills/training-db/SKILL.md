@@ -30,7 +30,7 @@ Aerobic base improvement also shows as **lower avg HR at the same pace** over ti
 - `activities` — session summary: `start_time, sport, distance_m, avg_hr, max_hr, avg_speed (m/s), avg_power, total_ascent, timer_s, num_laps`
 - `laps` — per-lap: `activity_id, lap_index, avg_hr, avg_speed, avg_power, timer_s`
 - `records` — **per-second**: `activity_id, ts, hr, cadence, power, speed (m/s), altitude, distance_m`
-- `daily_metrics` — **daily recovery** (Apple HealthKit, keyed by `day`): `sleep_min, deep_min, rem_min, core_min, efficiency_pct, hrv_night_avg, hrv_day_avg, hrv_min, hrv_max, resting_hr` (fed from `metrics/*.md` via `db/import_metrics.py`)
+- `daily_metrics` — **daily recovery** (Apple HealthKit, keyed by `day`): `sleep_min, deep_min, rem_min, core_min, efficiency_pct, hrv_night_avg, hrv_day_avg, hrv_min, hrv_max, resting_hr` (fed from `athlete/metrics/*.md` via `db/import_metrics.py`)
 
 Pace conversion: `1000.0/60.0/speed` = min/km. Speed km/h = `speed*3.6`.
 Join: `records r JOIN activities a ON a.id = r.activity_id`.
@@ -65,7 +65,7 @@ FROM activities WHERE sport='running' AND avg_speed BETWEEN 1.5 AND 4
   AND start_time >= DATE '2025-08-01' GROUP BY 1 ORDER BY 1;
 ```
 
-**3. Reference paces per zone (last 3 months, for benchmarks.md):**
+**3. Reference paces per zone (last 3 months, for athlete/benchmarks.md):**
 ```sql
 SELECT CASE WHEN r.hr<131 THEN 'Z1' WHEN r.hr<146 THEN 'Z2'
             WHEN r.hr<160 THEN 'Z3' WHEN r.hr<171 THEN 'Z4' ELSE 'Z5' END zone,
@@ -106,9 +106,9 @@ accumulating fatigue. Refresh first with `db/.venv/bin/python db/import_metrics.
 ## Output
 
 1. Run the query/queries, show the result table.
-2. **Interpret honestly** (tone per `athlete.md` coaching style — direct, critical). State the metric used and confounds controlled.
+2. **Interpret honestly** (tone per `athlete/athlete.md` coaching style — direct, critical). State the metric used and confounds controlled.
 3. Distinguish real fitness change from terrain/illness/volume artifacts. Note known events (toe fracture W31–32, GI illness W34).
-4. If the finding is a durable benchmark, offer to write it to `benchmarks.md` (method note + `Last updated`), then `scripts/lint.sh`.
+4. If the finding is a durable benchmark, offer to write it to `athlete/benchmarks.md` (method note + `Last updated`), then `scripts/lint.sh`.
 
 ## Data freshness
 

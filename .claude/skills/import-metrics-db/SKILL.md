@@ -1,13 +1,13 @@
 ---
 name: import-metrics-db
-description: Import the newest daily health metrics (sleep/HRV/resting HR) from metrics/*.md into the DuckDB training database (db/training.duckdb → daily_metrics table). Idempotent upsert, one row per day. Use when user says "import the newest metrics to the DB", "import metrics to db", "metrics in die db", "neueste metriken importieren", "sync metrics db", "update daily_metrics", or after new metrics were committed by the daily-metrics skill.
-argument-hint: "Optional metrics file or folder (default: metrics/)"
+description: Import the newest daily health metrics (sleep/HRV/resting HR) from athlete/metrics/*.md into the DuckDB training database (db/training.duckdb → daily_metrics table). Idempotent upsert, one row per day. Use when user says "import the newest metrics to the DB", "import metrics to db", "metrics in die db", "neueste metriken importieren", "sync metrics db", "update daily_metrics", or after new metrics were committed by the daily-metrics skill.
+argument-hint: "Optional metrics file or folder (default: athlete/metrics/)"
 ---
 
 ## Context
 
 Daily health metrics (Apple HealthKit → sleep, HRV/SDNN, resting HR) are written
-to `metrics/metrics-{WW}-{YYYY}.md` by the **daily-metrics** skill. This skill
+to `athlete/metrics/metrics-{WW}-{YYYY}.md` by the **daily-metrics** skill. This skill
 loads those markdown tables into the **DuckDB** database (`db/training.duckdb`,
 table `daily_metrics`) so they are queryable via the **training-db** skill for
 recovery/fatigue trends.
@@ -32,14 +32,14 @@ db/.venv/bin/python db/import_metrics.py
 **2. Just the newest week's file (fast):**
 
 ```bash
-LATEST=$(ls -t metrics/metrics-*.md | head -1)
+LATEST=$(ls -t athlete/metrics/metrics-*.md | head -1)
 db/.venv/bin/python db/import_metrics.py "$LATEST"
 ```
 
 **3. A specific file (if user names one):**
 
 ```bash
-db/.venv/bin/python db/import_metrics.py metrics/metrics-36-2026.md
+db/.venv/bin/python db/import_metrics.py athlete/metrics/metrics-36-2026.md
 ```
 
 The script prints one line per upserted day, e.g.:

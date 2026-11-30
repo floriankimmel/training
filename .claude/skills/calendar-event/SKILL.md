@@ -1,21 +1,21 @@
 ---
 name: calendar-event
-description: Add or update events in the training calendar.md from loose natural-language input. Resolves dates (week numbers, relative dates, ranges), applies recurring travel profiles (e.g. Göteborg), fills running/strength constraints, and writes a clean row the coach skill can rely on. Use when the user says "trag ein Event ein", "calendar event", "Göteborg KW38", "ich bin ... unterwegs", "Urlaub am ...", "merk dir für die Planung", or mentions future travel/work/family that affects training.
+description: Add or update events in the training athlete/calendar.md from loose natural-language input. Resolves dates (week numbers, relative dates, ranges), applies recurring travel profiles (e.g. Göteborg), fills running/strength constraints, and writes a clean row the coach skill can rely on. Use when the user says "trag ein Event ein", "calendar event", "Göteborg KW38", "ich bin ... unterwegs", "Urlaub am ...", "merk dir für die Planung", or mentions future travel/work/family that affects training.
 allowed-tools: Bash(python3:*), Bash(date:*), Bash(cat:*), Bash(grep:*), Read, Edit, Write
 user-invocable: true
 ---
 
-# Calendar Event → calendar.md
+# Calendar Event → athlete/calendar.md
 
 ## Objective
 
 Turn loose spoken/written input about a future event into a clean, structured row in
-`calendar.md` so the **coach** skill reliably
+`athlete/calendar.md` so the **coach** skill reliably
 plans around it.
 
 ## File
 
-- Target: `calendar.md`
+- Target: `athlete/calendar.md`
 - Table: **## Upcoming Events** with columns:
   `Dates | Type | Location | Running | Strength | Notes`
 - Recurring patterns live under **## Recurring Travel Profiles** — reuse them.
@@ -63,5 +63,5 @@ plans around it.
 - Don't invent constraints the user didn't imply — infer sensibly, ask if load-relevant and unknown.
 - If input describes a NEW recurring pattern (not just a one-off), offer to add it under
   *Recurring Travel Profiles* too.
-- Never touch other sections of `calendar.md`. Only the events table + `Last updated`.
+- Never touch other sections of `athlete/calendar.md`. Only the events table + `Last updated`.
 - After writing, the user can run the **coach** skill for the affected week and it will adapt.

@@ -8,7 +8,7 @@ last ~week of HealthFit files) with **multi-year trends**.
 Run from the training repo root. DuckDB CLI is installed (`duckdb`).
 
 > All timestamps are UTC (`TIMESTAMPTZ`); DuckDB prints them in local tz. Zone
-> thresholds live in `zones.md` — keep zone buckets below in sync with it.
+> thresholds live in `athlete/zones.md` — keep zone buckets below in sync with it.
 
 ## Weekly running volume (last 12 weeks)
 

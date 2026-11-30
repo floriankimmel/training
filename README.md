@@ -61,11 +61,13 @@ Codex liest `AGENTS.md` und findet dort den Onboarding-Skill (`.claude/skills/on
 
 1. Der Agent prüft Python/Git und installiert die Engine.
 2. Er stellt dir Fragen: Ziel, Rennen, Trainingstage, Verletzungen, Herzfrequenz.
-3. Er ersetzt die Beispieldaten des Autors durch deine Dateien (`athlete.md`, `zones.md`, `STATUS.md` …).
-4. Er importiert deine HealthFit-`.fit`-Dateien in die lokale Datenbank.
-5. Danach sagst du einfach „Plan mir die Woche“ oder „Wie war mein Lauf heute?“.
+3. Er legt dein **eigenes privates Athleten-Repo** unter `athlete/` an (aus `templates/athlete/`): Profil, Zonen, Status, Verletzungen, Kraft — wie *du* trainieren willst.
+4. Optional sichert er es als **privates** GitHub-Repo.
+5. Er importiert deine HealthFit-`.fit`-Dateien in die lokale Datenbank.
+6. Danach sagst du einfach „Plan mir die Woche“ oder „Wie war mein Lauf heute?“.
 
-> **Beta:** Engine und persönliche Daten liegen noch im selben Repo. Die Trennung in ein eigenes privates `athlete`-Repo kommt. Bis dahin: Klon nicht öffentlich pushen, er enthält dann deine Gesundheitsdaten.
+> **Deine Daten bleiben privat:** Dieses Repo ist nur die Engine. Pläne, Feedback, Gesundheitsdaten landen ausschließlich in `athlete/` (hier git-ignored, eigenes privates Repo).
+> Schon ein Athleten-Repo auf einem anderen Rechner? `git clone <dein-athlete-repo> athlete`.
 >
 > Kein Ersatz für ärztlichen Rat.
 
@@ -157,22 +159,24 @@ flowchart LR
 ## 🗺️ Repo map
 
 ```text
-training/
-├── 📍 STATUS.md            ← start here: where am I now (<60 lines)
-├── 📜 STATUS-log.md        dated history
-├── 👤 athlete.md           profile, goals, equipment, coaching style
-├── ❤️ zones.md             HR zones (single source of truth)
+training/                   ← engine (this repo, public)
 ├── 📖 GLOSSARY.md          canonical terms (Schwelle, Tempo, Z2-Block, Einheit)
-├── 📅 calendar.md          future events that shape planning
-├── 🩹 injuries.md          injury/illness log + return protocols
-├── 🏆 benchmarks.md        PRs, test runs, reference paces
-├── 💪 strength-plan.md     Mark Lauren bodyweight program pointer
-├── 🍝 fueling.md           carb strategy (g/h per session type)
-├── races/                  race files (current-race-*.md symlink = active target)
-├── plans/                  macro plans + digitized strength program
-├── trainings/              week-WW-YYYY.md weekly plans
-├── feedback/               feedback-WW-YYYY.md session analyses
-├── metrics/                daily HRV · RHR · sleep · weight
+├── 🤖 AGENTS.md            agent instructions (Claude Code + Codex)
+├── .claude/skills/         coach · feedback · onboarding · reschedule · training-db … (.agents/skills → Codex)
+├── templates/athlete/      empty athlete data for onboarding
+├── athlete/                🔒 YOUR data — separate private repo, git-ignored here
+│   ├── 📍 STATUS.md        ← start here: where am I now (<60 lines)
+│   ├── 📜 STATUS-log.md    dated history
+│   ├── 👤 athlete.md       profile, goals, equipment, coaching style
+│   ├── ❤️ zones.md         HR zones (single source of truth)
+│   ├── 📅 calendar.md      future events that shape planning
+│   ├── 🩹 injuries.md      injury/illness log + return protocols
+│   ├── 🏆 benchmarks.md    PRs, test runs, reference paces
+│   ├── 💪 strength-plan.md how YOU train strength (optional digitized program)
+│   ├── races/ plans/       race files, macro plans, strength program
+│   ├── trainings/          week-WW-YYYY.md weekly plans
+│   ├── feedback/           feedback-WW-YYYY.md session analyses
+│   └── metrics/            daily HRV · RHR · sleep · weight
 ├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
 ├── db/                     🦆 DuckDB + .fit importers
 ├── dashboard/                🖥️ Astro + React + Tailwind dashboard
@@ -189,6 +193,9 @@ training/
 # install the domain core
 python -m venv db/.venv
 db/.venv/bin/pip install -e '.[dev]'
+
+# your private athlete data (or run the onboarding skill)
+git clone <your-athlete-repo> athlete
 
 # load, readiness and outcome report (TRIMP, ACWR, Monotonie/Strain, Pace in Zone, weight trend)
 db/.venv/bin/python -m training report
@@ -213,6 +220,7 @@ Other subcommands: `insights`, `page`, `readiness`, `zones`.
 
 ## 📏 House rules
 
+0. **Engine and athlete data never mix.** Personal files live only in the private `athlete/` repo; commit them there.
 1. **HealthFit `.fit` is the only data source.** Parsed offline. No Strava, Tredict or Runalyze.
 2. **Apple Reminders holds the schedule.** Any plan change is mirrored in the same commit. ([ADR 0003](docs/adr/0003-apple-reminders-holds-the-active-schedule.md))
 3. **Living docs stay fresh.** Every file has a `Last updated` line; >30 days is flagged. See the maintenance contract in [`AGENTS.md`](AGENTS.md).

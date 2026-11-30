@@ -1,6 +1,6 @@
 # Feedback templates
 
-## Session entry (`feedback/feedback-[week]-[year].md`)
+## Session entry (`athlete/feedback/feedback-[week]-[year].md`)
 
 ```markdown
 ## YYYY-MM-DD - [Session Type] - [Weekday] Analyse
@@ -41,7 +41,7 @@
 ## Chat summary
 
 ```markdown
-✅ Feedback written to `feedback/feedback-[week]-[year].md`
+✅ Feedback written to `athlete/feedback/feedback-[week]-[year].md`
 
 **Quick Summary:**
 

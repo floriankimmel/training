@@ -1,11 +1,11 @@
 ---
 name: onboarding
-description: Richtet das Training-Repo für eine neue Athletin / einen neuen Athleten ein, komplett im Gespräch, ohne technisches Vorwissen. Prüft die Umgebung, installiert die Python-Engine, fragt Ziele/Zonen/Verfügbarkeit ab, legt die persönlichen Dateien an und importiert die HealthFit-.fit-Dateien. Use when user says "onboarding", "einrichten", "setup", "loslegen", "ich bin neu", "starte das onboarding", "set me up", or opens the repo for the first time.
+description: Richtet das Training-Repo für eine neue Athletin / einen neuen Athleten ein, komplett im Gespräch, ohne technisches Vorwissen. Prüft die Umgebung, installiert die Python-Engine, fragt Ziele/Zonen/Verfügbarkeit/Kraft ab, legt das private Athleten-Repo (athlete/) an und importiert die HealthFit-.fit-Dateien. Use when user says "onboarding", "einrichten", "setup", "loslegen", "ich bin neu", "starte das onboarding", "set me up", or opens the repo for the first time.
 ---
 
 # Onboarding
 
-Ziel: Nach dem Onboarding kann die Person „Plan mir die Woche“ sagen und der `coach`-Skill funktioniert.
+Ziel: Nach dem Onboarding hat die Person ein eigenes privates Athleten-Repo unter `athlete/` und kann „Plan mir die Woche“ sagen.
 
 ## Haltung
 
@@ -29,18 +29,23 @@ Fehlt Python 3.12+: auf macOS `brew install python@3.12` vorschlagen (fehlt Home
 
 ```bash
 python3 -m venv db/.venv
-db/.venv/bin/pip install -e '.[dev]' garmin-fit-sdk
+db/.venv/bin/pip install -e '.[dev]'
 db/.venv/bin/python -m pytest -q
 ```
 
 Tests grün = Engine ok. Rot: Fehler zeigen, nicht weitermachen.
 
-### 3. Wem gehören die Daten im Repo?
+### 3. Gibt es schon Athleten-Daten?
 
-Das Repo enthält aktuell noch die Daten des Autors (`athlete.md`, `zones.md`, `STATUS.md`, `trainings/`, `feedback/`, `metrics/` …). Frage: „Ist das dein eigenes Repo, oder hast du es gerade neu geklont?“
+Persönliche Daten liegen **nie** in diesem (öffentlichen) Engine-Repo, sondern in einem eigenen privaten Repo unter `athlete/`.
 
-- **Eigenes Repo** → Onboarding beenden, auf `coach` verweisen.
-- **Neu geklont** → Schritt 4. Vorher sagen: „Ich ersetze jetzt die Beispieldaten des Autors durch deine.“
+```bash
+ls athlete/zones.md 2>/dev/null && git -C athlete remote -v
+```
+
+- **`athlete/` existiert** → Onboarding beenden („Du bist schon eingerichtet“), auf `coach` verweisen.
+- **Person hat schon ein Athleten-Repo** (anderer Rechner) → `git clone <url> athlete`, dann Schritt 6.
+- **Neu** → weiter mit Schritt 4.
 
 ### 4. Interview
 
@@ -53,32 +58,42 @@ Fragen (deutsch, locker):
 5. Verletzungen/Beschwerden aktuell oder in den letzten 12 Monaten
 6. Uhr + Brustgurt? Nutzt die Person **HealthFit** (iPhone)? (Aktuell einzige Datenquelle)
 7. Herzfrequenz: Laktattest vorhanden? Sonst max. HF (gemessen, nicht 220-Alter) oder Schwellen-HF aus einem 30-min-Test
-8. Krafttraining gewünscht?
+8. **Krafttraining: wie willst du es machen?** Gar nicht · frei (z. B. 2×/Woche 30 min) · Studio-Plan · ein Programm aus Buch/App · Physio-Übungen. Die Person entscheidet — nichts vorgeben.
 9. Coaching-Stil: direkt/kritisch oder eher motivierend?
 
-### 5. Persönliche Dateien anlegen
+### 5. Athleten-Repo anlegen
 
-Bestehende Dateien des Autors als **Strukturvorlage** lesen, dann mit den Antworten neu schreiben (überschreiben). Jede Datei bekommt `Last updated: <heute>`.
+```bash
+cp -R templates/athlete athlete
+git -C athlete init -b main
+```
+
+Dateien in `athlete/` mit den Antworten füllen (Struktur/Überschriften beibehalten, `YYYY-MM-DD` → heute):
 
 | Datei | Inhalt |
 |---|---|
-| `athlete.md` | Profil, Ziel, Equipment, Coaching-Stil |
-| `zones.md` | HF-Zonen. Ohne Laktattest: aus Schwellen-HF bzw. max. HF schätzen und oben **„provisorisch – Laktattest empfohlen“** vermerken. Struktur/Spaltennamen beibehalten (`training/zones.py` liest sie). |
-| `STATUS.md` | Startpunkt: Phase „Einstieg“, aktueller Umfang, Ziel |
+| `athlete.md` | Profil, Ziel, Verfügbarkeit, Equipment, Coaching-Stil |
+| `zones.md` | HF-Zonen. Ohne Laktattest aus Schwellen-HF bzw. max. HF schätzen, **„provisorisch – Laktattest empfohlen“** stehen lassen. Tabellenformat nicht ändern (`training/zones.py` liest es). |
+| `STATUS.md` + `STATUS-log.md` | Startpunkt „Einstieg“ + erster Log-Eintrag |
 | `injuries.md` | Aus Frage 5, sonst „keine“ |
-| `calendar.md` | Leer mit Kopfzeile |
-| `benchmarks.md` | Leer mit Kopfzeile |
+| `strength-plan.md` | Abschnitt „Approach“ aus Frage 8. Marker nur, wenn die Person einem festen Programm Woche für Woche folgt (Programm dann als `plans/<name>.md` digitalisieren, z. B. mit `kraft-plan` aus Fotos). |
+| `calendar.md`, `benchmarks.md` | Vorlagen lassen, Datum setzen |
+| `races/<rennen>.md` | Nur bei Zielrennen; dazu Symlink `races/current-race-<rennen>.md` |
 
-Löschen (Daten des Autors): Inhalte von `trainings/`, `feedback/`, `metrics/`, `race-predictions/`, `STATUS-log.md` (neu mit einem Eintrag anlegen), `races/`, `plans/build-plan-*.md`. Rennziel vorhanden → `races/<name>.md` anlegen und `races/current-race-<name>.md` als Symlink darauf.
+Dann committen und — **nur nach Zustimmung** — als **privates** Repo auf GitHub sichern:
 
-Kein Krafttraining gewünscht → in `strength-plan.md` vermerken; Krafttraining gewünscht → generischen Plan vorschlagen (das Mark-Lauren-Programm des Autors ist urheberrechtlich geschützt, nicht übernehmen).
+```bash
+git -C athlete add -A && git -C athlete commit -m "feat: Onboarding"
+gh repo create <user>/training-athlete --private --source athlete --push   # braucht gh + Login
+```
+
+Ohne GitHub: lokal lassen, Hinweis auf Backup geben. **Nie öffentlich** (Gesundheitsdaten).
 
 ### 6. Daten importieren
 
 ```bash
 HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
 ls "$HF" | head
-rm -f db/training.duckdb
 db/.venv/bin/python db/import_fit.py "$HF"
 db/.venv/bin/python -m training report
 ```
@@ -91,7 +106,7 @@ Ordner fehlt → Person anleiten: HealthFit-App → Einstellungen → Auto-Expor
 bash scripts/lint.sh
 ```
 
-Fehler beheben (Lint erwartet manche Dateien des Autors, z. B. Reminders/Kraft-Pointer: Warnungen erklären, nicht ignorieren).
+Fehler beheben, Warnungen erklären.
 
 Zum Schluss diese Karte zeigen:
 

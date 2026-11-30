@@ -45,7 +45,7 @@ User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "res
 - Bei Verschiebungen prüfen ob Konflikte entstehen (2 Workouts am selben Tag)
 - Long Run oder markierte Ankertage nur verschieben wenn User explizit sagt
 - Reminders via `reminders` Skill (remctl CLI), NICHT via Todoist/curl
-- MD-Files liegen in `trainings/week-{KW}-{YEAR}.md`
+- MD-Files liegen in `athlete/trainings/week-{KW}-{YEAR}.md`
 
 ## Fehlerfälle
 

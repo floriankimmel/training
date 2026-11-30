@@ -24,13 +24,13 @@ HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
 
 ## 1c. Import Recovery Metrics into the DB (recommended)
 
-The `metrics/metrics-WW-YYYY.md` files (daily Apple HealthKit sleep/HRV/RHR,
+The `athlete/metrics/metrics-WW-YYYY.md` files (daily Apple HealthKit sleep/HRV/RHR,
 generated ~10:00) feed a `daily_metrics` table in the same DuckDB. Idempotent
 upsert by day, so re-running is safe.
 
 ```bash
 DB=db
-"$DB/.venv/bin/python" "$DB/import_metrics.py"   # imports metrics/*.md
+"$DB/.venv/bin/python" "$DB/import_metrics.py"   # imports athlete/metrics/*.md
 ```
 
 Then read the recovery numbers for the session day and the days around it:

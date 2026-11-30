@@ -2,7 +2,7 @@
 
 ## Heart Rate Zones Reference
 
-> **Single source of truth: `zones.md`.**
+> **Single source of truth: `athlete/zones.md`.**
 > Read that file for zone values. Do NOT hardcode zones here.
 
 ## CRITICAL: Interval HR Analysis Method

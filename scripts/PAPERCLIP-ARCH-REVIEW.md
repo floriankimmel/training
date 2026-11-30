@@ -50,8 +50,8 @@ Hard rules:
 
 8. Coaching review (read-only: never edit, commit or touch Reminders; REPO reads are fine). Answer as the athlete's coach:
    "Is there anything I can improve in this repo so that you (AI) can do a better job, or I can train more efficiently and better?"
-   Read: AGENTS.md, athlete.md, STATUS.md, the newest 10 entries of STATUS-log.md, injuries.md, zones.md, calendar.md, GLOSSARY.md,
-   races/, the last 4 trainings/week-*.md and feedback/feedback-*.md, .claude/skills/coach/SKILL.md and .claude/skills/feedback/SKILL.md.
+   Read: AGENTS.md, athlete/athlete.md, athlete/STATUS.md, the newest 10 entries of athlete/STATUS-log.md, athlete/injuries.md, athlete/zones.md, athlete/calendar.md, GLOSSARY.md,
+   athlete/races/, the last 4 athlete/trainings/week-*.md and athlete/feedback/feedback-*.md, .claude/skills/coach/SKILL.md and .claude/skills/feedback/SKILL.md.
    Run (read-only): bash scripts/lint.sh · db/.venv/bin/python -m training report · db/.venv/bin/python -m training verify --days 7 ·
    git -C REPO log --since='8 days ago' --oneline (plan churn: fix/revert/re-plan commits = planning on bad data).
    Read the newest previous "~/Documents/workspace/notes/00 Inbox/Weekly Training Review *.md" (if any): do not re-propose what is

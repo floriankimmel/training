@@ -12,14 +12,14 @@ Source of truth for the prompt is this file. After editing:
 ```
 On each fire (Monday 06:30, plan must be done by 08:00): build THIS week's training plan (week starting today) via the coach skill in /Users/fkimmel/Documents/workspace/training.
 
-0. Data first: run `bash scripts/auto-import.sh` (pulls metrics/*.md, imports .fit incl. Sunday-evening runs, runs verify). Last week is complete only after this. A missing .fit after the import = not trained; never assume a session happened.
+0. Data first: run `bash scripts/auto-import.sh` (pulls athlete/metrics/*.md, imports .fit incl. Sunday-evening runs, runs verify). Last week is complete only after this. A missing .fit after the import = not trained; never assume a session happened.
    Today's HealthKit metrics are not in yet (they come at 10:00): judge readiness on data up to yesterday and say so.
-1. Read STATUS.md, calendar.md (binding: no-run weeks, no-bike days, no-strength days), injuries.md, zones.md ("Nächster Feldtest": schedule it when its week and preconditions are met). Run `db/.venv/bin/python -m training report` (readiness: RED = no quality, AMBER = no new hard stimulus; Aerobe Effizienz = Pace in Zone Z1; weight warning) and `db/.venv/bin/python -m training verify --days 7` (every GAP = not trained).
-2. Injury/pause note = running paused, NOT training paused. Plan what is allowed (bike + strength, per calendar.md). Only write a 0-min pause doc if ALL training is blocked. Do NOT invent running load while running is paused; running comes back only via a pain-free flat Z1 test (go/no-go date in the doc).
-3. Races: if races/current-race-*.md exists, periodize toward it (build plan, vertical gap). If none exists, no race is active: base mode, volume before intensity, no build-plan targets.
-4. HR targets in absolute bpm: running from zones.md "Laufen", bike from zones.md "Rad" (aerobic bike cap 144). Recovery-run @workout alert hr:125-138.
-5. Strength from the digitized Mark Lauren program (strength-plan.md pointer), respecting calendar constraints.
-6. Run scripts/lint.sh, then commit the week doc + STATUS.md (snapshot) + STATUS-log.md (new dated entry on top, max ~3 lines / 400 chars) together.
+1. Read athlete/STATUS.md, athlete/calendar.md (binding: no-run weeks, no-bike days, no-strength days), athlete/injuries.md, athlete/zones.md ("Nächster Feldtest": schedule it when its week and preconditions are met). Run `db/.venv/bin/python -m training report` (readiness: RED = no quality, AMBER = no new hard stimulus; Aerobe Effizienz = Pace in Zone Z1; weight warning) and `db/.venv/bin/python -m training verify --days 7` (every GAP = not trained).
+2. Injury/pause note = running paused, NOT training paused. Plan what is allowed (bike + strength, per athlete/calendar.md). Only write a 0-min pause doc if ALL training is blocked. Do NOT invent running load while running is paused; running comes back only via a pain-free flat Z1 test (go/no-go date in the doc).
+3. Races: if athlete/races/current-race-*.md exists, periodize toward it (build plan, vertical gap). If none exists, no race is active: base mode, volume before intensity, no build-plan targets.
+4. HR targets in absolute bpm: running from athlete/zones.md "Laufen", bike from athlete/zones.md "Rad" (aerobic bike cap 144). Recovery-run @workout alert hr:125-138.
+5. Strength as the athlete chose in athlete/strength-plan.md (digitized program via pointer marker, else the Approach section), respecting calendar constraints.
+6. Run scripts/lint.sh, then commit the week doc + athlete/STATUS.md (snapshot) + athlete/STATUS-log.md (new dated entry on top, max ~3 lines / 400 chars) together.
 7. Sync Apple Reminders (list 🏅 Trainingsplan, tag training, @workout line on run/bike tasks), refresh the dashboard. Finish everything (commit + Reminders) by 08:00.
 8. Mark the existing Apple Reminders task 👟 Training Planen completed.
 9. Report the week plan + the one thing to fix, no sugarcoating.
