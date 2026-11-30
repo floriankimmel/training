@@ -45,6 +45,7 @@ Each carries a `Last updated` line — treat >30 days stale as a flag.
 
 | File | Update trigger | Who/when |
 |------|----------------|----------|
+| `README.md` (engine) | Any change to CLI commands, skills, data flow, repo layout or house rules | whoever makes the change, same commit — `tests/test_readme.py` enforces the command table |
 | `athlete/STATUS.md` + `athlete/STATUS-log.md` | Every plan or feedback run (snapshot overwrite + log entry) | coach skill (tracking step) · feedback skill step 5 (tracking) |
 | `athlete/injuries.md` | Any pain/illness/injury reported, or comeback/deload week | feedback (on report) · coach (on reaction) |
 | `athlete/benchmarks.md` | After a race, time trial, or notable test/PR run | feedback (race/test session) |
