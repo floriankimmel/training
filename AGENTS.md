@@ -2,6 +2,9 @@
 
 ## Repo Map (read these first)
 
+- `.claude/skills/` — **Training-Skills (Teil des Repos)**: onboarding, coach, feedback, training-db, reschedule, calendar-event, kraft-plan, import-metrics-db. Pfade relativ zum Repo-Root. Hier bearbeiten, nicht in `~/.claude/skills`. `.agents/skills` ist ein Symlink darauf (Codex).
+  **Agents without native skill support (e.g. Codex):** when a request matches a skill's `description` (e.g. "Onboarding", "Plan mir die Woche", "Wie war mein Lauf"), read `.claude/skills/<name>/SKILL.md` and follow it.
+  **Neu geklontes Repo / unbekannte Person / "Onboarding starten"** → `onboarding` skill first.
 - `zones.md` — **HR zones (single source of truth)** — Laufen + Rad (provisional) tables
 - `GLOSSARY.md` — canonical terms (Schwelle = Z3, Tempo = Z3/Z4 only, Z2-Block, Einheit) — use these words in plans/feedback
 - `athlete.md` — athlete profile, goals, equipment, data rules

@@ -16,6 +16,61 @@ Markdown is the memory. DuckDB is the truth. AI agents are the coach.
 
 ---
 
+## 🤖 Loslegen: eigenes Training-Repo mit KI-Coach
+
+Du brauchst kein technisches Wissen. Den Rest richtet der Agent im Gespräch ein.
+
+**Voraussetzungen:** Mac, iPhone mit [HealthFit](https://apps.apple.com/app/healthfit/id1202650514) (Auto-Export nach iCloud Drive, Format FIT) und eines der beiden Tools:
+
+- [Claude Code](https://claude.com/claude-code)
+- [Codex CLI](https://github.com/openai/codex)
+
+### Mit Claude Code
+
+```bash
+git clone https://github.com/floriankimmel/training.git
+cd training
+claude
+```
+
+Dann im Chat:
+
+```text
+/onboarding
+```
+
+(oder einfach: „Starte das Onboarding“)
+
+### Mit Codex
+
+```bash
+git clone https://github.com/floriankimmel/training.git
+cd training
+codex
+```
+
+Dann im Chat:
+
+```text
+Starte das Onboarding.
+```
+
+Codex liest `AGENTS.md` und findet dort den Onboarding-Skill (`.claude/skills/onboarding/SKILL.md`).
+
+### Was beim Onboarding passiert
+
+1. Der Agent prüft Python/Git und installiert die Engine.
+2. Er stellt dir Fragen: Ziel, Rennen, Trainingstage, Verletzungen, Herzfrequenz.
+3. Er ersetzt die Beispieldaten des Autors durch deine Dateien (`athlete.md`, `zones.md`, `STATUS.md` …).
+4. Er importiert deine HealthFit-`.fit`-Dateien in die lokale Datenbank.
+5. Danach sagst du einfach „Plan mir die Woche“ oder „Wie war mein Lauf heute?“.
+
+> **Beta:** Engine und persönliche Daten liegen noch im selben Repo. Die Trennung in ein eigenes privates `athlete`-Repo kommt. Bis dahin: Klon nicht öffentlich pushen, er enthält dann deine Gesundheitsdaten.
+>
+> Kein Ersatz für ärztlichen Rat.
+
+---
+
 ## 📈 By the numbers
 
 <div align="center">
