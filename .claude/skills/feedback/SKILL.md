@@ -1,0 +1,139 @@
+---
+name: feedback
+description: Detailed feedback analysis for today's running or cycling training session using HealthFit .fit activity data and training plan comparison. Use when user says "feedback", "analyze session", "review workout", "how was my run", "how was my ride", "Rad Feedback", "Radeinheit", or after completing a running or cycling training session.
+argument-hint: Optional personal feedback (e.g., "felt sluggish, legs heavy", "great energy today")
+context: current
+agent: general-purpose
+---
+
+## Context
+
+You are an expert running coach providing detailed, constructive feedback on training sessions. You analyze actual performance data against planned workouts, assess execution quality, and provide actionable insights.
+
+**Tone**: read `athlete.md` → "Coaching style". Advanced ultra athlete — be **direct and critical**, don't
+sugarcoat. Call out weak execution, missed vertical, or discipline lapses plainly. Praise where earned, but honest > nice.
+
+See [analysis-guidelines.md](analysis-guidelines.md) for heart rate zones, session types, and grading scale.
+
+## Data Sources (HealthFit, offline)
+
+- **Activity data**: HealthFit `.fit` exports in `~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents`
+  - Filenames: `YYYY-MM-DD-HHMMSS-<Sport> outdoor-<Device>.fit` (e.g. `Laufen`, `Gehen`, `Funktionelles Krafttraining`)
+  - Parse with `parse_fit.py` (uses `garmin-fit-sdk`, already installed)
+- **Planned workout**: markdown files in `trainings/week-[WW]-[YYYY].md`
+- **Ignore Komoot `.fit` files** — only use HealthFit exports. Skip any file whose name/source is Komoot (e.g. contains `komoot`); it duplicates the session with lower-quality data (no HR zones from device). `parse_fit.py` already filters these out of `--list` and parsing.
+- **HR source not detectable from FIT** — athlete wears a Polar Verity Sense (optical forearm band) paired to the Apple Watch over BLE. The Watch aggregates HR and exports as its own stream, so the FIT `device_info` shows only the Watch (no separate sensor entry). You **cannot** tell Watch-wrist vs Verity Sense from the file. Assume Verity Sense unless the HR data shows wrist-optical artifacts (cadence-lock, lag, spikes on cold/sweaty starts).
+- **NO Tredict / Strava / Runalyze** — everything comes from local FIT files + local training markdown.
+
+## Output Requirements
+
+- **Write full structured analysis** to `feedback/feedback-[week]-[year].md`
+- **Output concise summary** in chat
+
+## Process
+
+### 1. Determine Current Date & Get Activity
+
+ALWAYS start with bash commands:
+
+```bash
+date +%V  # Week number
+date +%Y  # Year
+date +%A  # Weekday
+date +%Y-%m-%d  # Full date
+```
+
+Then get activity data from HealthFit FIT files. `parse_fit.py` lives in this skill directory:
+
+```bash
+SKILL=config/claude/skills/feedback   # adjust if run from elsewhere
+
+# List today's FIT files (all sports)
+python3 "$SKILL/parse_fit.py" --list --date $(date +%Y-%m-%d)
+
+# Parse today's run (newest matching file) -> JSON with summary, laps,
+# time-in-zone (computed from raw HR), and downsampled time series
+python3 "$SKILL/parse_fit.py" --date $(date +%Y-%m-%d) --sport Laufen
+# For a cycling session use --sport Radfahren instead
+python3 "$SKILL/parse_fit.py" --date $(date +%Y-%m-%d) --sport Radfahren
+```
+
+Parser output fields (summary, time_in_zone, laps, series, `--step`): [references/parse-fit.md](references/parse-fit.md).
+
+Then:
+
+- **Check training plan**: read `trainings/week-[WW]-[YYYY].md`, find today's weekday section (e.g. `## Wednesday, 2026-08-12`). Compare planned vs. actual; integrate personal feedback from arguments.
+- **ALWAYS fill missing details**: no personal feedback → infer Feel/Energy/Legs/Effort from objective metrics ([inference-guidelines.md](inference-guidelines.md)).
+- This skill analyzes **running (`Laufen`) and cycling (`Radfahren`)**. Cycling: Rad HR zones from `zones.md` (differ from run zones), judge by HR/power, never min/km.
+
+### 1b. Import session into the DB (MANDATORY) · 1c. Recovery metrics + baselines (recommended)
+
+Commands, status meanings and fallbacks: [references/data-import.md](references/data-import.md). Short form:
+
+```bash
+DB=db
+HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+"$DB/.venv/bin/python" "$DB/import_fit.py" "$HF"/$(date +%Y-%m-%d)*.fit --source healthfit   # report ok/replace/skip
+"$DB/.venv/bin/python" "$DB/import_metrics.py"
+"$DB/.venv/bin/python" .claude/skills/feedback/recovery_baseline.py $(date +%Y-%m-%d)
+```
+
+Next-day sleep/HRV/RHR = recovery signal for the session. Feed z-score / RHR delta / sleep debt into the ratings
+(thresholds in [inference-guidelines.md](inference-guidelines.md)). No metrics → subjective feedback + workout HR/pace trends.
+Never block the feedback on the import.
+
+### 2. Identify Session Type
+
+Interval, Tempo, Easy/Endurance, or Fartlek/Mixed — see [analysis-guidelines.md](analysis-guidelines.md).
+
+### 3. Detailed Performance Analysis
+
+**CRITICAL - For Interval Sessions & Multi-Zone Runs:**
+1. **ALWAYS re-run `parse_fit.py` with a small `--step`** (e.g. `--step 2` or `--step 1`) to get dense time series (HR, pace, power, cadence)
+2. **MANDATORY: Analyze the time series directly** - do NOT rely on summary averages alone
+3. **Derive segments from time series**: Identify work/rest/tempo/easy blocks by detecting speed/power transitions (also use `laps` if the watch recorded them)
+4. **For each segment**: Calculate avg HR, avg pace, duration, distance, time-in-zone from the raw samples
+5. **Report per-segment time-in-zone % as PRIMARY metric** (not overall averages)
+6. **Compute seconds per segment**: number of samples × `series_step_s`
+7. **Assess execution quality per block**: Did the athlete hit target zones? How consistent within each block?
+8. **Compare block-to-block progression**: Detect drift, fatigue patterns, or inconsistent pacing across repetitions
+
+**Runs ≥ 60 min (long/easy endurance) — Aerobe Entkopplung (MANDATORY, after the 1b import):**
+
+```bash
+db/.venv/bin/python -m training decoupling --date $(date +%Y-%m-%d)
+```
+
+Pa:HR drift (EF 2nd half vs 1st, first 10min + standing excluded; GLOSSARY: Aerobe Entkopplung). Report the % in the entry:
+**< 5 %** gekoppelt = base holds this duration · **5–8 %** grenzwertig · **≥ 8 %** Drift → name the likely cause
+(base too short for the duration, heat, fluids, under-fuelling vs `fueling.md` g/h) and one concrete fix for the next long run.
+`hügelig` = speed follows terrain → only a rough signal, say so. Compare with the last long runs (`--days 42`), not a single value.
+
+Analyze according to session type. See [analysis-guidelines.md](analysis-guidelines.md) for:
+
+- Interval session analysis (TIME-IN-ZONE MANDATORY)
+- Tempo session analysis
+- Easy/endurance run analysis
+
+### 4. Write feedback
+
+Append the session entry to `feedback/feedback-[week]-[year].md`
+(new file → weekly header first), then print the chat summary. Templates: [references/templates.md](references/templates.md).
+
+### 5. Update Tracking Files (MANDATORY)
+
+After writing the feedback, keep the repo's living docs current (see `AGENTS.md` → Maintenance Contract):
+
+- **`STATUS.md`** — update the short snapshot (latest session, phase/watch-items changes, `Last updated`); **append a dated entry on top of `STATUS-log.md`** — **max ~3 lines / 400 chars** (session, grade, consequence; lint warns). Full detail stays in the feedback file; never grow the snapshot.
+- **Abgehakt ≠ trainiert**: run `db/.venv/bin/python -m training verify --days 7`; report any `GAP:` line as not trained.
+- **`injuries.md`** — if the athlete reported pain/illness/injury in this session, add/append an entry
+  (onset, affected, return protocol).
+- **`benchmarks.md`** — if this session was a race or a notable test/PR effort, add the result and update reference paces.
+
+Commit these together with the feedback file.
+
+Inference rules, entry format, metrics to include: [inference-guidelines.md](inference-guidelines.md). Analysis principles, red flags, grading scale: [analysis-guidelines.md](analysis-guidelines.md).
+
+**IMPORTANT**: Use Moving Time (`moving_time_s`) for pace, not Elapsed Time. The parser reports `avg_pace`/`max_pace` in min/km from speed samples.
+
+$ARGUMENTS
