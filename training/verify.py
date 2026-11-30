@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from . import plan
 from .lint import fetch_reminders
 from .pace import TZ
+from .config import REMINDER_TAG
 from .repo import DB
 
 CARDIO = {"run": "running", "bike": "cycling"}
@@ -31,7 +32,7 @@ def gaps(reminders: list[dict], activities: list[tuple[str, str]], since: date, 
     """(checked, gap lines). `activities` = (local ISO date, sport); each activity backs one reminder only."""
     pool = list(activities)
     checked, out = 0, []
-    done = [t for t in reminders if t.get("completed") and "training" in (t.get("tags") or ["training"])]
+    done = [t for t in reminders if t.get("completed") and REMINDER_TAG in (t.get("tags") or [REMINDER_TAG])]
     for t in sorted(done, key=lambda t: t.get("dueDate") or ""):
         kind = plan.kind_from_emoji(t.get("title", ""))
         due = (t.get("dueDate") or "")[:10]

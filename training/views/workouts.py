@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from .. import feedback, plan, zones
 from ..view import DEFAULT_RANGE, RANGE_DAYS, range_days
 
-TZ = "Europe/Vienna"
+from ..config import TZ  # noqa: E402  (athlete/config.toml → timezone)
 LEGACY_RANGES = {"6w": 42, "3m": 91, "all": None}   # pre-v2 screen-local keys
 USUAL_PERIODS = 4   # "usual" = mean of the previous N equal-length periods
 SPORTS = ("run", "bike", "strength", "other")

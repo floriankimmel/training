@@ -14,7 +14,7 @@ from .. import lint, plan
 from ..view import range_days
 from .season import _plain, last_updated
 
-TZ = "Europe/Vienna"
+from ..config import TZ  # noqa: E402  (athlete/config.toml → timezone)
 MIN_WEEKS = 4
 MAX_WEEKS = 104
 MIN_SECS = 300

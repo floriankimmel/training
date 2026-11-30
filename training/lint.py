@@ -16,7 +16,7 @@ from pathlib import Path
 from . import benchmarks, pace, plan, zones
 from .repo import DB, ROOT
 
-REMINDER_LIST = "🏅 Trainingsplan"
+from .config import REMINDER_LIST  # noqa: E402  (athlete/config.toml → schedule)
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
 RETURN_KW = ("departure", "back ", "return", "rückflug", "rückkehr", "heimflug")
 

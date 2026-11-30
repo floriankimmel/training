@@ -15,7 +15,7 @@ from datetime import date, timedelta
 
 from .. import compliance, context, load, plan, readiness, weight, zones
 
-TZ = "Europe/Vienna"
+from ..config import TZ  # noqa: E402  (athlete/config.toml → timezone)
 REAL_RUN = "(sport <> 'running' OR (distance_m >= 500 AND timer_s >= 180))"
 ENDURANCE = ("running", "cycling", "trail_running")
 METRICS_STALE_DAYS = 2

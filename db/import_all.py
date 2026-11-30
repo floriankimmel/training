@@ -29,8 +29,9 @@ from training.readiness import freeze
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from training.repo import ROOT as ATHLETE  # noqa: E402
-HEALTHFIT = Path(os.path.expanduser(
-    "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"))
+from training.config import fit_dir  # noqa: E402
+
+HEALTHFIT = fit_dir()  # athlete/config.toml → data.fit_dir
 
 
 def default_fit_targets():

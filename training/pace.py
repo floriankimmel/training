@@ -3,7 +3,7 @@
 One rule set for every caller (lint, report, dashboard insights):
   flat run      = total_ascent / km < FLAT_HM_PER_KM (missing ascent counts as flat)
   counted run   = at least MIN_SECS_PER_RUN seconds inside the zone (filters HR spikes)
-  bucket        = local (Europe/Vienna) month, or 28-day block back from `asof`
+  bucket        = local (config timezone) month, or 28-day block back from `asof`
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ FLAT_HM_PER_KM = 15
 MIN_SECS_PER_RUN = 300
 MIN_SPEED = 1.5          # m/s; below = walking/standing
 AEROBIC_ZONE = "Z1"      # Aerobe Effizienz (GLOSSARY.md): easy runs reach it every week, Z2 only 1–2×/block
-TZ = "Europe/Vienna"
+from .config import TZ  # noqa: E402  (athlete/config.toml → timezone)
 
 
 @dataclass(frozen=True)
