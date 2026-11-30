@@ -6,17 +6,13 @@ Checks are pure functions over parsed data so tests can feed fixtures.
 """
 from __future__ import annotations
 
-import json
 import re
-import shutil
-import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import benchmarks, pace, plan, zones
+from . import benchmarks, config, pace, plan, schedule, zones
 from .repo import DB, ROOT
-
-from .config import REMINDER_LIST  # noqa: E402  (athlete/config.toml → schedule)
+from .schedule import sync
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
 RETURN_KW = ("departure", "back ", "return", "rückflug", "rückkehr", "heimflug")
 
@@ -145,7 +141,7 @@ def check_strength_pointer(week: plan.Week, strength_plan_md: str, program_md: s
     return out
 
 
-# ------------------------------------------------------------------ check: Apple Reminders mirror
+# ------------------------------------------------------------------ check: @workout specs in the plan
 
 def _workout_minutes(spec: str) -> float:
     def tsec(x: str) -> int:
@@ -195,80 +191,30 @@ def check_workout_hr(title: str, spec: str, sport: str, root: Path = ROOT) -> li
     return out
 
 
-def check_reminders(week: plan.Week, reminders: list[dict]) -> list[str]:
-    """Every non-rest Einheit has a reminder of the same Art on the same day, and vice versa."""
-    mon = plan.week_monday(week.year, week.week)
-    lo, hi = mon.isoformat(), (mon + timedelta(days=6)).isoformat()
-    P: dict[str, list[plan.Einheit]] = {}
+def check_workout_specs(week: plan.Week) -> list[str]:
+    """Run/bike Einheiten carry an `@workout run|bike …` line (the watch reads it from the schedule task);
+    its length fits the planned minutes and its HR targets the zone in the title. Kraft/footwork carry none."""
+    out = []
     for d in week.days:
         for e in d.einheiten:
-            if e.kind and e.kind != "rest":
-                P.setdefault(d.date, []).append(e)
-    R: dict[str, list[dict]] = {}
-    for t in reminders:
-        due = (t.get("dueDate") or "")[:10]
-        k = plan.kind_from_emoji(t.get("title", ""))
-        if due and lo <= due <= hi and k and k != "rest":
-            R.setdefault(due, []).append({"kind": k, "title": t["title"], "notes": t.get("notes") or ""})
-
-    out = []
-    for day in sorted(set(P) | set(R)):
-        p_all, r_all = P.get(day, []), R.get(day, [])
-        for k in ("run", "bike", "strength", "footwork"):
-            pk = [e for e in p_all if e.kind == k]
-            rk = [r for r in r_all if r["kind"] == k]
-            if k == "strength":
-                pm = {e.strength_tag or e.title: e for e in pk}
-                rm = {}
-                for r in rk:
-                    t = re.search(r"Kraft Tag (\d)", r["title"])
-                    rm[t.group(1) if t else r["title"]] = r
-                for tag in sorted(set(pm) | set(rm), key=str):
-                    if tag not in rm:
-                        out.append(f"{day}: plan has Kraft Tag {tag}, no reminder")
-                    elif tag not in pm:
-                        out.append(f'{day}: reminder "{rm[tag]["title"]}" not in plan')
-                    else:
-                        pr, nr = set(pm[tag].page_refs), set(re.findall(r"S\.(\d+)", rm[tag]["notes"]))
-                        if pr != nr:
-                            out.append(f"{day}: Kraft Tag {tag} page refs differ plan vs reminder (S."
-                                       + ", S.".join(sorted(pr ^ nr, key=int)) + ")")
-                        if "@workout" in rm[tag]["notes"]:
-                            out.append(f"{day}: Kraft Tag {tag} reminder must not have @workout")
+            if not e.kind or e.kind == "rest" or sync.is_cancelled(e):
                 continue
-            if len(pk) != len(rk):
-                out.append(f"{day}: {len(pk)} {k} Einheit(en) in plan, {len(rk)} reminder(s)")
+            spec = sync.workout_spec(e.body)
+            if e.kind in ("strength", "footwork"):
+                if spec:
+                    out.append(f'{d.date}: {e.kind} "{e.title}" must not have @workout')
                 continue
-            for e, r in zip(pk, rk):
-                notes = r["notes"]
-                if k == "footwork":
-                    if "@workout" in notes:
-                        out.append(f"{day}: footwork reminder must not have @workout")
-                    continue
-                td = plan.minutes(r["title"].rsplit(" — ", 1)[-1])
-                if e.minutes is not None and td is not None and e.minutes != td:
-                    out.append(f"{day}: {k} duration plan {e.minutes}min vs reminder title {td}min")
-                lines = [ln for ln in notes.strip().split("\n") if ln.strip()]
-                last = lines[-1] if lines else ""
-                if not last.startswith(f"@workout {k} "):
-                    out.append(f'{day}: {k} reminder "{r["title"]}" does not end with "@workout {k} ..."')
-                    continue
-                sm = _workout_minutes(last)
-                if e.minutes and abs(sm - e.minutes) > max(3, 0.1 * e.minutes):
-                    out.append(f"{day}: {k} @workout spec ~{sm:.0f}min vs plan {e.minutes}min")
-                out.extend(f"{day}: {k} {h}" for h in check_workout_hr(r["title"], last, k))
+            if not spec:
+                out.append(f'{d.date}: {e.kind} "{e.title}" has no "@workout {e.kind} ..." line')
+                continue
+            if not spec.startswith(f"@workout {e.kind} "):
+                out.append(f'{d.date}: {e.kind} "{e.title}" @workout sport is not "{e.kind}"')
+                continue
+            sm = _workout_minutes(spec)
+            if e.minutes and abs(sm - e.minutes) > max(3, 0.1 * e.minutes):
+                out.append(f"{d.date}: {e.kind} @workout spec ~{sm:.0f}min vs plan {e.minutes}min")
+            out.extend(f"{d.date}: {e.kind} {h}" for h in check_workout_hr(e.title, spec, e.kind))
     return out
-
-
-def fetch_reminders() -> tuple[list[dict] | None, str]:
-    if not shutil.which("remctl"):
-        return None, "remctl not installed"
-    try:
-        r = subprocess.run(["remctl", "show", REMINDER_LIST, "--completed", "--json"],
-                           capture_output=True, text=True, timeout=60)
-        return json.loads(r.stdout), ""
-    except Exception as e:  # noqa: BLE001 — any failure means "skip", never crash lint
-        return None, f"remctl failed ({type(e).__name__})"
 
 
 # ------------------------------------------------------------------ CLI
@@ -321,11 +267,20 @@ def main(argv: list[str], root: Path = ROOT) -> int:
     except Exception as e:  # noqa: BLE001 — missing/locked DB means skip, not fail
         print(f"WARN:trend check skipped — {type(e).__name__}: {e}")
 
-    reminders, why = fetch_reminders()
-    if reminders is None:
-        print("SECTION:Apple Reminders vs. latest week plan")
-        print(f"WARN:reminders check skipped — {why}")
-    else:
-        section("Apple Reminders vs. latest week plan", check_reminders(week, reminders),
-                "reminders match latest week plan")
+    if config.get("schedule.backend", root) != "markdown":
+        section("@workout specs in latest week plan", check_workout_specs(week), "every run/bike Einheit has a fitting @workout line")
+    print("SECTION:schedule vs. latest week plan")
+    try:
+        be = schedule.backend(root)
+        if be.name == "markdown":
+            print("OK:schedule.backend = markdown — the week plan is the schedule")
+            return 0
+        mon = plan.week_monday(week.year, week.week)
+        d = sync.diff(week, be.list(done=True, since=mon, until=mon + timedelta(days=6)), schedule.tag(root))
+        for ln in d.lines():
+            print(f"ERR:{ln} — run `training schedule sync`")
+        if not d:
+            print(f"OK:{be.name} schedule matches latest week plan")
+    except schedule.BackendError as e:
+        print(f"WARN:schedule check skipped — {e}")
     return 0

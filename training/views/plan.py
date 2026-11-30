@@ -16,8 +16,8 @@ matched activities vs. planned minutes of run/bike/Kraft Einheiten. An Einheit d
 
 Week level: planned vs. actual run minutes / km / hm, Plan-Gate (training/plangate.py),
 weekly run trend over the global ?range= (at least 8 weeks), Körpergewicht-Trend over the same window.
-Verify (training/verify.py) is not called: it shells out to
-remctl (Apple Reminders), too slow/online for a page load.
+Verify (training/verify.py) is not called: it reads the schedule backend
+(training.schedule, e.g. Apple Reminders), too slow/online for a page load.
 """
 from __future__ import annotations
 
@@ -481,5 +481,5 @@ def view(ctx, year: str | None = None, week: str | None = None, **params) -> dic
         "next": {"year": nxt[0], "week": nxt[1]} if nxt else None,
         "isCurrentWeek": (iso_now[0], iso_now[1]) == cur,
         "currentWeek": {"year": iso_now[0], "week": iso_now[1]},
-        "verifyNote": "Abgehakt ≠ trainiert (verify) nicht geprüft — braucht remctl; läuft täglich im Import.",
+        "verifyNote": "Abgehakt ≠ trainiert (verify) nicht geprüft — braucht das Schedule-Backend; läuft täglich im Import.",
     }

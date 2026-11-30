@@ -418,7 +418,7 @@ def _check(group: str, name: str, status: str, msgs: list[str]) -> dict:
 
 
 def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
-    """scripts/lint.sh checks, in-process. Apple Reminders check skipped (needs remctl + 60 s)."""
+    """scripts/lint.sh checks, in-process. Schedule check skipped (needs the schedule backend, up to 60 s)."""
     out = []
     # 1. current-race symlink
     rd = root / "races"
@@ -487,7 +487,7 @@ def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
                               hits or ["benchmarks.md-Trend aktuell"]))
         except Exception as e:  # noqa: BLE001
             out.append(_check("DB", "Schwellen-Trend vs. DuckDB", "skip", [f"{type(e).__name__}: {e}"]))
-    out.append(_check("Plan", "Apple Reminders vs. Plan", "skip", ["nur in scripts/lint.sh (remctl)"]))
+    out.append(_check("Plan", "Schedule vs. Plan", "skip", ["nur in scripts/lint.sh (Schedule-Backend)"]))
     return out
 
 

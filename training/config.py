@@ -52,8 +52,6 @@ def fit_dir(root: Path = ROOT) -> Path:
 
 
 TZ: str = get("timezone")
-REMINDER_LIST: str = get("schedule.reminders_list")
-REMINDER_TAG: str = get("schedule.reminders_tag")
 
 
 def main(argv: list[str]) -> int:

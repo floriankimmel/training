@@ -1,7 +1,7 @@
 """Abgehakt ≠ trainiert: completed training reminders without a matching recorded activity.
 
-`python -m training verify [--days N] [--asof YYYY-MM-DD]` lists every run, bike or Kraft reminder in
-🏅 Trainingsplan that was ticked off in the last N days but has no activity of that sport in
+`python -m training verify [--days N] [--asof YYYY-MM-DD]` lists every run, bike or Kraft task in
+the schedule (training.schedule backend) that was ticked off in the last N days but has no activity of that sport in
 db/training.duckdb on its due day or its completion day. Footwork is never recorded, so it is skipped.
 
 Output lines (scripts/auto-import.sh logs them, the Paperclip sync reports them):
@@ -14,11 +14,10 @@ from __future__ import annotations
 import argparse
 from datetime import date, timedelta
 
-from . import plan
-from .lint import fetch_reminders
+from . import plan, schedule
 from .pace import TZ
-from .config import REMINDER_TAG
 from .repo import DB
+from .schedule import Task
 
 CARDIO = {"run": "running", "bike": "cycling"}
 NOT_STRENGTH = {"running", "cycling", "walking", "hiking"}
@@ -28,24 +27,24 @@ def _matches(kind: str, sport: str) -> bool:
     return sport == CARDIO[kind] if kind in CARDIO else sport not in NOT_STRENGTH
 
 
-def gaps(reminders: list[dict], activities: list[tuple[str, str]], since: date, until: date) -> tuple[int, list[str]]:
-    """(checked, gap lines). `activities` = (local ISO date, sport); each activity backs one reminder only."""
+def gaps(tasks: list[Task], activities: list[tuple[str, str]], since: date, until: date,
+         tag: str) -> tuple[int, list[str]]:
+    """(checked, gap lines). `activities` = (local ISO date, sport); each activity backs one task only."""
     pool = list(activities)
     checked, out = 0, []
-    done = [t for t in reminders if t.get("completed") and REMINDER_TAG in (t.get("tags") or [REMINDER_TAG])]
-    for t in sorted(done, key=lambda t: t.get("dueDate") or ""):
-        kind = plan.kind_from_emoji(t.get("title", ""))
-        due = (t.get("dueDate") or "")[:10]
+    done = [t for t in tasks if t.done and tag in t.tags]
+    for t in sorted(done, key=lambda t: t.date or ""):
+        kind = plan.kind_from_emoji(t.title)
+        due = t.date or ""
         if kind not in ("run", "bike", "strength") or not due or not since.isoformat() <= due <= until.isoformat():
             continue
         checked += 1
-        days = {due, (t.get("completionDate") or "")[:10]}
-        hit = next((a for a in pool if a[0] in days and _matches(kind, a[1])), None)
+        hit = next((a for a in pool if a[0] in {due, t.done_date} and _matches(kind, a[1])), None)
         if hit:
             pool.remove(hit)
             continue
         what = CARDIO.get(kind, "strength")
-        out.append(f"{due} {t['title']} (completed {(t.get('completionDate') or '?')[:10]}, no {what} activity)")
+        out.append(f"{due} {t.title} (completed {t.done_date or '?'}, no {what} activity)")
     return checked, out
 
 
@@ -57,9 +56,10 @@ def main(argv: list[str]) -> int:
     until = date.fromisoformat(a.asof)
     since = until - timedelta(days=a.days - 1)
 
-    reminders, why = fetch_reminders()
-    if reminders is None:
-        print(f"WARN:verify skipped — {why}")
+    try:
+        tasks = schedule.backend().list(done=True, since=since, until=until)
+    except schedule.BackendError as e:
+        print(f"WARN:verify skipped — {e}")
         return 0
     try:
         import duckdb
@@ -72,7 +72,7 @@ def main(argv: list[str]) -> int:
         print(f"WARN:verify skipped — {type(e).__name__}: {e}")
         return 0
 
-    checked, found = gaps(reminders, acts, since, until)
+    checked, found = gaps(tasks, acts, since, until, schedule.tag())
     for g in found:
         print(f"GAP:{g}")
     if not found:

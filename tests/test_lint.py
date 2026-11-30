@@ -38,32 +38,40 @@ def test_strength_pointer_flags_stale_marker_and_unknown_page():
     assert any("page refs not in First Class Woche 6 table: S.128" in o for o in out)
 
 
-def rem(due, title, notes=""):
-    return {"dueDate": due + "T08:00:00", "title": title, "notes": notes}
+SPEC_WEEK = plan.parse_week("""# W48
+
+## Monday, 2026-11-23
+
+### Tempo Z3 — 45min 🏃
+
+- Z3
+- `@workout run 1x(time:45min)`
+
+### Kraft Tag 1 — Drücken — 30min 🏋️
+
+- S.109
+- @workout run time:1min
+
+## Tuesday, 2026-11-24
+
+### Lauf Z1 — 50min 🏃
+
+- Z1
+- @workout run time:30min@hr:125-150
+
+### ~~Rad — 40min~~ 🚴
+
+- abgesagt
+""", 2026, 48)
 
 
-GOOD = [
-    rem("2026-11-23", "🏃 Tempo Z3 — 45min", "x\n@workout run 1x(time:45min)"),
-    rem("2026-11-24", "🚴 Rad-Pendeln — 40min", "@workout bike time:20min time:20min"),
-    rem("2026-11-25", "🏃 Lauf Z1 — 45min", "@workout run time:45min@hr:125-138"),
-    rem("2026-11-25", "🦶 Footwork — 10min", "Zehen"),
-    rem("2026-11-25", "🏋️ Kraft Tag 1 — Drücken", "S.109 S.128"),
-    rem("2026-11-29", "🏃 Langer Lauf — 65min", "@workout run time:65min"),
-]
-
-
-def test_reminders_match():
-    assert lint.check_reminders(WEEK, GOOD) == []
-
-
-def test_reminders_mismatches():
-    bad = [r for r in GOOD if "Footwork" not in r["title"]]
-    bad[0] = rem("2026-11-23", "🏃 Tempo Z3 — 50min", "@workout run time:50min")
-    bad[4] = rem("2026-11-25", "🏋️ Kraft Tag 1 — Drücken", "S.109")
-    out = lint.check_reminders(WEEK, bad)
-    assert "2026-11-23: run duration plan 45min vs reminder title 50min" in out
-    assert "2026-11-25: 1 footwork Einheit(en) in plan, 0 reminder(s)" in out
-    assert "2026-11-25: Kraft Tag 1 page refs differ plan vs reminder (S.128)" in out
+def test_workout_specs():
+    out = lint.check_workout_specs(SPEC_WEEK)
+    assert out[0] == "2026-11-23: strength \"Kraft Tag 1 — Drücken\" must not have @workout"
+    assert "2026-11-24: run @workout spec ~30min vs plan 50min" in out
+    assert any("exceeds Z1 ceiling" in o for o in out)
+    assert not any("Tempo" in o or "Rad" in o for o in out)   # spec fine · cancelled Einheit skipped
+    assert any('has no "@workout run ..." line' in o for o in lint.check_workout_specs(WEEK))
 
 
 def test_workout_hr_z1_needs_alert():

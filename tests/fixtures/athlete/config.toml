@@ -9,7 +9,7 @@ timezone = "Europe/Vienna"          # IANA zone for local days/months in reports
 fit_dir = "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
 
 [schedule]
-backend = "reminders"               # reminders (Apple Reminders via remctl) | markdown (plans only)
+backend = "reminders"               # reminders (Apple Reminders) | markdown (plan only) — see `training schedule`
 reminders_list = "🏅 Trainingsplan"
 reminders_tag = "training"
 
