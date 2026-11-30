@@ -5,7 +5,7 @@
 # deps there (bun, Python venv with the same duckdb), runs it as systemd user service
 # `training-dashboard` and serves it at https://<host>.<tailnet>.ts.net:1600.
 # DASHBOARD_MIRROR=1 on the Pi: no git sync/push, no coach chat (src/lib/repo.ts).
-# Data is a snapshot: re-run `make deploy` to refresh (rsync only sends changes).
+# Data is a snapshot: refreshed daily by scripts/auto-import.sh, or re-run `make deploy`.
 set -euo pipefail
 
 HOST=${DEPLOY_HOST:-withalm}
@@ -13,20 +13,22 @@ DEST=${DEPLOY_DIR:-training}   # relative to the remote home
 PORT=${PORT:-1600}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUN=$(command -v bun || echo "$HOME/.bun/bin/bun")
+# No prompts (daily import runs unattended): fail instead of waiting for a passphrase.
+SSH="ssh -o BatchMode=yes -o ConnectTimeout=15"
 DUCKDB=$("$ROOT/db/.venv/bin/python" -c 'import duckdb; print(duckdb.__version__)')
 
 echo "== build"
 (cd "$ROOT/dashboard" && "$BUN" run build)
 
 echo "== sync files -> $HOST:~/$DEST"
-rsync -az --delete \
+rsync -az --delete -e "$SSH" \
   --exclude .git --exclude node_modules --exclude .astro \
   --exclude db/.venv --exclude db/backups --exclude db/dump \
   --exclude __pycache__ --exclude .pytest_cache --exclude .DS_Store \
   "$ROOT/" "$HOST:$DEST/"
 
 echo "== remote setup + restart"
-ssh "$HOST" DEST="$DEST" PORT="$PORT" DUCKDB="$DUCKDB" bash -s <<'EOF'
+$SSH "$HOST" DEST="$DEST" PORT="$PORT" DUCKDB="$DUCKDB" bash -s <<'EOF'
 set -euo pipefail
 cd ~/"$DEST"
 [ -x ~/.bun/bin/bun ] || curl -fsSL https://bun.sh/install | bash >/dev/null

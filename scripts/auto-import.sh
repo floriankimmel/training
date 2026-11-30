@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Auto-import: git pull (metrics/*.md), new HealthFit .fit files, metrics → db/training.duckdb.
 # Run daily by Paperclip — see scripts/PAPERCLIP-SYNC.md (launchd is blocked by TCC).
-# Idempotent. Backup (db/backup.sh) at most once per day.
+# Idempotent. Backup (db/backup.sh) at most once per day. Then refreshes the dashboard mirror
+# on withalm (scripts/deploy-dashboard.sh = `make deploy`); AUTO_DEPLOY=0 skips it.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -54,4 +55,13 @@ fi
 today=$(date +%F)
 if [ "$(cat "$STAMP" 2>/dev/null)" != "$today" ]; then
   if "$ROOT/db/backup.sh" >/dev/null 2>&1; then echo "$today" > "$STAMP"; log "backup ok"; else log "backup FAILED"; fi
+fi
+
+# Fresh data → read-only dashboard mirror on the Pi (rsync sends only what changed)
+if [ "${AUTO_DEPLOY:-1}" = "1" ]; then
+  if out=$("$ROOT/scripts/deploy-dashboard.sh" 2>&1); then
+    log "deploy ok: $(printf '%s' "$out" | grep '^status:' | tail -1)"
+  else
+    log "deploy FAILED: $(printf '%s' "$out" | tail -1)"
+  fi
 fi

@@ -3,7 +3,9 @@
 `scripts/auto-import.sh` runs once per day via Paperclip (launchd was dropped: TCC blocks
 `~/Documents` + iCloud for launchd jobs). It does `git pull --rebase --autostash` (new `metrics/*.md`),
 imports HealthFit `.fit` + metrics into `db/training.duckdb`, checks ticked-off reminders against recorded
-activities (`python -m training verify`), and makes the daily backup. Log: `db/auto-import.log`.
+activities (`python -m training verify`), makes the daily backup, and refreshes the read-only dashboard
+mirror on withalm (`scripts/deploy-dashboard.sh` = `make deploy`; `AUTO_DEPLOY=0` skips, failure logs
+`deploy FAILED`). Log: `db/auto-import.log`.
 
 ## Setup
 
