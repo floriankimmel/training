@@ -19,3 +19,19 @@ build/
 
 # athlete data = separate private repo (training-athlete), cloned here
 /athlete/
+# guard: athlete data never lands in the engine root (old paths before the split)
+/athlete.md
+/zones.md
+/STATUS.md
+/STATUS-log.md
+/calendar.md
+/injuries.md
+/benchmarks.md
+/strength-plan.md
+/fueling.md
+/trainings/
+/feedback/
+/metrics/
+/races/
+/plans/
+/race-predictions/
