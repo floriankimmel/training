@@ -9,7 +9,7 @@ skill's long-term insights. The importer is **idempotent** (dedups by start_time
 
 ```bash
 DB=db
-HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
 
 # import every HealthFit file for today (all sports), tagged source=healthfit
 "$DB/.venv/bin/python" "$DB/import_fit.py" "$HF"/$(date +%Y-%m-%d)*.fit --source healthfit

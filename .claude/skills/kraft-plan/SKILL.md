@@ -7,6 +7,8 @@ user-invocable: true
 
 # Kraft-Plan → Apple Reminders
 
+> **Reminders list/tag** come from `athlete/config.toml` → `[schedule]`: `LIST="$(db/.venv/bin/python -m training config schedule.reminders_list)"`, tag `$(db/.venv/bin/python -m training config schedule.reminders_tag)`.
+
 ## Objective
 
 Bild eines Trainingsplans lesen, Übungen extrahieren, als Apple-Reminders-Tasks eintragen.
@@ -19,7 +21,7 @@ Jeder Kraft-Task **MUSS** mit `💪 ` (Emoji + Leerzeichen) im `title` beginnen.
 
 ## Defaults
 
-- **Liste**: "🏅 Trainingsplan" (in Gruppe 🌍 Area)
+- **Liste**: `$LIST` = `schedule.reminders_list` aus `athlete/config.toml` (Default "🏅 Trainingsplan")
 - **Tag**: `training` (immer mit `--private` schreiben)
 - **Startag**: User fragen falls nicht angegeben (z.B. "ab Donnerstag")
 - **Tage**: Aufeinanderfolgende Tage ab Starttag, ein Task pro Trainingstag
@@ -32,12 +34,12 @@ Jeder Kraft-Task **MUSS** mit `💪 ` (Emoji + Leerzeichen) im `title` beginnen.
    - Woche/Phase (z.B. "Woche 1, Muskuläre Ausdauer/Stufenintervalle")
    - Pro Tag: Bezeichnung (z.B. "Drücken/Ziehen") + Übungen mit Seitenverweisen
 3. **Startdatum berechnen** – "nächsten Donnerstag" → konkretes Datum
-4. **Intensive Lauftage ermitteln** – Bestehende Tasks in der Liste "🏅 Trainingsplan" für den geplanten Zeitraum abrufen und harte Lauftage identifizieren (siehe unten)
+4. **Intensive Lauftage ermitteln** – Bestehende Tasks in der Liste `$LIST` für den geplanten Zeitraum abrufen und harte Lauftage identifizieren (siehe unten)
 5. **Tasks erstellen** – Pro Trainingstag ein Reminders-Task, intensive Lauftage überspringen:
    - `title`: "💪 Kraft Tag X: [Bezeichnung]" (immer mit 💪 Prefix)
    - `-n` notes: Erste Zeile = Quelle/Programm + Woche. Dann Übungsliste nummeriert mit Seitenverweisen
    - `-d`: YYYY-MM-DD
-   - `-l`: "🏅 Trainingsplan"
+   - `-l`: `$LIST`
    - `-t training --private`
 
 ## Task Format
@@ -58,7 +60,7 @@ notes: |
 
 ```bash
 remctl add "💪 Kraft Tag X: BEZEICHNUNG" \
-  -l "🏅 Trainingsplan" \
+  -l "$LIST" \
   -n "PROGRAMM_INFO
 
 1. Übung (S.XX)
@@ -88,7 +90,7 @@ Vor dem Erstellen der Kraft-Tasks: bestehende Trainings-Tasks für den geplanten
 
 ```bash
 # Aktive Tasks in Liste Trainingsplan (nach Fälligkeit filtern client-seitig)
-remctl show "🏅 Trainingsplan" --json \
+remctl show "$LIST" --json \
   | jq '.[] | {id, title, due: .dueDate, notes}'
 ```
 
@@ -130,7 +132,7 @@ Easy runs, Dauerlauf, recovery, long run (langer Lauf) gelten als **kompatibel**
 ## Source of Truth
 
 Apple Reminders is always the source of truth for strength sessions. When repeating or referencing previous weeks:
-- Fetch completed tasks: `remctl show "🏅 Trainingsplan" --completed --json` and filter by "Kraft" content
+- Fetch completed tasks: `remctl show "$LIST" --completed --json` and filter by "Kraft" content
 - Use the notes from those completed tasks (contain program, week, exercises with page refs)
 - Do NOT rely on markdown files or memory — Reminders has the authoritative data
 

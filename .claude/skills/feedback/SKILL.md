@@ -17,7 +17,7 @@ See [analysis-guidelines.md](analysis-guidelines.md) for heart rate zones, sessi
 
 ## Data Sources (HealthFit, offline)
 
-- **Activity data**: HealthFit `.fit` exports in `~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents`
+- **Activity data**: `.fit` exports in the folder from `athlete/config.toml` → `data.fit_dir` (`db/.venv/bin/python -m training config data.fit_dir`; default HealthFit iCloud)
   - Filenames: `YYYY-MM-DD-HHMMSS-<Sport> outdoor-<Device>.fit` (e.g. `Laufen`, `Gehen`, `Funktionelles Krafttraining`)
   - Parse with `parse_fit.py` (uses `garmin-fit-sdk`, already installed)
 - **Planned workout**: markdown files in `athlete/trainings/week-[WW]-[YYYY].md`
@@ -72,7 +72,7 @@ Commands, status meanings and fallbacks: [references/data-import.md](references/
 
 ```bash
 DB=db
-HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
 "$DB/.venv/bin/python" "$DB/import_fit.py" "$HF"/$(date +%Y-%m-%d)*.fit --source healthfit   # report ok/replace/skip
 "$DB/.venv/bin/python" "$DB/import_metrics.py"
 "$DB/.venv/bin/python" .claude/skills/feedback/recovery_baseline.py $(date +%Y-%m-%d)

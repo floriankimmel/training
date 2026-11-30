@@ -121,7 +121,7 @@ importer word-splits the path → `import_fit.py` sees a non-existent target, fa
 `iterdir()`, and dies with `FileNotFoundError`. **Always quote the path** and assign the glob
 to a variable first:
 ```bash
-HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
 f=$(ls "$HF"/2026-09-21*Laufen*.fit)      # single match
 db/.venv/bin/python db/import_fit.py "$f"  # QUOTED
 ```

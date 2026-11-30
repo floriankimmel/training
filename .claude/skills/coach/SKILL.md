@@ -5,6 +5,8 @@ context: current
 agent: general-purpose
 ---
 
+> **Reminders list/tag** come from `athlete/config.toml` → `[schedule]`: `LIST="$(db/.venv/bin/python -m training config schedule.reminders_list)"`, tag `$(db/.venv/bin/python -m training config schedule.reminders_tag)`.
+
 ## Context
 
 Expert running **and cycling** coach. Plans are weekly, saved to `athlete/trainings/week-XX-YYYY.md`, mirrored to Apple Reminders.
@@ -27,7 +29,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - **Strength constraint is HARD**: day marked strength "not possible" → no Kraft that day, no hotel/bodyweight exceptions; shift Kraft to free days or drop the overflow;
    - fly-out/return days = easy or rest;
    - **Cycling-only / no-run weeks and no-bike days** in calendar rows are binding too (e.g. KW44: no run, Mo/Di Kraft only).
-   - **Weekend evening check** (Calendar.app calendars named in `athlete/athlete.md` → Coaching Rules; none named → skip): query Sat+Sun evenings, long run Sunday by default, Saturday if Sunday evening occupied; **both occupied → warn user**, don't silently default. Skip silently if `osascript` unavailable.
+   - **Weekend evening check** (Calendar.app calendars from `athlete/config.toml` → `calendar.weekend_check`, `python -m training config calendar.weekend_check`; empty → skip): query Sat+Sun evenings, long run Sunday by default, Saturday if Sunday evening occupied; **both occupied → warn user**, don't silently default. Skip silently if `osascript` unavailable.
 
    ```bash
    osascript <<'EOF'
@@ -41,7 +43,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    set d2 to d1 + (2 * days)
    set out to ""
    tell application "Calendar"
-     repeat with calName in {"<Kalender 1>", "<Kalender 2>"}  -- from athlete.md → Coaching Rules
+     repeat with calName in {"<Kalender 1>", "<Kalender 2>"}  -- from config calendar.weekend_check
        tell calendar calName
          repeat with e in (every event whose start date ≥ d1 and start date < d2)
            set out to out & calName & ": " & (summary of e) & " | " & (start date of e as string) & linefeed
@@ -116,7 +118,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
 
 ## Reminders (Apple Reminders via `remctl`, reminders skill)
 
-List **🏅 Trainingsplan** (group 🌍 Area), tag `training` on every task (`-t training --private`), `-d` absolute `YYYY-MM-DD`, `title` = emoji + summary, `-n` notes = zones/pace/notes. One `remctl add` per task. **No tasks for rest/unscheduled days.** Emoji: 🏃 run · 🏃🏃 long run · 🚴 bike · 🏋️/💪 strength · ⚡ strides/intervals · 🛌 rest.
+List = `schedule.reminders_list` from `athlete/config.toml` (default 🏅 Trainingsplan), tag = `schedule.reminders_tag` on every task (`-t <tag> --private`); `schedule.backend = "markdown"` → skip Reminders entirely, `-d` absolute `YYYY-MM-DD`, `title` = emoji + summary, `-n` notes = zones/pace/notes. One `remctl add` per task. **No tasks for rest/unscheduled days.** Emoji: 🏃 run · 🏃🏃 long run · 🚴 bike · 🏋️/💪 strength · ⚡ strides/intervals · 🛌 rest.
 
 - **Strength tasks**: `💪 Kraft Tag X: <Bezeichnung>`; notes line 1 = program + week if a digitized program is used (e.g. "<Programm>, Woche 8"), then exercises verbatim (with page refs if the program has them). Skip days colliding with intensive runs (next free day, keep Tag order); skip entirely during illness/injury (no push-off after toe). No `@workout`. Digitized program: update the pointer marker in `athlete/strength-plan.md` afterwards.
 - **Extra routines** (footwork, mobility, physio …): only if `athlete/athlete.md` → Coaching Rules lists them — frequency, days, task title/notes from there. No `@workout`.
@@ -132,7 +134,7 @@ List **🏅 Trainingsplan** (group 🌍 Area), tag `training` on every task (`-t
   - *Example values* (derive every bpm from `athlete/zones.md` + Coaching Rules, never copy these): Run: recovery `@workout run time:30min@hr:125-138` · easy/long `@workout run time:65min@hr:125-142` · `@workout run warmup=time:12min@hr:119-129 5x(work=time:4min@hr:161-174;rec=time:3min@hr:119-129) cooldown=time:10min@hr:119-129` · `@workout run time:55min@hr:143-152 6x(work=time:15s@hr:150-170;rec=time:60s@hr:125-142) cooldown=time:10min@hr:125-142`
   - Bike: aerobic `@workout bike time:55min@hr:117-144` · recovery commute `@workout bike time:20min@hr:100-125 time:20min@hr:100-125` · intervals (later) `@workout bike warmup=time:12min@hr:100-125 5x(work=time:4min@hr:153-166;rec=time:3min@hr:100-125) cooldown=time:10min@hr:100-125`
   - ⚠️ **MANDATORY on every running AND cycling task, no exceptions** (user decision 2026-11-09, W46). Never omit the line on bike tasks — a bike spec the watch app ignores is harmless, a missing one is a bug.
-- **Verify (MANDATORY, after creating/editing reminders)**: `remctl show "🏅 Trainingsplan" --json` — every 🏃/🏃🏃/🚴/⚡ task note must END with an `@workout run`/`@workout bike` line matching the sport; 💪/🦶 tasks must have none. Any miss → fix via `remctl edit` before finishing.
+- **Verify (MANDATORY, after creating/editing reminders)**: `remctl show "$LIST" --json` — every 🏃/🏃🏃/🚴/⚡ task note must END with an `@workout run`/`@workout bike` line matching the sport; 💪/🦶 tasks must have none. Any miss → fix via `remctl edit` before finishing.
 - **Complete recurring "Training Planen"**:
   ```bash
   TASK_ID=$(remctl search "Training planen" --json | jq -r '.[] | select(.title | test("training planen"; "i")) | .id' | head -1)

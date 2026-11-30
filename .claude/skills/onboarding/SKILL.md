@@ -72,7 +72,8 @@ Dateien in `athlete/` mit den Antworten füllen (Struktur/Überschriften beibeha
 
 | Datei | Inhalt |
 |---|---|
-| `athlete.md` | Profil, Ziel, Verfügbarkeit, Equipment, Coaching-Stil |
+| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`reminders` wenn Apple Reminders + `remctl` gewünscht, sonst `markdown`), `calendar.weekend_check` (Kalendernamen oder leer), `timezone` |
+| `athlete.md` | Profil, Ziel, Verfügbarkeit, Equipment, Coaching-Stil, Coaching Rules |
 | `zones.md` | HF-Zonen. Ohne Laktattest aus Schwellen-HF bzw. max. HF schätzen, **„provisorisch – Laktattest empfohlen“** stehen lassen. Tabellenformat nicht ändern (`training/zones.py` liest es). |
 | `STATUS.md` + `STATUS-log.md` | Startpunkt „Einstieg“ + erster Log-Eintrag |
 | `injuries.md` | Aus Frage 5, sonst „keine“ |
@@ -92,7 +93,7 @@ Ohne GitHub: lokal lassen, Hinweis auf Backup geben. **Nie öffentlich** (Gesund
 ### 6. Daten importieren
 
 ```bash
-HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
 ls "$HF" | head
 db/.venv/bin/python db/import_fit.py "$HF"
 db/.venv/bin/python -m training report

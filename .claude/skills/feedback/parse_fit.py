@@ -22,18 +22,28 @@ import json
 import os
 import sys
 
-HEALTHFIT_DIR = os.path.expanduser(
-    "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
-)
+def _fit_dir() -> str:
+    """athlete/config.toml → data.fit_dir via the engine; fallback: HealthFit iCloud default."""
+    try:
+        sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+        from training.config import fit_dir
+        return str(fit_dir())
+    except Exception:  # noqa: BLE001 — skill also runs without the engine installed
+        return os.path.expanduser("~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents")
 
-# HR zones (bpm) — keep in sync with analysis-guidelines.md
-HR_ZONES = [
-    ("Z1", 120, 146),
-    ("Z2", 146, 154),
-    ("Z3", 154, 165),
-    ("Z4", 165, 174),
-    ("Z5", 174, 400),
-]
+
+HEALTHFIT_DIR = _fit_dir()
+
+def _hr_zones():
+    """Run zones Z1..Z5 from athlete/zones.md (single source) as half-open (name, lo, hi+1)."""
+    try:
+        from training.zones import zones
+        return [(z.name, z.lo, z.hi + 1) for z in zones("run") if z.name != "Z0"]
+    except Exception:  # noqa: BLE001 — no engine: fail loudly instead of using stale numbers
+        sys.exit("parse_fit: cannot read athlete/zones.md (install the engine: db/.venv/bin/pip install -e .)")
+
+
+HR_ZONES = _hr_zones()
 
 
 def find_files(date=None, sport=None, date_from=None, date_to=None):

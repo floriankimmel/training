@@ -6,6 +6,8 @@ description: Reschedule training sessions across Apple Reminders and local markd
 
 Verschiebe Trainings konsistent in beiden Systemen: Apple Reminders und lokale Wochenplan-Markdown-Files.
 
+> **Reminders list/tag** come from `athlete/config.toml` → `[schedule]`: `LIST="$(db/.venv/bin/python -m training config schedule.reminders_list)"`, tag `$(db/.venv/bin/python -m training config schedule.reminders_tag)`.
+
 ## Wann
 
 User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "reschedule", "move training", "swap days", oder will Trainingstage ändern.
@@ -14,7 +16,7 @@ User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "res
 
 ### 1. Aktuellen Plan laden
 
-- Reminders Tasks aus Liste "🏅 Trainingsplan" holen (`reminders` Skill: `remctl show "🏅 Trainingsplan" --json`)
+- Reminders Tasks aus Liste `$LIST` (config `schedule.reminders_list`) holen (`reminders` Skill: `remctl show "$LIST" --json`)
 - Aktuelle Wochenplan-MD identifizieren via `glob **/*week*` + aktuelle KW
 
 ### 2. Änderung mit User klären
@@ -25,7 +27,7 @@ User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "res
 ### 3. Beide Systeme updaten (parallel wo möglich)
 
 **Apple Reminders (`reminders` Skill, remctl CLI):**
-- Tasks finden: `remctl show "🏅 Trainingsplan" --json` oder `remctl upcoming 7 --json`, nach Training-Keywords/Emojis filtern
+- Tasks finden: `remctl show "$LIST" --json` oder `remctl upcoming 7 --json`, nach Training-Keywords/Emojis filtern
 - Datum ändern: `remctl edit <numericId> -d "YYYY-MM-DD"` (bei Uhrzeit `"YYYY-MM-DD HH:MM"`)
 - numerische ID aus `--json` (`id`) oder `#ID` verwenden
 
