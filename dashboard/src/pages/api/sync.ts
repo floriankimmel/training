@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
-import { MIRROR, REPO_ROOT as CWD } from '../../lib/repo';
+import { ATHLETE_ROOT, MIRROR, REPO_ROOT as CWD } from '../../lib/repo';
 const PY = join(CWD, 'db/.venv/bin/python');
 const HEALTHFIT = join(
   homedir(),
@@ -37,7 +37,7 @@ function run(cmd: string, args: string[], cwd = CWD): Promise<Result> {
   });
 }
 
-const git = (args: string[]) => run('git', args);
+const git = (args: string[]) => run('git', args, ATHLETE_ROOT);  // data commits live in the athlete repo
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

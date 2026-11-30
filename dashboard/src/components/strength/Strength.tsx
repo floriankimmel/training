@@ -18,7 +18,7 @@ interface WeekRow {
 interface Session { day: string; time: string; min: number; avgHr: number | null; maxHr: number | null; kcal: number | null; sport: string; subSport: string | null; }
 export interface StrengthData {
   today: string;
-  pointer: { program: string; programName: string; week: number; calendarWeek: number } | null;
+  pointer: { program: string; programName: string; week: number; calendarWeek: number; file: string } | null;
   pointerCheck: string[];
   lastUpdated: string | null; lastUpdatedNote: string;
   currentText: string; advanceRule: string;
@@ -41,7 +41,7 @@ function ProgramPanel({ d }: { d: StrengthData }) {
   const maxW = Math.max(10, ...d.blocks.map(b => b.hi));
   return (
     <Panel w={7} title={`Programm · Woche ${p?.week ?? '–'} von ${maxW}`}
-      info={`strength-plan.md Marker strength-pointer${p ? ` · ${p.programName} · Pointer KW ${p.calendarWeek}` : ''} · plans/strength-program-mark-lauren.md`}
+      info={`strength-plan.md Marker strength-pointer${p ? ` · ${p.programName} · Pointer KW ${p.calendarWeek} · ${p.file}` : ' fehlt (kein digitalisiertes Programm)'}`}
       tools={d.pointerCheck.length ? <Chip tone="r">Pointer prüfen</Chip> : p ? <Chip tone="g">Pointer ✓</Chip> : null}>
       <div className="flex gap-0.5">
         {Array.from({ length: maxW }, (_, i) => i + 1).map(n => (
@@ -214,7 +214,7 @@ export default function Strength({ d, vars = '' }: { d: StrengthData; vars?: str
   return (
     <div className="flex flex-col gap-3">
       <Row id="strength-kpi" title={p ? `${p.programName} · Woche ${p.week}` : 'Kein Kraft-Pointer'}
-        hint={[d.current ? `${d.current.title}${d.current.page ? ` · S.${d.current.page}` : ''}` : null, 'Mark Lauren', d.lastUpdated ? `Stand ${fmt.day(d.lastUpdated)}` : null, d.lastUpdatedNote || null].filter(Boolean).join(' · ')}>
+        hint={[d.current ? `${d.current.title}${d.current.page ? ` · S.${d.current.page}` : ''}` : null, d.lastUpdated ? `Stand ${fmt.day(d.lastUpdated)}` : null, d.lastUpdatedNote || null].filter(Boolean).join(' · ')}>
         <Stat title={`${t.weeks} Wochen`} value={`${t.done}/${t.planned}`} tone={rate != null && rate >= 90 ? 'g' : rate != null && rate < 60 ? 'y' : 'n'}
           spark={d.weekly.map(w => w.done)} sub={rate != null ? `${rate} % vom Plan · ${fmt.dur(t.min)}` : '–'} info="erledigte / geplante Kraft-Einheiten im Zeitraum (globaler Bereich, ganze Wochen)" />
         <Stat title="Ø pro Woche" value={fmt.num(t.avgPerWeek)} unit="×" sub="Ziel 4 Tage" tone={t.avgPerWeek >= 3.5 ? 'g' : 'n'} />
