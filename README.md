@@ -2,12 +2,12 @@
 
 # 🏃‍♂️ Training — an AI coach that lives in a git repo
 
-**Personal running & strength training system for Florian.**
+**Running & strength training system for Claude Code and Codex.**
 Markdown is the memory. DuckDB is the truth. AI agents are the coach.
 
 [![CI](https://github.com/floriankimmel/training/actions/workflows/ci.yml/badge.svg)](https://github.com/floriankimmel/training/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-10.7M_records-FFF000?logo=duckdb&logoColor=black)
+![DuckDB](https://img.shields.io/badge/DuckDB-per--second_records-FFF000?logo=duckdb&logoColor=black)
 ![Astro](https://img.shields.io/badge/dashboard-Astro_+_React-BC52EE?logo=astro&logoColor=white)
 ![Data](https://img.shields.io/badge/data-HealthFit_.fit_only-E4405F)
 ![Coach](https://img.shields.io/badge/coach-Claude-D97757)
@@ -73,20 +73,6 @@ Codex liest `AGENTS.md` und findet dort den Onboarding-Skill (`.claude/skills/on
 
 ---
 
-## 📈 By the numbers
-
-<div align="center">
-
-| 🏃 Runs | 📏 Running km | ⛰️ Running vert | 🚴 Rides | 🧬 Per-second records | 🗓️ Since |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| **1,497** | **19,214 km** | **201,534 m** | **876** | **10.7 M** | **Dec 2017** |
-
-*Longest single run: **166 km**. That's 22.8× Mount Everest of running climb, all in one queryable database.*
-
-</div>
-
----
-
 ## 🧠 How it works
 
 The repo is a closed feedback loop. Every week runs through **Plan → Execute → Analyze → Adjust**, and every step leaves a trace in git.
@@ -105,7 +91,7 @@ flowchart LR
     end
 
     subgraph Agents["🤖 AI skills"]
-        COACH["coach<br/>Mon 06:30"]
+        COACH["coach"]
         FB["feedback"]
         RS["reschedule"]
     end
@@ -116,7 +102,7 @@ flowchart LR
     PY -->|TRIMP · ACWR · Readiness gate| COACH
     CAL --> COACH
     COACH -->|trainings/week-WW.md| PLAN["📝 Weekly plan"]
-    COACH -->|remctl| REM["📱 Apple Reminders<br/>🏅 Trainingsplan"]
+    COACH -->|remctl, optional| REM["📱 Apple Reminders<br/>list from config.toml"]
     REM -->|athlete trains| FIT
     PY --> FB
     FB -->|feedback/ · STATUS.md<br/>injuries.md · benchmarks.md| PLAN
@@ -127,9 +113,9 @@ flowchart LR
 
 | Step | Who | What happens |
 |---|---|---|
-| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `trainings/week-WW-YYYY.md` and mirrors every session to Apple Reminders with an `@workout` spec. |
-| **2 · Execute** | Athlete | Trains off the phone. Chest strap on every run. HealthFit exports a `.fit` file. |
-| **3 · Analyze** | `feedback` skill | Parses the `.fit`, grades the session against the plan, updates `STATUS.md`, `injuries.md`, `benchmarks.md`. |
+| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` and (optionally) mirrors every session to Apple Reminders with an `@workout` spec. |
+| **2 · Execute** | Athlete | Trains with a watch (chest strap recommended). HealthFit exports a `.fit` file. |
+| **3 · Analyze** | `feedback` skill | Parses the `.fit`, grades the session against the plan, updates `athlete/STATUS.md`, `injuries.md`, `benchmarks.md`. |
 | **4 · Adjust** | `reschedule` skill | Moves, swaps or cancels sessions across the plan *and* Reminders in one change when life gets in the way. |
 
 ---
@@ -137,22 +123,12 @@ flowchart LR
 ## ✨ Highlights
 
 - **🎯 Readiness gate, not vibes.** HRV (3-day z-score vs. 30 days), resting HR and sleep debt each raise at most one recovery flag → **GREEN / AMBER / RED**. Only the gate changes the plan. ([ADR 0002](docs/adr/0002-readiness-is-the-z-score-gate.md))
-- **⛰️ Terrain-robust fitness metric.** *Pace in Zone*: median per-second pace inside a fixed HR band. Trail and flat runs are finally comparable. Result: **~1:00–1:20 min/km faster at the same HR (Z4) over 12 months**.
+- **⛰️ Terrain-robust fitness metric.** *Pace in Zone*: median per-second pace inside a fixed HR band. Trail and flat runs are finally comparable.
 - **✅ Ticked off ≠ trained.** `python -m training verify` catches reminders marked done with no recorded activity. A GAP counts as *not trained*.
-- **🔒 Single sources of truth, enforced by lint.** HR zones live only in `zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer and that Reminders match the weekly plan.
+- **🔒 Single sources of truth, enforced by lint.** HR zones live only in `athlete/zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer and that Reminders match the weekly plan.
 - **🧾 Decisions are written down.** Architecture choices are recorded as [ADRs](docs/adr/).
-- **⏰ Runs itself.** Paperclip routines sync `.fit` and metrics daily and trigger the weekly plan every Monday at 06:30.
-- **🗣️ Coached the way the athlete asked for.** Direct, critical, no sugarcoating.
-
----
-
-## 👤 The athlete
-
-- **Advanced endurance runner.** Many ultras finished, high training age, deep body awareness.
-- **Parent-athlete.** Training fits around work and family. Consistency beats volume.
-- **Flat home turf.** Wolkersdorf has ~60 m of max local climb. Vert must be *accumulated* (hill repeats, stairs, treadmill) or found in the Vienna Woods.
-- **hrMax 180 bpm.** Targets in absolute bpm, never %. Recovery runs stay strict Z1, no ego.
-- **Now:** base/build phase after toe fracture #2. Picking the 2027 target race. See [`STATUS.md`](STATUS.md).
+- **⏰ Can run itself.** `scripts/auto-import.sh` syncs `.fit` and metrics; schedule it and the weekly plan with any scheduler (e.g. Paperclip, see `scripts/PAPERCLIP-*.md`).
+- **🗣️ Coached the way you ask for.** Tone, rules and strength approach come from your own `athlete.md` and `strength-plan.md`.
 
 ---
 
@@ -180,8 +156,8 @@ training/                   ← engine (this repo, public)
 │   └── metrics/            daily HRV · RHR · sleep · weight
 ├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
 ├── db/                     🦆 DuckDB + .fit importers
-├── dashboard/                🖥️ Astro + React + Tailwind dashboard
-├── scripts/                auto-import, lint, Paperclip routines
+├── dashboard/              🖥️ Astro + React + Tailwind dashboard
+├── scripts/                auto-import, lint, dashboard deploy, Paperclip routine docs
 ├── tests/                  pytest suite
 └── docs/adr/               architecture decision records
 ```
@@ -215,7 +191,7 @@ bash scripts/lint.sh
 db/.venv/bin/python -m pytest -q
 ```
 
-Other subcommands: `insights`, `page`, `readiness`, `zones`.
+Other subcommands: `config`, `dashboard`, `insights`, `readiness`, `view`, `zones`.
 
 ---
 
@@ -223,7 +199,7 @@ Other subcommands: `insights`, `page`, `readiness`, `zones`.
 
 0. **Engine and athlete data never mix.** Personal files live only in the private `athlete/` repo; commit them there.
 1. **HealthFit `.fit` is the only data source.** Parsed offline. No Strava, Tredict or Runalyze.
-2. **Apple Reminders holds the schedule.** Any plan change is mirrored in the same commit. ([ADR 0003](docs/adr/0003-apple-reminders-holds-the-active-schedule.md))
+2. **Apple Reminders holds the schedule** (when `schedule.backend = "reminders"` in `config.toml`). Any plan change is mirrored in the same commit. ([ADR 0003](docs/adr/0003-apple-reminders-holds-the-active-schedule.md))
 3. **Living docs stay fresh.** Every file has a `Last updated` line; >30 days is flagged. See the maintenance contract in [`AGENTS.md`](AGENTS.md).
 4. **Plan on Monday morning, never Sunday night.** Late Sunday runs need time to import.
 5. **Lint before commit.** A pre-commit hook in `.githooks/` enforces it.
@@ -232,6 +208,6 @@ Other subcommands: `insights`, `page`, `readiness`, `zones`.
 
 ---
 
-*Built one Einheit at a time. 🦶 Two toe fractures, zero excuses.*
+*Built one Einheit at a time.*
 
 </div>
