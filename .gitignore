@@ -12,3 +12,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 build/
+
+# claude code (local only; .claude/skills is tracked)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
