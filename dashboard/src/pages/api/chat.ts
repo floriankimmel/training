@@ -2,9 +2,14 @@ import type { APIRoute } from 'astro';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { REPO_ROOT } from '../../lib/repo';
+import { MIRROR, REPO_ROOT } from '../../lib/repo';
 
 export const POST: APIRoute = async ({ request }) => {
+  if (MIRROR) {
+    return new Response('Coach läuft nur auf dem Mac (dieses Dashboard ist eine Kopie via make deploy).', {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
   const { message, history } = await request.json();
 
   // Build conversation context from history

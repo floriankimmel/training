@@ -7,6 +7,7 @@ annual plan, workout analysis).
 ```sh
 make dashboard                                    # dev server, http://localhost:1600 (= python -m training dashboard)
 make dashboard-prod                               # production build + node server
+make deploy                                       # read-only mirror on withalm (Pi), https://withalm.<tailnet>.ts.net:1600
 db/.venv/bin/python -m training dashboard --build  # production build + node server
 tailscale serve --bg --https=1600 http://localhost:1600   # tailnet: https://<host>.<tailnet>.ts.net:1600
 ```
@@ -40,6 +41,7 @@ Payload types live next to the component that renders them (`src/components/<scr
   Note: theme colour `r` means `border-r` is a red border — use `border-e` for a right border.
 - Coach drawer: `CoachRail.tsx`, streams `pi --print` via `/api/chat`. Ask from anywhere:
   `document.dispatchEvent(new CustomEvent('coach-ask', { detail: { message, autoSend: true } }))`.
+- Mirror (`make deploy`, `scripts/deploy-dashboard.sh`): rsync repo files + DuckDB + `dist` (no `.git`), bun + duckdb venv on the Pi, systemd user service `training-dashboard`, `DASHBOARD_MIRROR=1` = no sync, no coach. Data = snapshot; re-run to refresh.
 - `/api/sync` (AutoSync): git pull/push + import, only on branch `main`; one run at a time, never stashes (dirty tree = ff-only pull).
 
 Keys (vim, `src/lib/vim.ts`, `?` shows all): `j/k` panel row down/up · `h/l` panel left/right (no selection: period) · `gg/G` · `g<letter>` screen · `H/L` prev/next screen · `[ ]` period · `v` kiosk · `i` `⌘K` coach · `1`–`0` screens; screens add their own (calendar/week/workouts).

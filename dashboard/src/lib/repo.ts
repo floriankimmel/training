@@ -15,12 +15,16 @@ function findRepoRoot(): string {
 
 export const REPO_ROOT = findRepoRoot();
 
+/** Read-only copy deployed by `make deploy` (no .git, no coach CLI): no git sync, no chat. */
+export const MIRROR = process.env.DASHBOARD_MIRROR === '1';
+
 export function repoPath(...parts: string[]): string {
   return path.join(REPO_ROOT, ...parts);
 }
 
 // Commits ahead/behind upstream and whether the working tree has changes. Zeros when no upstream.
 export function gitSyncState(): { ahead: number; behind: number; dirty: boolean } {
+  if (MIRROR) return { ahead: 0, behind: 0, dirty: false };
   const run = (cmd: string) => execSync(cmd, { cwd: REPO_ROOT, encoding: 'utf-8' }).trim();
   return {
     ahead: parseInt(run('git rev-list --count @{u}..HEAD 2>/dev/null || echo 0')) || 0,

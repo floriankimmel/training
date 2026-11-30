@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
-import { REPO_ROOT as CWD } from '../../lib/repo';
+import { MIRROR, REPO_ROOT as CWD } from '../../lib/repo';
 const PY = join(CWD, 'db/.venv/bin/python');
 const HEALTHFIT = join(
   homedir(),
@@ -85,6 +85,7 @@ async function doSync(): Promise<Response> {
 
   // Only sync the main checkout on branch main: pull/push on a feature branch or worktree
   // would push the branch to origin/main.
+  if (MIRROR) return json({ ok: true, changed: false, skipped: true, steps: ['skipped: mirror (make deploy)'] });
   const branch = (await git(['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
   if (branch !== 'main') return json({ ok: true, changed: false, skipped: true, steps: [`skipped: branch ${branch}`] });
 
