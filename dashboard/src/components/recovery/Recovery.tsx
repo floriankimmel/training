@@ -12,7 +12,7 @@ export interface Gate {
   verdict: Verdict; headline: string; meaning: string; flags: Flags; nFlags: number;
   reasons: string[]; notes: string[];
   hrv3d: number | null; hrvBase: number | null; hrvZ: number | null;
-  rhr7d: number | null; rhrBase: number | null; rhrDelta: number | null;
+  rhr7d: number | null; rhrBase: number | null; rhrDelta: number | null; rhrMissing: string[];
   sleep7d: number | null; sleep30d: number | null; sleepDelta: number | null;
   thresholds: { hrvZ: number; hrvZHigh: number; rhrDelta: number; sleepDebt: number; baseDays: number };
 }
@@ -207,7 +207,7 @@ export default function Recovery({ d, vars = '' }: { d: RecoveryData; vars?: str
           delta={g?.hrvZ == null ? undefined : `z ${fmt.signed(g.hrvZ, 1)}`} sub={`Basis ${n0(g?.hrvBase)} ms`}
           info={g ? `Ø 3 Nächte als z-Wert gegen ${g.thresholds.baseDays} Tage davor · Flag bei z ≤ ${fmt.num(g.thresholds.hrvZ, 1)}` : undefined} />
         <Stat w={2} title="Ruhepuls 7 Tage" value={n0(g?.rhr7d)} unit="bpm" tone={flagTone(g?.flags.rhr)} spark={col('rhr7')}
-          delta={g?.rhrDelta == null ? undefined : `${fmt.signed(g.rhrDelta, 1)}`} sub={`Basis ${n0(g?.rhrBase)} bpm`}
+          delta={g?.rhrDelta == null ? undefined : `${fmt.signed(g.rhrDelta, 1)}`} sub={`Basis ${n0(g?.rhrBase)} bpm${g?.rhrMissing.length ? ` · ${7 - g.rhrMissing.length}/7 T` : ''}`}
           info={g ? `Ø 7 T minus Ø 30 T · Flag ab +${g.thresholds.rhrDelta} bpm` : undefined} />
         <Stat w={2} title="Schlaf 7 Tage" value={fmt.dur(g?.sleep7d)} tone={flagTone(g?.flags.sleep)} spark={col('sleep7')}
           delta={g?.sleepDelta == null ? undefined : `${fmt.signed(g.sleepDelta, 0)} min`} sub={`30 Tage ${fmt.dur(g?.sleep30d)}`}
@@ -242,12 +242,12 @@ export default function Recovery({ d, vars = '' }: { d: RecoveryData; vars?: str
       )}
 
       <Row id="rec-charts" title="Verlauf" hint={`${d.range} Tage · Klick = Tag öffnen`}>
-        <Panel title="HRV Nacht" w={6} info="Punkte = Nacht · Linie = Ø 7 T · gestrichelt = Ø 3 T (Gate) · Band = Basis ± 1 SD (30 T)">
+        <Panel title="HRV Nacht" w={6} info="Punkte = Nacht · Linie = Ø 7 T · gestrichelt = Median 3 T (Gate) · Band = Median 30 T ± 1 MAD (skaliert)">
           <TimeChart days={days} markDay={d.day} onDay={go} height={220} band={{ lo: hrvLo, hi: hrvHi, color: C.hrv, label: 'Basis ± 1 SD' }}
             series={[
               { key: 'hrv', label: 'Nacht', color: C.hrv, values: col('hrv'), kind: 'dots' },
               { key: 'hrv7', label: 'Ø 7 T', color: C.hrv, values: col('hrv7'), width: 2.5 },
-              { key: 'hrv3', label: 'Ø 3 T', color: 'var(--tx2)', values: col('hrv3'), dashed: true, width: 1.5 },
+              { key: 'hrv3', label: 'Median 3 T', color: 'var(--tx2)', values: col('hrv3'), dashed: true, width: 1.5 },
               { key: 'hrvBase', label: 'Basis 30 T', color: C.base, values: col('hrvBase'), width: 1, dashed: true, hideInLegend: true },
             ]} yFmt={v => `${Math.round(v)}`} />
         </Panel>
@@ -335,8 +335,8 @@ export default function Recovery({ d, vars = '' }: { d: RecoveryData; vars?: str
           <div className="md text-[13px]">
             <p>Drei Recovery-Flags, jedes nur mit Daten bis zum jeweiligen Tag:</p>
             <ul>
-              <li><strong>HRV</strong>: Ø der letzten 3 Nächte als z-Wert gegen die {g?.thresholds.baseDays ?? 30} Tage davor. Flag bei z ≤ {g?.thresholds.hrvZ ?? -1}. z ≥ {g?.thresholds.hrvZHigh ?? 2} ist kein Flag, nur ein Prüfhinweis.</li>
-              <li><strong>Ruhepuls</strong>: Ø 7 Tage minus Ø 30 Tage. Flag ab +{g?.thresholds.rhrDelta ?? 4} bpm.</li>
+              <li><strong>HRV</strong>: Median der letzten 3 Nächte als robuster z-Wert (Median ± MAD) gegen die {g?.thresholds.baseDays ?? 30} Tage davor. Flag bei z ≤ {g?.thresholds.hrvZ ?? -1}. z ≥ {g?.thresholds.hrvZHigh ?? 2} ist kein Flag, nur ein Prüfhinweis.</li>
+              <li><strong>Ruhepuls</strong>: Ø 7 Tage minus Ø 30 Tage, nur über vorhandene Tage (fehlende Tage, z. B. heute noch nicht synchronisiert, werden markiert; unter 4 von 7 Tagen kein Urteil). Flag ab +{g?.thresholds.rhrDelta ?? 4} bpm.</li>
               <li><strong>Schlaf</strong>: Ø 7 Tage minus Ø 30 Tage. Flag bei ≤ {g?.thresholds.sleepDebt ?? -45} min/Nacht. Nächte ≤ 60 min zählen als fehlend.</li>
             </ul>
             <p>Verdict = Anzahl Flags: 0 <strong>Bereit</strong>, 1 <strong>Vorsicht</strong> (keine neue harte Einheit, auf aerob deckeln), 2+ <strong>Erholen</strong> (locker/Ruhetag, keine Qualität). Vergangene Tage sind eingefroren (daily_readiness), heute wird live beurteilt. TRIMP = Banister aus Sekunden-HF.</p>

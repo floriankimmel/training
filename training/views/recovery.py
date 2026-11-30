@@ -53,6 +53,18 @@ def baseline(by_day: dict[date, float], d: date, days: int = readiness.BASE_DAYS
     return statistics.fmean(vals), (statistics.stdev(vals) if len(vals) > 1 else None)
 
 
+def hrv_baseline(by_day: dict[date, float], d: date) -> tuple[float | None, float | None]:
+    """(median, scaled MAD) over the BASE_DAYS before d — the gate's HRV baseline (v3)."""
+    return readiness.median_mad([by_day[d - timedelta(days=i)] for i in range(1, readiness.BASE_DAYS + 1)
+                                 if (d - timedelta(days=i)) in by_day])
+
+
+def hrv_3d(by_day: dict[date, float], d: date) -> float | None:
+    """Median of the HRV nights in (d-3, d] — the gate's HRV value (v3)."""
+    return readiness.median_mad([by_day[d - timedelta(days=i)] for i in range(3)
+                                 if (d - timedelta(days=i)) in by_day])[0]
+
+
 def pearson(xs: list[float], ys: list[float]) -> float | None:
     if len(xs) < 5:
         return None
@@ -139,6 +151,7 @@ def _gate(ctx, day: date) -> dict | None:
         "hrv3d": g.hrv_3d, "hrvBase": g.hrv_base, "hrvZ": g.hrv_z,
         "rhr7d": g.rhr_7d, "rhrBase": g.rhr_base,
         "rhrDelta": None if None in (g.rhr_7d, g.rhr_base) else g.rhr_7d - g.rhr_base,
+        "rhrMissing": g.rhr_missing,
         "sleep7d": g.sleep_7d, "sleep30d": g.sleep_30d,
         "sleepDelta": None if None in (g.sleep_7d, g.sleep_30d) else g.sleep_7d - g.sleep_30d,
         "thresholds": {"hrvZ": readiness.HRV_Z, "hrvZHigh": readiness.HRV_Z_HIGH,
@@ -206,11 +219,11 @@ def view(ctx, day: str | None = None, **params) -> dict:
     series = []
     for x in days:
         r = by_day.get(x)
-        hb, hsd = baseline(hrv, x)
+        hb, hsd = hrv_baseline(hrv, x)
         g = verdicts.get(x)
         series.append({
             "day": x.isoformat(),
-            "hrv": hrv.get(x), "hrv3": rolling(hrv, x, 3), "hrv7": rolling(hrv, x, 7), "hrvBase": hb, "hrvSd": hsd,
+            "hrv": hrv.get(x), "hrv3": hrv_3d(hrv, x), "hrv7": rolling(hrv, x, 7), "hrvBase": hb, "hrvSd": hsd,
             "rhr": rhr.get(x), "rhr7": rolling(rhr, x, 7), "rhrBase": baseline(rhr, x)[0],
             "sleep": sleep.get(x), "sleep7": rolling(sleep, x, 7), "sleepBase": baseline(sleep, x)[0],
             "inBed": extra["time_in_bed_min"].get(x), "eff": extra["efficiency_pct"].get(x),

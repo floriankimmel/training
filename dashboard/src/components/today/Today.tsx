@@ -9,7 +9,7 @@ interface Readiness {
   day: string; verdict: 'GREEN' | 'AMBER' | 'RED' | null;
   hrv_flag: boolean | null; rhr_flag: boolean | null; sleep_flag: boolean | null;
   hrv_3d: number | null; hrv_base: number | null; hrv_z: number | null;
-  rhr_7d: number | null; rhr_base: number | null; sleep_7d: number | null; sleep_30d: number | null;
+  rhr_7d: number | null; rhr_base: number | null; rhr_missing: string[]; sleep_7d: number | null; sleep_30d: number | null;
   reasons: string[]; notes: string[];
 }
 interface Waiting { kind: string; tone: Tone; title: string; text: string; action?: string; actionLabel?: string; }
@@ -143,7 +143,7 @@ export default function Today({ d }: { d: TodayData }) {
             {r ? (
               <>
                 <Signal flag={r.hrv_flag} value={`${n0(r.hrv_3d)} ms`} label="HRV 3 Tage" sub={`Basis ${n0(r.hrv_base)} · z ${r.hrv_z == null ? '–' : fmt.signed(r.hrv_z)}`} />
-                <Signal flag={r.rhr_flag} value={`${n0(r.rhr_7d)} bpm`} label="Ruhepuls 7 Tage" sub={`Basis ${n0(r.rhr_base)}`} />
+                <Signal flag={r.rhr_flag} value={`${n0(r.rhr_7d)} bpm`} label="Ruhepuls 7 Tage" sub={`Basis ${n0(r.rhr_base)}${r.rhr_missing.length ? ` · ${7 - r.rhr_missing.length}/7 T` : ''}`} />
                 <Signal flag={r.sleep_flag} value={fmt.dur(r.sleep_7d)} label="Schlaf 7 Tage" sub={`30 Tage ${fmt.dur(r.sleep_30d)}`} />
                 {r.notes.map(n => <p key={n} className="text-xs text-y">{n}</p>)}
               </>

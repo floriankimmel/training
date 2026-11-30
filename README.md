@@ -126,7 +126,7 @@ flowchart LR
 
 ## ✨ Highlights
 
-- **🎯 Readiness gate, not vibes.** HRV (3-day z-score vs. 30 days), resting HR and sleep debt each raise at most one recovery flag → **GREEN / AMBER / RED**. Only the gate changes the plan. ([ADR 0002](docs/adr/0002-readiness-is-the-z-score-gate.md))
+- **🎯 Readiness gate, not vibes.** HRV (3-day median, robust z-score via median + MAD vs. 30 days), resting HR and sleep debt each raise at most one recovery flag → **GREEN / AMBER / RED**. Only the gate changes the plan. ([ADR 0002](docs/adr/0002-readiness-is-the-z-score-gate.md))
 - **⛰️ Terrain-robust fitness metric.** *Pace in Zone*: median per-second pace inside a fixed HR band. Trail and flat runs are finally comparable.
 - **✅ Ticked off ≠ trained.** `training verify` catches schedule tasks marked done with no recorded activity. A GAP counts as *not trained*.
 - **📱 Any to-do app, one plan.** The week plan holds everything; `training schedule sync` derives the tasks (title, notes, `@workout` line for the watch) and never touches completed ones. Apple Reminders is one backend behind `training/schedule/`; Todoist or Things would be one more module. ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
