@@ -18,7 +18,7 @@ from datetime import date, datetime, timezone
 
 import duckdb
 
-from .repo import ROOT
+from .repo import DB
 
 ALGO_VERSION = 2
 HRV_Z = -1.0
@@ -27,7 +27,6 @@ RHR_DELTA = 4
 SLEEP_DEBT = -45
 BASE_DAYS = 30
 VERDICTS = ("GREEN", "AMBER", "RED")
-DB = ROOT / "db" / "training.duckdb"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily_readiness (

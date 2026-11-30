@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auto-import: git pull (metrics/*.md), new HealthFit .fit files, metrics → db/training.duckdb.
+# Auto-import: git pull of the athlete repo (metrics/*.md), new HealthFit .fit files, metrics → db/training.duckdb.
 # Run daily by Paperclip — see scripts/PAPERCLIP-SYNC.md (launchd is blocked by TCC).
 # Idempotent. Backup (db/backup.sh) at most once per day. Then refreshes the dashboard mirror
 # on withalm (scripts/deploy-dashboard.sh = `make deploy`); AUTO_DEPLOY=0 skips it.
@@ -40,8 +40,9 @@ for attempt in 1 2 3; do
   sleep 30
 done
 
-# metrics/*.md are committed from another machine/skill → pull before importing them
-if out=$(git -C "$ROOT" pull --rebase --autostash 2>&1); then
+# metrics/*.md are committed to the athlete repo from another machine/skill → pull before importing them
+ATHLETE="${TRAINING_ATHLETE:-$ROOT/athlete}"
+if out=$(git -C "$ATHLETE" pull --rebase --autostash 2>&1); then
   log "git pull: $(printf '%s' "$out" | tail -1)"
 else
   log "git pull FAILED (continuing with local metrics): $(printf '%s' "$out" | tail -1)"

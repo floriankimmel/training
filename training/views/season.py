@@ -470,7 +470,9 @@ def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
         out.append(_check("Plan", "Wochenplan-Format", "err" if hits else "ok", hits or [f"W{week.week:02d} sauber"]))
         hits = lint.check_kraft_travel(weeks, read("calendar.md"))
         out.append(_check("Plan", "Kraft vs. Reisetage", "err" if hits else "ok", hits or ["keine Kraft an Reisetagen"]))
-        hits = lint.check_strength_pointer(week, read("strength-plan.md"), read("plans/strength-program-mark-lauren.md"))
+        sp_md = read("strength-plan.md")
+        prog_file = lint.strength_program_file(sp_md)
+        hits = lint.check_strength_pointer(week, sp_md, read(prog_file)) if prog_file else []
         out.append(_check("Plan", "Kraft-Pointer vs. Wochenplan", "err" if hits else "ok",
                           hits or ["Pointer, Plan und Programm stimmen"]))
     if con is None:

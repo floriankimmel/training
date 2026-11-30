@@ -12,9 +12,8 @@ from datetime import date
 import duckdb
 
 from . import pace, zones
-from .repo import ROOT
+from .repo import DB
 
-DB = ROOT / "db" / "training.duckdb"
 VERDICT_BAND_PCT = 1.5   # |Δ| below this = "flat"
 
 

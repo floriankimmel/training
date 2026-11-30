@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .repo import ROOT
+from .repo import DB, ROOT
 
 _NAME = re.compile(r"^[a-z_]+$")
 
@@ -52,8 +52,7 @@ class ViewCtx:
             return []
 
 
-def connect(root: Path = ROOT):
-    db = root / "db" / "training.duckdb"
+def connect(root: Path = ROOT, db: Path = DB):
     if not db.exists():
         return None
     try:

@@ -1,6 +1,6 @@
 from datetime import date
 
-from training.repo import ROOT
+from training.repo import DB, ROOT
 from training.view import ViewCtx, range_days, run
 from training.views import dashboard
 
@@ -19,6 +19,6 @@ def test_view_without_db():
 def test_real_repo_smoke():
     out = run("dashboard", {"range": "30d"})
     assert out["range"]["days"] == 30
-    if (ROOT / "db" / "training.duckdb").exists():   # CI has no DB
+    if DB.exists():   # CI has no DB
         assert len(out["series"]) == 30
         assert not out["pmc"] or len(out["pmc"]) == 30

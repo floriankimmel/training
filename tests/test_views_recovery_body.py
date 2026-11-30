@@ -4,7 +4,7 @@ from pathlib import Path
 from training.view import ViewCtx, run
 from training.views import body, recovery
 
-ROOT = Path(__file__).resolve().parents[1]
+from training.repo import ROOT  # noqa: E402
 
 
 def ctx(con=None, today=date(2026, 11, 29)):

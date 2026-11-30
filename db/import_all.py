@@ -27,7 +27,8 @@ import import_fit
 import import_metrics
 from training.readiness import freeze
 
-REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from training.repo import ROOT as ATHLETE  # noqa: E402
 HEALTHFIT = Path(os.path.expanduser(
     "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"))
 
@@ -46,7 +47,7 @@ def main():
     ap.add_argument("--db", default=str(Path(__file__).with_name("training.duckdb")))
     ap.add_argument("--force", action="store_true", help="reimport/replace even if not richer")
     ap.add_argument("--source", default=None, help="override FIT provenance tag, e.g. tredict")
-    ap.add_argument("--metrics", default=str(REPO / "metrics"),
+    ap.add_argument("--metrics", default=str(ATHLETE / "metrics"),
                     help="metrics folder or .md file (default: metrics/)")
     ap.add_argument("--no-fit", action="store_true", help="skip the .fit import step")
     ap.add_argument("--no-metrics", action="store_true", help="skip the metrics import step")

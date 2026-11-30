@@ -1,4 +1,4 @@
-"""Kraft screen: Mark Lauren program position, the current week's exercise grid, planned vs. done.
+"""Kraft screen: digitized strength program position (athlete-chosen, optional), the current week's exercise grid, planned vs. done.
 
 Program pointer = strength-plan.md marker `strength-pointer` (same regex as training.lint).
 Done = DB Kraft sessions (sport generic or training/strength_training, >= 300 s — same filter as
@@ -18,7 +18,7 @@ TZ = "Europe/Vienna"
 MIN_WEEKS = 4
 MAX_WEEKS = 104
 MIN_SECS = 300
-_POINTER = re.compile(r"<!--\s*strength-pointer:\s*program=(\S+)\s+week=(\d+)\s+calendar=(\d+)\s*-->")
+from ..lint import DEFAULT_PROGRAM_FILE, POINTER_RE as _POINTER, strength_program_file  # noqa: E402
 _PROGRAMS = {"first-class": "First Class", "master-class": "Master Class"}
 _PAGE = re.compile(r"\(S\.(\d+)\)")
 STRENGTH_WHERE = f"""(sport = 'generic' OR (sport = 'training' AND sub_sport = 'strength_training'))
@@ -31,7 +31,8 @@ def parse_pointer(md: str) -> dict | None:
     if not m:
         return None
     return {"program": m.group(1), "programName": _PROGRAMS.get(m.group(1), m.group(1)),
-            "week": int(m.group(2)), "calendarWeek": int(m.group(3))}
+            "week": int(m.group(2)), "calendarWeek": int(m.group(3)),
+            "file": m.group(4) or DEFAULT_PROGRAM_FILE}
 
 
 def program_sections(program_md: str, name: str) -> list[dict]:
@@ -116,7 +117,8 @@ def view(ctx, **params) -> dict:
     rng = params.get("range") or ""
     n_weeks = weeks_for(rng)
     sp_md = ctx.read("strength-plan.md")
-    prog_md = ctx.read("plans/strength-program-mark-lauren.md")
+    prog_file = strength_program_file(sp_md)
+    prog_md = ctx.read(prog_file) if prog_file else ""
     pointer = parse_pointer(sp_md)
     sections = program_sections(prog_md, pointer["programName"]) if pointer else []
     cur = next((s for s in sections if pointer and s["lo"] <= pointer["week"] <= s["hi"]), None)

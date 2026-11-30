@@ -12,9 +12,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .repo import ROOT
+from .repo import ENGINE
 
-DIR = ROOT / "dashboard"
+DIR = ENGINE / "dashboard"
 PORT = 1600
 
 

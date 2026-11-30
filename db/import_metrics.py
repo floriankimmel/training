@@ -29,7 +29,8 @@ import duckdb
 from training.readiness import freeze
 
 SCHEMA = Path(__file__).with_name("schema.sql")
-REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from training.repo import ROOT as ATHLETE  # noqa: E402
 DAY_RE = re.compile(r"^###\s+(\d{4}-\d{2}-\d{2})\s*\(([^)]*)\)")
 ROW_RE = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|")
 SECTION_RE = re.compile(r"^#{1,4}\s")
@@ -208,7 +209,7 @@ def iter_files(target: Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("targets", nargs="*", default=[str(REPO / "metrics")],
+    ap.add_argument("targets", nargs="*", default=[str(ATHLETE / "metrics")],
                     help="metrics folders and/or .md files (default: metrics/)")
     ap.add_argument("--db", default=str(Path(__file__).with_name("training.duckdb")))
     args = ap.parse_args()

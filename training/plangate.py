@@ -21,12 +21,11 @@ import duckdb
 
 from . import load, plan, zones
 from .pace import TZ
-from .repo import ROOT
+from .repo import DB
 
 MAX_VOLUME_INCREASE = 0.10
 ACWR_CAP = 1.3
 CHRONIC_LOW = 100.0
-DB = ROOT / "db" / "training.duckdb"
 
 
 @dataclass

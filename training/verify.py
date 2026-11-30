@@ -17,9 +17,8 @@ from datetime import date, timedelta
 from . import plan
 from .lint import fetch_reminders
 from .pace import TZ
-from .repo import ROOT
+from .repo import DB
 
-DB = ROOT / "db" / "training.duckdb"
 CARDIO = {"run": "running", "bike": "cycling"}
 NOT_STRENGTH = {"running", "cycling", "walking", "hiking"}
 

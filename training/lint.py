@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import benchmarks, pace, plan, zones
-from .repo import ROOT
+from .repo import DB, ROOT
 
 REMINDER_LIST = "🏅 Trainingsplan"
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
@@ -86,10 +86,23 @@ def _strength_bullet(body: str) -> str:
     return "\n".join(out)
 
 
+# Optional: the athlete decides how they train strength. Only an athlete who follows a digitized
+# program sets this marker in strength-plan.md; without it the pointer checks are skipped.
+POINTER_RE = re.compile(
+    r"<!--\s*strength-pointer:\s*program=(\S+)\s+week=(\d+)\s+calendar=(\d+)(?:\s+file=(\S+))?\s*-->")
+DEFAULT_PROGRAM_FILE = "plans/strength-program.md"
+
+
+def strength_program_file(strength_plan_md: str) -> str | None:
+    """Program file named by the strength-pointer marker, None = no digitized program."""
+    m = POINTER_RE.search(strength_plan_md)
+    return (m.group(4) or DEFAULT_PROGRAM_FILE) if m else None
+
+
 def check_strength_pointer(week: plan.Week, strength_plan_md: str, program_md: str) -> list[str]:
-    m = re.search(r"<!--\s*strength-pointer:\s*program=(\S+)\s+week=(\d+)\s+calendar=(\d+)\s*-->", strength_plan_md)
+    m = POINTER_RE.search(strength_plan_md)
     if not m:
-        return ['strength-plan.md: marker "<!-- strength-pointer: program=first-class week=N calendar=KW -->" missing']
+        return []
     prog, wk, cal = m.group(1), int(m.group(2)), int(m.group(3))
     if prog not in ("first-class", "master-class"):
         return [f'strength-plan.md: unknown program "{prog}" (first-class|master-class)']
@@ -110,7 +123,7 @@ def check_strength_pointer(week: plan.Week, strength_plan_md: str, program_md: s
             lo_hi = (int(hm.group(1)), int(hm.group(2) or hm.group(1)))
             break
     if refs is None:
-        return out + [f'plans/strength-program-mark-lauren.md: no "{pname}" section for Woche {wk}']
+        return out + [f'{m.group(4) or DEFAULT_PROGRAM_FILE}: no "{pname}" section for Woche {wk}']
 
     for d in week.days:
         for e in d.einheiten:
@@ -287,11 +300,13 @@ def main(argv: list[str], root: Path = ROOT) -> int:
     section("latest week plan format", check_plan_problems(week), f"W{week.week:02d} parses cleanly")
     section("strength vs. calendar travel days", check_kraft_travel(weeks, _read(root / "calendar.md")),
             "no Kraft scheduled on calendar travel days")
+    sp_md = _read(root / "strength-plan.md")
+    prog_file = strength_program_file(sp_md)
     section("strength pointer vs. latest week plan",
-            check_strength_pointer(week, _read(root / "strength-plan.md"),
-                                   _read(root / "plans" / "strength-program-mark-lauren.md")),
-            "strength pointer, latest plan and digitized program agree")
-    db = root / "db" / "training.duckdb"
+            check_strength_pointer(week, sp_md, _read(root / prog_file)) if prog_file else [],
+            "strength pointer, latest plan and digitized program agree" if prog_file
+            else "no digitized strength program (strength-plan.md has no strength-pointer marker)")
+    db = DB
     print("SECTION:threshold trend (benchmarks.md) vs. DuckDB")
     try:
         import duckdb

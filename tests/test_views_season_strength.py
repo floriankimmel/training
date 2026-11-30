@@ -4,7 +4,7 @@ from pathlib import Path
 from training.view import ViewCtx
 from training.views import season, strength
 
-REPO = Path(__file__).resolve().parents[1]
+from training.repo import ROOT as REPO  # noqa: E402
 TODAY = date(2026, 11, 29)
 
 
@@ -195,7 +195,7 @@ def test_program_sections_and_grid():
 def test_strength_planned_vs_done(tmp_path, seed_db):
     (tmp_path / "strength-plan.md").write_text("<!-- strength-pointer: program=first-class week=6 calendar=48 -->\n")
     (tmp_path / "plans").mkdir()
-    (tmp_path / "plans" / "strength-program-mark-lauren.md").write_text(PROGRAM)
+    (tmp_path / "plans" / "strength-program.md").write_text(PROGRAM)
     (tmp_path / "trainings").mkdir()
     (tmp_path / "trainings" / "week-48-2026.md").write_text("""# Week 48, 2026 — Test
 

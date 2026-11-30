@@ -1,3 +1,12 @@
+import os
+from pathlib import Path
+
+# Tests run against a committed fixture athlete, never the private athlete repo or the real DB.
+# Must happen before any `training` import (training.repo resolves ROOT/DB at import time).
+_FIX = Path(__file__).resolve().parent / "fixtures"
+os.environ["TRAINING_ATHLETE"] = str(_FIX / "athlete")
+os.environ["TRAINING_DB"] = str(_FIX / "no-such.duckdb")
+
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 

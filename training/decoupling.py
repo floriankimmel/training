@@ -20,13 +20,12 @@ from datetime import date, timedelta
 import duckdb
 
 from .pace import FLAT_HM_PER_KM, MIN_SPEED, TZ
-from .repo import ROOT
+from .repo import DB
 
 MIN_MINUTES = 60
 WARMUP_S = 600
 GOOD_PCT = 5.0
 HIGH_PCT = 8.0
-DB = ROOT / "db" / "training.duckdb"
 
 
 @dataclass(frozen=True)

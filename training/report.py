@@ -20,9 +20,8 @@ from datetime import date, timedelta
 import duckdb
 
 from . import decoupling, feldtest, injuries, load, pace, readiness, weight, zones
-from .repo import ROOT
+from .repo import DB
 
-DB = ROOT / "db" / "training.duckdb"
 ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
 ACWR_SPIKE = 1.5          # above = load spike
 DECOUPLING_DAYS = 28      # look-back for section 4

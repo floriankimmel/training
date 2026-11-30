@@ -3,7 +3,7 @@ name = "training"
 version = "0.1.0"
 description = "Domain core of the training repo: weekly plans, zones, pace in zone, readiness"
 requires-python = ">=3.12"
-dependencies = ["duckdb"]
+dependencies = ["duckdb", "garmin-fit-sdk"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
