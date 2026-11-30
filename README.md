@@ -117,7 +117,7 @@ flowchart LR
 
 | Step | Who | What happens |
 |---|---|---|
-| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` with an `@workout` line per run/bike, then `training schedule sync` mirrors it to the schedule backend (Apple Reminders today). |
+| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` with an `@workout` line per run/bike, then `training schedule sync` mirrors it to the schedule backend (Apple Reminders today). Ends with a race prediction (`race-prediction` skill) as the weekly fitness check. |
 | **2 · Execute** | Athlete | Trains with a watch (chest strap recommended). HealthFit exports a `.fit` file. |
 | **3 · Analyze** | `feedback` skill | Parses the `.fit`, grades the session against the plan, updates `athlete/STATUS.md`, `injuries.md`, `benchmarks.md`. |
 | **4 · Adjust** | `reschedule` skill | Moves, swaps or cancels sessions in the plan, then `training schedule sync` mirrors it, when life gets in the way. |
@@ -143,7 +143,7 @@ flowchart LR
 training/                   ← engine (this repo, public)
 ├── 📖 GLOSSARY.md          canonical terms (Schwelle, Tempo, Z2-Block, Einheit)
 ├── 🤖 AGENTS.md            agent instructions (Claude Code + Codex)
-├── .claude/skills/         coach · feedback · onboarding · reschedule · training-db … (.agents/skills → Codex)
+├── .claude/skills/         coach · feedback · race-prediction · onboarding · reschedule · training-db … (.agents/skills → Codex)
 ├── templates/athlete/      empty athlete data for onboarding
 ├── athlete/                🔒 YOUR data — separate private repo, git-ignored here
 │   ├── 📍 STATUS.md        ← start here: where am I now (<60 lines)
@@ -157,6 +157,7 @@ training/                   ← engine (this repo, public)
 │   ├── 💪 strength-plan.md how YOU train strength (optional digitized program)
 │   ├── races/ plans/       race files, macro plans, strength program
 │   ├── trainings/          week-WW-YYYY.md weekly plans
+│   ├── race-predictions/   weekly race prediction + pacing (template v1, linted)
 │   ├── feedback/           feedback-WW-YYYY.md session analyses
 │   └── metrics/            daily HRV · RHR · sleep · weight
 ├── bin/training            ⌨️ CLI entry point (hides the venv)
@@ -216,6 +217,7 @@ training check
 | `training zones` | HR zones from `athlete/zones.md` |
 | `training schedule` | to-do app mirror of the week plan: `list` · `find` · `add` · `move` · `edit` · `done` · `rm` · `sync` |
 | `training lint` | plan lint findings (used by `check`) |
+| `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing) · `trend` · `lint` (template v1) |
 | `training config` | read a key from `athlete/config.toml` |
 | `training view` | JSON for one dashboard screen |
 | `training dashboard` | run the dashboard (`--port`, `--build`) |

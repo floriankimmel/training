@@ -102,7 +102,12 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
     - Also check **Monotonie** from the `report` (step 6): > 2.0 → easy days too hard/no rest day → make Z1 days stricter or add a rest day.
     - Note the gate line (`Plan-Gate: PASS — Lauf X min (+Y %), ACWR proj Z`) in the plan header.
 11. **Schedule sync** (below), only after the gate passed; then complete the recurring "Training Planen" task.
-12. **Update tracking files (MANDATORY)** — end of this file.
+12. **Race Prediction (MANDATORY, every run)** — follow [race-prediction](../race-prediction/SKILL.md) end to end:
+    current race (Modus Zielrennen) or, without one, the fixed `Referenz 10 km flach` (Modus Referenz).
+    Writes `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md` from the template, `training race lint` must pass.
+    Use it as the fitness check of the week: Δ Ambitioniert vs. last prediction (faster = training works,
+    slower = name the cause: load, illness, missing data) and its Trainingslücken feed the next plan.
+13. **Update tracking files (MANDATORY)** — end of this file.
 
 ## Weekly Schedule (standard)
 
@@ -190,11 +195,12 @@ Komplett frei.
 
 ## Update Tracking Files (MANDATORY, same commit as the plan)
 
-- **`athlete/STATUS.md`** — overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks). The readiness line names the `report` run date and its `latest metrics day` (`Readiness DD.MM. (Metriken bis DD.MM.)`), never an older value; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
+- **`athlete/STATUS.md`** — overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks) incl. one line `Race Prediction WNN: <Konservativ> / <Ambitioniert> (Δ <±M:SS>)` from step 12. The readiness line names the `report` run date and its `latest metrics day` (`Readiness DD.MM. (Metriken bis DD.MM.)`), never an older value; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
 - **`athlete/plans/build-plan-*.md`** — if a race is active: fill current week's actual-log (actual LR + vert from HealthFit ascent); adjust macro table on shifts.
 - **`athlete/injuries.md`** — new injury/illness/comeback/deload → add/append entry.
 - **`athlete/benchmarks.md`** — race/notable test result → add.
 - **`athlete/athlete.md`** — only if goals/equipment/target race changed.
+- **`athlete/race-predictions/`** — this week's prediction (step 12), same commit.
 - Run `scripts/lint.sh`, then commit **in the athlete repo** (`git -C athlete add -A && git -C athlete commit …` + push). Plans/STATUS/etc. never go into the engine repo.
 
 $ARGUMENTS

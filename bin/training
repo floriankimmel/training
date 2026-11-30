@@ -34,6 +34,7 @@ usage: training <command> [args]
   view         JSON for one dashboard screen (training view <screen>)
   schedule     to-do app mirror of the week plan: list|find|add|move|edit|done|rm|sync
   lint         plan lint findings (used by check)
+  race         race prediction: profile (GPX/terrain, pacing) | trend | lint
 EOF
 }
 

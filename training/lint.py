@@ -10,7 +10,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import benchmarks, config, pace, plan, schedule, zones
+from . import benchmarks, config, pace, plan, prediction, schedule, zones
 from .repo import DB, ROOT
 from .schedule import sync
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
@@ -252,6 +252,9 @@ def main(argv: list[str], root: Path = ROOT) -> int:
             check_strength_pointer(week, sp_md, _read(root / prog_file)) if prog_file else [],
             "strength pointer, latest plan and digitized program agree" if prog_file
             else "no digitized strength program (strength-plan.md has no strength-pointer marker)")
+    hits, n_v1, n_legacy = prediction.check_dir(root)
+    section("race predictions (template v1)", hits,
+            f"{n_v1} prediction file(s) match the template" + (f", {n_legacy} legacy skipped" if n_legacy else ""))
     db = DB
     print("SECTION:threshold trend (benchmarks.md) vs. DuckDB")
     try:

@@ -8,6 +8,7 @@ COMMANDS: dict[str, str] = {
     "insights": "training.insights",
     "lint": "training.lint",
     "plangate": "training.plangate",
+    "race": "training.race",
     "readiness": "training.readiness",
     "report": "training.report",
     "schedule": "training.schedule.cli",

@@ -11,7 +11,7 @@
 
 ## Repo Map (read these first)
 
-- `.claude/skills/` — **Training-Skills (Teil des Repos)**: onboarding, coach, feedback, training-db, reschedule, calendar-event, kraft-plan, import-metrics-db. Pfade relativ zum Repo-Root. Hier bearbeiten, nicht in `~/.claude/skills`. `.agents/skills` ist ein Symlink darauf (Codex).
+- `.claude/skills/` — **Training-Skills (Teil des Repos)**: onboarding, coach, feedback, race-prediction, training-db, reschedule, calendar-event, kraft-plan, import-metrics-db. Pfade relativ zum Repo-Root. Hier bearbeiten, nicht in `~/.claude/skills`. `.agents/skills` ist ein Symlink darauf (Codex).
   **Agents without native skill support (e.g. Codex):** when a request matches a skill's `description` (e.g. "Onboarding", "Plan mir die Woche", "Wie war mein Lauf"), read `.claude/skills/<name>/SKILL.md` and follow it.
   **Neu geklontes Repo / kein `athlete/` / "Onboarding starten"** → `onboarding` skill first.
 - `athlete/config.toml` — **athlete settings**: timezone, `.fit` folder, schedule backend + list/tag (`reminders` | `markdown`), weekend-check calendars, dashboard deploy host. Read: `db/.venv/bin/python -m training config <key>` (Python: `training.config`). Never hardcode these in engine or skills.
@@ -28,6 +28,7 @@
 - `athlete/races/current-race-*.md` — current target race symlink (absent = no active race; archive files in `athlete/races/`)
 - `athlete/plans/build-plan-*.md` — macro plan toward the target race (long-run + weekly vertical progression)
 - `athlete/trainings/week-XX-YYYY.md` — weekly plans · `athlete/feedback/feedback-XX-YYYY.md` — session feedback
+- `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md` — **Race Prediction** (race-prediction skill, every coach run): fixed template `.claude/skills/race-prediction/template.md`, `training race lint` enforces it; `training race profile` = course profile (GPX, missing elevation from terrain data) + grade-adjusted pacing. Course GPX: `athlete/races/<race>.gpx`.
 - `dashboard/` — **Training-Dashboard** (Astro + React, Board-Stil): Kalender, Woche, PMC, Erholung, Körper … Start: `make dashboard` (= `db/.venv/bin/python -m training dashboard`, Port 1600, Tailnet `https://<host>.ts.net:1600`). Read-only Kopie auf dem Pi: `make deploy` (`https://withalm.<tailnet>.ts.net:1600`). Jeder Screen = `training/views/<screen>.py` (`python -m training view <screen>`), keine Domain-Logik in TS (ADR 0001). Siehe `dashboard/README.md`.
 - **Data source**: HealthFit `.fit` only (offline). No Tredict / Strava / Runalyze / MCP. DB sync: `scripts/auto-import.sh`, daily via Paperclip (see `scripts/PAPERCLIP-SYNC.md`).
 - **Load/readiness/outcome**: `db/.venv/bin/python -m training report` (TRIMP, ACWR, Monotonie/Strain, Readiness gate, Aerobe Effizienz = Pace in Zone Z1, Körpergewicht-Trend, Aerobe Entkopplung 28d) — coach runs it before planning.
@@ -47,6 +48,7 @@ Each carries a `Last updated` line — treat >30 days stale as a flag.
 |------|----------------|----------|
 | `README.md` (engine) | Any change to CLI commands, skills, data flow, repo layout or house rules | whoever makes the change, same commit — `tests/test_readme.py` enforces the command table |
 | `athlete/STATUS.md` + `athlete/STATUS-log.md` | Every plan or feedback run (snapshot overwrite + log entry) | coach skill (tracking step) · feedback skill step 5 (tracking) |
+| `athlete/race-predictions/` | Every coach run (one template file per week; legacy files untouched) | coach skill step 12 → race-prediction skill |
 | `athlete/injuries.md` | Any pain/illness/injury reported, or comeback/deload week | feedback (on report) · coach (on reaction) |
 | `athlete/benchmarks.md` | After a race, time trial, or notable test/PR run | feedback (race/test session) |
 | `athlete/benchmarks.md` reference paces | After a training block — refresh from DuckDB (median-per-second pace in HR bands) | manual/coach |

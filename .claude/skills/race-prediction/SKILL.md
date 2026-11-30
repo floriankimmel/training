@@ -1,0 +1,99 @@
+---
+name: race-prediction
+description: Rennprognose + optimales Renn-Pacing in festem Template (lint-geprüft) — zwei Szenarien (konservativ + ambitioniert), Streckenprofil aus GPX, fehlende Höhendaten aus Geländedaten ergänzt. Ersetzt die alten Skills race-prediction und findracepace. Läuft bei jedem coach-Lauf mit (Fitness-Trend). Use when user says "race prediction", "predict race time", "race strategy", "Rennprognose", "Renn-Pacing", "analyze elevation", "race pace", "pacing strategy", "find race pace", "findracepace", or provides a GPX / elevation profile for race planning.
+argument-hint: Optional GPX-Pfad, Rennen oder Fokus (z. B. "athlete/races/2027-lindkogel.gpx", "Referenz")
+context: current
+agent: general-purpose
+---
+
+# Race Prediction
+
+One file per week and race: `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md`,
+exactly in the shape of [template.md](template.md). `training race lint` enforces the template
+(sections, tables, arithmetic). The same fixed rule every week turns the files into a fitness trend.
+
+Paths are relative to the engine repo root. `training` = `bin/training` (or `db/.venv/bin/python -m training`).
+
+## 1. Race + mode
+
+- `date +%Y-%m-%d; date +%V; date +%G` → Erstellt, WW, YYYY (ISO week).
+- Glob `athlete/races/current-race-*.md`:
+  - **match** → Modus `Zielrennen`. Name, Datum, Distanz, Höhenmeter from the race file.
+  - **none** → Modus `Referenz`: Rennen `Referenz 10 km flach`, Renndatum `—`, `--distance 10 --gain 50`.
+    Always this reference (never a different course per week) so the Trend stays comparable.
+- Slug: lowercase, hyphens, 3–4 key words, no filler words (`am`, `und`, `der`, `the` …), e.g. `lindkogel-trail-34k`, `referenz-10k-flach`.
+
+## 2. Course profile (Streckenprofil)
+
+Course file convention: `athlete/races/<race-file-stem>.gpx` (save a GPX the user provides there, commit in the athlete repo).
+
+```bash
+training race profile athlete/races/<race>.gpx --auto          # GPX (elevation gaps filled from terrain data)
+training race profile --distance <km> --gain <hm> --auto       # no GPX: values from the race file
+```
+
+- **Fehlende Höhendaten**: GPX points without `<ele>` are filled from terrain data (Copernicus DEM via
+  Open-Meteo, only course coordinates are sent). `Höhenquelle` in the output says what happened:
+  `GPX` · `GPX + Gelände` · `Gelände` (GPX without any elevation) · `Race-Datei (geschätzt)` (no GPX).
+- **Only an elevation-profile image** (old findracepace input): read distance, total hm and the
+  climbs from the image; use `--distance/--gain` and name the climbs in the Taktik column. Ask for a
+  GPX (race website, Strava/Komoot route export) — it gives the real segment split.
+- Segments are split at climb/descent turning points (≥ 30 hm), max 5 km each. Do not hand-edit the
+  km/hm columns — paste them as printed (lint checks them against Distanz/Höhenmeter).
+
+## 3. Paces (fixed rule — never improvise)
+
+`--auto` reads Pace in Zone (GLOSSARY.md) of the latest 28-day block from DuckDB and picks the zones by predicted duration:
+
+| Renndauer | Konservativ | Ambitioniert |
+|---|---|---|
+| ≤ 1:15 h | Pace in Zone Z3 | Z4 |
+| ≤ 2:30 h | Z2 | Z3 |
+| > 2:30 h | Z1 | Z2 |
+
+Zones with < 20 min of flat-run data in the block are estimated (15 s/km per zone step from the
+nearest measured zone, marked `geschätzt`); Ambitioniert is at least 10 s/km faster than Konservativ.
+The model is grade-adjusted (Minetti energy cost per 25 m, downhill no faster than 85 % of flat pace).
+Paste the `## Fitness-Basis (Auszug)` bullets into Fitness-Basis. DB stale (> 2 days) → import first
+(`scripts/auto-import.sh`). No Pace-in-Zone data → pass `--conservative M:SS --ambitious M:SS` from
+`athlete/benchmarks.md` reference paces and say so in Fitness-Basis.
+
+## 4. Fill the template
+
+Copy [template.md](template.md) to the target file and replace every `<…>`:
+
+- **Eckdaten**: rows from the profile output + Erstellt/Rennen/Renndatum/Tage bis Rennen/Modus.
+  Readiness from `training report` (verdict + `Metriken bis DD.MM.`), `—` without metrics.
+- **Prognose**: the two rows from the profile output; **HF-Deckel** = zone + upper bpm of the
+  scenario's zone from `athlete/zones.md` (`training zones`), e.g. `Z2 (≤152)`. **Empfehlung**: which
+  scenario to start and the switch condition (HR, km, how the climbs feel), honest per
+  `athlete/athlete.md` → Coaching style.
+- **Fitness-Basis**: Pace-in-Zone bullets + longest run and weekly vert (last 4 weeks) vs. race
+  demand + ACWR/Form/readiness from `training report`. Taper effect only from data (RHR down, HRV up).
+- **Pacing-Plan**: rows from the profile output; fill **Zone** (Anstieg = upper scenario zone, Flach
+  = scenario zone, Abstieg = one lower) and **Taktik** (power-hike from > 12 % or HR above the cap,
+  descent rule, fuel/aid station, where to push). Never change the pace/time cells.
+- **Verpflegung**: per `athlete/fueling.md`; < 60 min water only, 60–90 min optional 1 gel,
+  > 90 min g/h plan with times. Race-fuel rehearsal note if not yet trained.
+- **Trend**: write the file first, then `training race trend "<Rennen>"` and paste its rows
+  (it reads all template files of that race incl. this one; Δ = Ambitioniert vs. previous prediction).
+- **Trainingslücken**: the 1–3 biggest limiters (long run, vert, threshold data, fueling) + concrete
+  training answer; the coach uses them for the next week.
+
+## 5. Lint (MANDATORY)
+
+```bash
+training race lint athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md   # exit 0 required
+```
+
+Fix every finding (`scripts/lint.sh` runs the same check over all template files). Legacy files
+(before the template, no `<!-- race-prediction v1 -->` marker) are skipped — never convert them.
+Same week re-run → overwrite the file, don't add a second one.
+
+## 6. Commit + report
+
+Commit in the athlete repo (`git -C athlete add race-predictions && git -C athlete commit …`); from
+the coach run it goes into the coach commit. Report to the user in 3–5 lines: both target times,
+Δ vs. last week, recommended scenario, biggest Trainingslücke.
+
+$ARGUMENTS
