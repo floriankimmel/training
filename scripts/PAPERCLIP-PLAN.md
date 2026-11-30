@@ -10,7 +10,7 @@ Source of truth for the prompt is this file. After editing:
 ## Prompt
 
 ```
-On each fire (Monday 06:30, plan must be done by 08:00): build THIS week's training plan (week starting today) via the coach skill in /Users/fkimmel/Documents/workspace/training.
+On each fire (Monday 06:30, plan must be done by 08:00): build THIS week's training plan (week starting today) via the coach skill in /Users/fkimmel/Documents/workspace/training (engine). All athlete data (plans, STATUS, zones, …) lives in the private athlete repo `athlete/` inside it.
 
 0. Data first: run `bash scripts/auto-import.sh` (pulls athlete/metrics/*.md, imports .fit incl. Sunday-evening runs, runs verify). Last week is complete only after this. A missing .fit after the import = not trained; never assume a session happened.
    Today's HealthKit metrics are not in yet (they come at 10:00): judge readiness on data up to yesterday and say so.
@@ -19,8 +19,8 @@ On each fire (Monday 06:30, plan must be done by 08:00): build THIS week's train
 3. Races: if athlete/races/current-race-*.md exists, periodize toward it (build plan, vertical gap). If none exists, no race is active: base mode, volume before intensity, no build-plan targets.
 4. HR targets in absolute bpm: running from athlete/zones.md "Laufen", bike from athlete/zones.md "Rad" (aerobic bike cap 144). Recovery-run @workout alert hr:125-138.
 5. Strength as the athlete chose in athlete/strength-plan.md (digitized program via pointer marker, else the Approach section), respecting calendar constraints.
-6. Run scripts/lint.sh, then commit the week doc + athlete/STATUS.md (snapshot) + athlete/STATUS-log.md (new dated entry on top, max ~3 lines / 400 chars) together.
-7. Sync Apple Reminders (list 🏅 Trainingsplan, tag training, @workout line on run/bike tasks), refresh the dashboard. Finish everything (commit + Reminders) by 08:00.
+6. Run scripts/lint.sh, then commit the week doc + athlete/STATUS.md (snapshot) + athlete/STATUS-log.md (new dated entry on top, max ~3 lines / 400 chars) together IN THE ATHLETE REPO (`git -C athlete add … && git -C athlete commit … && git -C athlete push`). Never commit plan data to the engine repo.
+7. Sync Apple Reminders (list 🏅 Trainingsplan, tag training, @workout line on run/bike tasks), refresh the webview. Finish everything (commit + Reminders) by 08:00.
 8. Mark the existing Apple Reminders task 👟 Training Planen completed.
 9. Report the week plan + the one thing to fix, no sugarcoating.
 ```

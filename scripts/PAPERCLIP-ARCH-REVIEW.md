@@ -18,7 +18,7 @@ Weekly codebase review of /Users/fkimmel/Documents/workspace/training. Fully aut
 Hard rules:
 - Never edit, checkout, reset or stash in REPO itself. The user and other routines use it. Work only in throwaway worktrees.
 - PR base is always `main`. Never push to main or master directly. Never force-push. Never merge anything except the PRs this run created.
-- Scope is code and tooling (training/, scripts/, tests/, dashboard/, GLOSSARY.md, docs/adr/). Never change weekly plans, feedback, metrics, STATUS*, races, injuries, calendar, zones values, or Apple Reminders.
+- Scope is code and tooling (training/, scripts/, tests/, dashboard/, templates/, .claude/skills/, GLOSSARY.md, docs/adr/). Never touch REPO/athlete/ (private athlete data repo: weekly plans, feedback, metrics, STATUS*, races, injuries, calendar, zones) or Apple Reminders. Never copy athlete data into the engine (public repo).
 - No behavior change in architecture refactors. Keep the diff small: one focused change per PR.
 - Do not post progress comments on the issue while working. Comment only once, at the end, with the final summary.
 - WT = ~/.cache/training-review (stable, survives run restarts). Never use $TMPDIR: it is deleted when a run ends.
@@ -50,10 +50,10 @@ Hard rules:
 
 8. Coaching review (read-only: never edit, commit or touch Reminders; REPO reads are fine). Answer as the athlete's coach:
    "Is there anything I can improve in this repo so that you (AI) can do a better job, or I can train more efficiently and better?"
-   Read: AGENTS.md, athlete/athlete.md, athlete/STATUS.md, the newest 10 entries of athlete/STATUS-log.md, athlete/injuries.md, athlete/zones.md, athlete/calendar.md, GLOSSARY.md,
-   athlete/races/, the last 4 athlete/trainings/week-*.md and athlete/feedback/feedback-*.md, .claude/skills/coach/SKILL.md and .claude/skills/feedback/SKILL.md.
+   Read (REPO = engine, A = REPO/athlete = private athlete data): AGENTS.md, A/athlete.md, A/STATUS.md, the newest 10 entries of A/STATUS-log.md, A/injuries.md, A/zones.md, A/calendar.md, GLOSSARY.md,
+   A/races/, the last 4 A/trainings/week-*.md and A/feedback/feedback-*.md, REPO/.claude/skills/coach/SKILL.md and REPO/.claude/skills/feedback/SKILL.md.
    Run (read-only): bash scripts/lint.sh · db/.venv/bin/python -m training report · db/.venv/bin/python -m training verify --days 7 ·
-   git -C REPO log --since='8 days ago' --oneline (plan churn: fix/revert/re-plan commits = planning on bad data).
+   git -C REPO/athlete log --since='8 days ago' --oneline (plan churn: fix/revert/re-plan commits = planning on bad data).
    Read the newest previous "~/Documents/workspace/notes/00 Inbox/Weekly Training Review *.md" (if any): do not re-propose what is
    already done in the repo; mark items from last week that are still undone as "still open (week N)".
    Look for: missing goal/periodization, stale or contradicting docs, untested zones, recurring watch-items that no rule fixes,
