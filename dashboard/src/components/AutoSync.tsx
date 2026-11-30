@@ -26,7 +26,8 @@ export default function AutoSync() {
     lastRun.current = Date.now();
     setState('syncing');
     try {
-      const res = await fetch('/api/sync', { method: 'POST' });
+      // JSON content type: Astro's origin check rejects body-less/form POSTs behind a proxy (tailscale serve).
+      const res = await fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const data: SyncResult = await res.json();
       if (!data.ok) {
         setState('error');
