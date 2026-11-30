@@ -30,6 +30,14 @@
 - **Brustgurt**: ja / nein
 - **Datenquelle**: HealthFit `.fit` (iCloud Auto-Export)
 
+## Coaching Rules (athlete-specific, read by coach/feedback skills)
+
+- **Recovery runs**: strict Z1 (cap = Z1 top in `zones.md`), pace floor: (z. B. ≥ 6:30/km), Dauer: (z. B. 25–35 min). `@workout` alert a few bpm below the Z1 cap.
+- **Terrain / vertical**: (flach / hügelig, max. Anstieg vor Ort, Laufband/Treppen?, Ausflugsziele für Höhenmeter)
+- **Zusatzroutinen**: (z. B. Footwork, Mobility, Physio-Übungen — wie oft, an welchen Tagen; leer = keine)
+- **Weekend evening check**: (Calendar.app-Kalendernamen, die der Coach für Wochenend-Abende prüft; leer = kein Check)
+- **Bike**: (aerobe Obergrenze = Rad Z2 in `zones.md`; leer = kein Rad)
+
 ## Coaching Style
 
 - (direkt / kritisch oder motivierend)

@@ -60,6 +60,7 @@ not absolute hours.
 ```bash
 duckdb db/training.duckdb "
 SELECT CASE
+    -- example buckets: take the bpm bounds from athlete/zones.md
     WHEN hr<=124 THEN 'Recovery <=124' WHEN hr<=142 THEN 'Z1 125-142'
     WHEN hr<=152 THEN 'Z2 143-152'     WHEN hr<=160 THEN 'Z3 153-160'
     WHEN hr<=179 THEN 'Z4 161-179'     ELSE 'Z5 180+' END AS zone,
