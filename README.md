@@ -87,7 +87,7 @@ flowchart LR
 
     subgraph Core["🦆 DuckDB + Python domain core"]
         DB[("training.duckdb<br/>activities · laps · records<br/>daily_metrics")]
-        PY["python -m training<br/>report · readiness · plangate<br/>decoupling · verify · lint · view"]
+        PY["training CLI<br/>report · readiness · plangate<br/>decoupling · verify · lint · view"]
     end
 
     subgraph Agents["🤖 AI skills"]
@@ -103,14 +103,14 @@ flowchart LR
     CFG --> PY
     CFG --> COACH
     PY -->|TRIMP · ACWR · Readiness · Plan-Gate| COACH
-    COACH -->|trainings/week-WW-YYYY.md| PLAN["📝 Weekly plan"]
-    COACH -->|training schedule sync| REM["📱 Schedule backend<br/>Apple Reminders · config.toml"]
+    COACH -->|trainings/week-WW-YYYY.md| PLAN["📝 Weekly plan<br/>incl. @workout lines"]
+    PLAN -->|training schedule sync| REM["📱 Schedule backend<br/>Apple Reminders · markdown"]
     REM -->|athlete trains| FIT
     REM -->|ticked off → verify| PY
     FIT -->|parse_fit| FB
     PY -->|decoupling| FB
     FB -->|feedback/ · STATUS.md<br/>injuries.md · benchmarks.md| COACH
-    RS --> PLAN & REM
+    RS --> PLAN
     PY -->|view| WEB["🖥️ Astro dashboard"]
     WEB -->|make deploy| PI["🥧 Pi read-only copy"]
 ```
@@ -128,7 +128,8 @@ flowchart LR
 
 - **🎯 Readiness gate, not vibes.** HRV (3-day z-score vs. 30 days), resting HR and sleep debt each raise at most one recovery flag → **GREEN / AMBER / RED**. Only the gate changes the plan. ([ADR 0002](docs/adr/0002-readiness-is-the-z-score-gate.md))
 - **⛰️ Terrain-robust fitness metric.** *Pace in Zone*: median per-second pace inside a fixed HR band. Trail and flat runs are finally comparable.
-- **✅ Ticked off ≠ trained.** `python -m training verify` catches reminders marked done with no recorded activity. A GAP counts as *not trained*.
+- **✅ Ticked off ≠ trained.** `training verify` catches schedule tasks marked done with no recorded activity. A GAP counts as *not trained*.
+- **📱 Any to-do app, one plan.** The week plan holds everything; `training schedule sync` derives the tasks (title, notes, `@workout` line for the watch) and never touches completed ones. Apple Reminders is one backend behind `training/schedule/`; Todoist or Things would be one more module. ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
 - **🔒 Single sources of truth, enforced by lint.** HR zones live only in `athlete/zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer, the `@workout` lines and that the schedule matches the weekly plan.
 - **🧾 Decisions are written down.** Architecture choices are recorded as [ADRs](docs/adr/).
 - **⏰ Can run itself.** `scripts/auto-import.sh` syncs `.fit` and metrics; schedule it and the weekly plan with any scheduler (e.g. Paperclip, see `scripts/PAPERCLIP-*.md`).
@@ -158,7 +159,9 @@ training/                   ← engine (this repo, public)
 │   ├── trainings/          week-WW-YYYY.md weekly plans
 │   ├── feedback/           feedback-WW-YYYY.md session analyses
 │   └── metrics/            daily HRV · RHR · sleep · weight
+├── bin/training            ⌨️ CLI entry point (hides the venv)
 ├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
+│   └── schedule/           to-do app seam: Task, backends (Apple Reminders, markdown), sync
 ├── db/                     🦆 DuckDB + .fit importers
 ├── dashboard/              🖥️ Astro + React + Tailwind dashboard
 ├── scripts/                auto-import, lint, dashboard deploy, Paperclip routine docs
@@ -181,7 +184,7 @@ git clone <your-athlete-repo> athlete
 # load, readiness and outcome report (TRIMP, ACWR, Monotonie/Strain, Pace in Zone, weight trend)
 training report
 
-# ticked-off reminders without a recorded activity
+# ticked-off schedule tasks without a recorded activity
 training verify --days 7
 
 # plan gate for the latest drafted week (run min <= +10 %, projected ACWR <= 1.3; exit 1 = FAIL)
@@ -190,11 +193,35 @@ training plangate
 # aerobic decoupling (Pa:HR drift) for runs >= 60 min
 training decoupling --days 28
 
+# mirror the week plan to your to-do app (backend from athlete/config.toml)
+training schedule sync --dry-run
+training schedule sync
+training schedule list --week 49-2026 --done
+
 # consistency check + tests (also run in CI)
 training check
 ```
 
-`training help` lists all commands. It wraps `db/.venv/bin/python -m training`, which still works.
+| Command | What it does |
+|---|---|
+| `training setup` | create `db/.venv` and install the engine |
+| `training check` | `scripts/lint.sh` + tests, as in CI |
+| `training test` | tests only (args go to pytest) |
+| `training report` | load, readiness and outcome report |
+| `training readiness` | readiness gate (GREEN / AMBER / RED) |
+| `training plangate` | drafted week vs. caps |
+| `training decoupling` | aerobic decoupling for runs ≥ 60 min |
+| `training verify` | ticked-off tasks without a recorded activity |
+| `training insights` | training insights |
+| `training zones` | HR zones from `athlete/zones.md` |
+| `training schedule` | to-do app mirror of the week plan: `list` · `find` · `add` · `move` · `edit` · `done` · `rm` · `sync` |
+| `training lint` | plan lint findings (used by `check`) |
+| `training config` | read a key from `athlete/config.toml` |
+| `training view` | JSON for one dashboard screen |
+| `training dashboard` | run the dashboard (`--port`, `--build`) |
+
+`training help` prints the same list. It wraps `db/.venv/bin/python -m training`, which still works.
+`tests/test_readme.py` fails when a command is missing here.
 
 ---
 

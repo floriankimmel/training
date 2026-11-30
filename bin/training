@@ -32,6 +32,7 @@ usage: training <command> [args]
   config       read athlete/config.toml (training config <key>)
   dashboard    run the dashboard (--port, --build)
   view         JSON for one dashboard screen (training view <screen>)
+  schedule     to-do app mirror of the week plan: list|find|add|move|edit|done|rm|sync
   lint         plan lint findings (used by check)
 EOF
 }
