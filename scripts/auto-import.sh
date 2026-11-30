@@ -7,7 +7,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="$ROOT/db/.venv/bin/python"
-HF="$HOME/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+HF="$("$PY" -m training config data.fit_dir)"   # athlete/config.toml → data.fit_dir
 LOG="$ROOT/db/auto-import.log"
 STAMP="$ROOT/db/.last-backup"
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"

@@ -1,15 +1,18 @@
 import type { APIRoute } from 'astro';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { homedir } from 'node:os';
 
 import { ATHLETE_ROOT, MIRROR, REPO_ROOT as CWD } from '../../lib/repo';
 const PY = join(CWD, 'db/.venv/bin/python');
-const HEALTHFIT = join(
-  homedir(),
-  'Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents',
-);
+// .fit export folder from athlete/config.toml (data.fit_dir), resolved by the Python core.
+const HEALTHFIT = (() => {
+  try {
+    return execFileSync(PY, ['-m', 'training', 'config', 'data.fit_dir'], { cwd: CWD, encoding: 'utf-8' }).trim();
+  } catch {
+    return '';
+  }
+})();
 
 type Result = { code: number; stdout: string; stderr: string };
 
@@ -48,7 +51,7 @@ function json(body: unknown, status = 200): Response {
 
 // HealthFit .fit files for the last `days` calendar days (for feedback-triggered imports).
 function recentFitFiles(days: number): string[] {
-  if (!existsSync(HEALTHFIT)) return [];
+  if (!HEALTHFIT || !existsSync(HEALTHFIT)) return [];
   const wanted = new Set<string>();
   for (let i = 0; i < days; i++) {
     const d = new Date();

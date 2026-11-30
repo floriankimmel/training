@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `make deploy`: read-only dashboard mirror on withalm (Raspberry Pi, tailnet).
+# `make deploy`: read-only dashboard mirror on a host (athlete/config.toml → dashboard.deploy_host, e.g. a Raspberry Pi on the tailnet).
 #
 # Builds dashboard/ here, rsyncs repo files + DuckDB + dist to the Pi (no .git), installs runtime
 # deps there (bun, Python venv with the same duckdb), runs it as systemd user service
@@ -8,7 +8,9 @@
 # Data is a snapshot: refreshed daily by scripts/auto-import.sh, or re-run `make deploy`.
 set -euo pipefail
 
-HOST=${DEPLOY_HOST:-withalm}
+ROOT_=$(cd "$(dirname "$0")/.." && pwd)
+HOST=${DEPLOY_HOST:-$("$ROOT_/db/.venv/bin/python" -m training config dashboard.deploy_host)}   # athlete/config.toml
+[ -n "$HOST" ] || { echo "no deploy host: set dashboard.deploy_host in athlete/config.toml or DEPLOY_HOST"; exit 2; }
 DEST=${DEPLOY_DIR:-training}   # relative to the remote home
 PORT=${PORT:-1600}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

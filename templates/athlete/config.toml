@@ -1,0 +1,22 @@
+# Athlete settings, read by the training engine (training/config.py).
+# Missing keys fall back to the engine defaults shown here.
+# Shell/agents: `db/.venv/bin/python -m training config <key>` (e.g. data.fit_dir).
+
+timezone = "Europe/Vienna"          # IANA zone for local days/months in reports
+
+[data]
+# Folder with your .fit exports (HealthFit iCloud auto-export by default)
+fit_dir = "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
+
+[schedule]
+backend = "reminders"               # reminders (Apple Reminders via remctl) | markdown (plans only)
+reminders_list = "🏅 Trainingsplan"
+reminders_tag = "training"
+
+[calendar]
+# Calendar.app calendars the coach checks for busy weekend evenings ([] = no check)
+weekend_check = []
+
+[dashboard]
+# Optional read-only dashboard mirror (`make deploy`), e.g. a Raspberry Pi on your tailnet
+deploy_host = ""
