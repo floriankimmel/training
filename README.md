@@ -219,7 +219,7 @@ training check
 | `training lint` | plan lint findings (used by `check`) |
 | `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing) · `trend` · `lint` (template v1) |
 | `training config` | read a key from `athlete/config.toml` |
-| `training view` | JSON for one dashboard screen |
+| `training view` | JSON for one dashboard screen (`--serve`: JSON-line worker the dashboard keeps running) |
 | `training dashboard` | run the dashboard (`--port`, `--build`) |
 
 `training help` prints the same list. It wraps `db/.venv/bin/python -m training`, which still works.
