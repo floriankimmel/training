@@ -167,6 +167,7 @@ training/                   ← engine (this repo, public)
 ├── athlete/                🔒 YOUR data — separate private repo, git-ignored here
 │   ├── 📍 STATUS.md        ← start here: where am I now (<60 lines)
 │   ├── 📜 STATUS-log.md    dated history
+│   ├── ⚙️ config.toml      timezone, .fit folder, Reminders list, calendars
 │   ├── 👤 athlete.md       profile, goals, equipment, coaching style
 │   ├── ❤️ zones.md         HR zones (single source of truth)
 │   ├── 📅 calendar.md      future events that shape planning
