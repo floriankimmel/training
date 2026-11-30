@@ -69,10 +69,21 @@ def runs(con: duckdb.DuckDBPyConnection, since: date, until: date,
         WHERE sport = 'running' AND timer_s >= ? * 60
           AND (start_time AT TIME ZONE '{TZ}')::date BETWEEN ? AND ?
         ORDER BY start_time""", [FLAT_HM_PER_KM, min_minutes, since, until]).fetchall()
+    if not acts:
+        return []
+    # One batched read instead of one query per run; raw-ts window lets DuckDB prune `records` by zone maps.
+    by_act: dict[int, list[tuple[float, float]]] = {}
+    # int-cast inline id list: a Python-list parameter makes DuckDB retry a failing numpy import per element.
+    id_list = ",".join(str(int(a[0])) for a in acts)
+    for aid, hr, speed in con.execute(f"""
+            SELECT activity_id, hr, speed FROM records
+            WHERE activity_id IN ({id_list})
+              AND ts >= CAST(? AS TIMESTAMPTZ) - INTERVAL 2 DAY AND ts < CAST(? AS TIMESTAMPTZ) + INTERVAL 3 DAY
+            ORDER BY activity_id, ts""", [since, until]).fetchall():
+        by_act.setdefault(aid, []).append((hr, speed))
     out = []
     for aid, d, mins, flat in acts:
-        samples = con.execute("SELECT hr, speed FROM records WHERE activity_id = ? ORDER BY ts", [aid]).fetchall()
-        r = pa_hr(samples)
+        r = pa_hr(by_act.get(aid, []))
         if r:
             out.append(Decoupling(int(aid), d.isoformat(), float(mins), flat is not False, *r))
     return out

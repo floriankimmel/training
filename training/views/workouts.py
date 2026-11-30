@@ -52,11 +52,13 @@ def trimp_by_activity(ctx, ids: list[int], rest: float, hmax: float) -> dict[int
     """TRIMP per activity — same per-second Banister expression as training.load.daily_trimp."""
     if not ids or ctx.con is None:
         return {}
+    # int-cast inline list: a Python-list parameter costs DuckDB a failed numpy/pandas import per element (~1 s / 5k ids)
+    id_list = ",".join(str(int(i)) for i in ids)
     rows = ctx.rows(f"""
         WITH r AS (
           SELECT activity_id, greatest(0, least(1, (hr - {rest}) / ({hmax} - {rest}))) x
-          FROM records WHERE hr > 60 AND activity_id IN (SELECT unnest(?::BIGINT[])))
-        SELECT activity_id AS id, sum(x * 0.64 * exp(1.92 * x)) / 60.0 AS t FROM r GROUP BY 1""", [ids])
+          FROM records WHERE hr > 60 AND activity_id IN ({id_list}))
+        SELECT activity_id AS id, sum(x * 0.64 * exp(1.92 * x)) / 60.0 AS t FROM r GROUP BY 1""")
     return {int(r["id"]): float(r["t"]) for r in rows}
 
 

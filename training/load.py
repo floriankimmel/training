@@ -26,9 +26,11 @@ def daily_trimp(con: duckdb.DuckDBPyConnection, start: date, end: date, rest: fl
           SELECT a.start_time::date d, a.sport,
                  greatest(0, least(1, (r.hr - {rest}) / ({hmax} - {rest}))) x
           FROM records r JOIN activities a ON a.id = r.activity_id
-          WHERE r.hr > 60 AND a.start_time::date BETWEEN ? AND ?)
+          WHERE r.hr > 60 AND a.start_time::date BETWEEN ? AND ?
+            -- raw-ts window (records of an activity start at its start_time): zone-map pruning on `records`
+            AND r.ts >= CAST(? AS TIMESTAMPTZ) - INTERVAL 2 DAY AND r.ts < CAST(? AS TIMESTAMPTZ) + INTERVAL 3 DAY)
         SELECT d, sport, sum(x * 0.64 * exp(1.92 * x)) / 60.0, count(*) / 60.0
-        FROM r GROUP BY 1, 2""", [start, end]).fetchall()
+        FROM r GROUP BY 1, 2""", [start, end, start, end]).fetchall()
     return [(d, SPORTS.get(s, "other"), float(t), float(m)) for d, s, t, m in rows]
 
 

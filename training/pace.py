@@ -48,17 +48,25 @@ def pace_in_zone(con: duckdb.DuckDBPyConnection, zone: str, *, since: date | Non
         key = f"CAST(floor(datediff('day', {local}::date, DATE '{asof.isoformat()}') / 28) AS INTEGER)"
     else:
         raise ValueError(f"unknown bucket {bucket}")
+    lo_day, hi_day = since or date(2000, 1, 1), asof or date(2100, 1, 1)
+    # Raw-ts window (±1 day around the local-date bounds) + flat-run semi-join let DuckDB skip most
+    # of `records` via zone maps before the per-row timezone conversion; the exact local-date filter stays.
     rows = con.execute(f"""
-        WITH z AS (
+        WITH runs AS (
+          SELECT id FROM activities
+          WHERE sport = 'running' AND coalesce(total_ascent, 0) / nullif(distance_m / 1000, 0) < ?
+            AND start_time >= CAST(? AS TIMESTAMPTZ) - INTERVAL 2 DAY
+            AND start_time < CAST(? AS TIMESTAMPTZ) + INTERVAL 2 DAY),
+        z AS (
           SELECT r.activity_id, {key} AS k, r.speed
-          FROM records r JOIN activities a ON a.id = r.activity_id
-          WHERE a.sport = 'running' AND r.hr BETWEEN ? AND ? AND r.speed > ?
-            AND coalesce(a.total_ascent, 0) / nullif(a.distance_m / 1000, 0) < ?
+          FROM records r
+          WHERE r.activity_id IN (SELECT id FROM runs) AND r.hr BETWEEN ? AND ? AND r.speed > ?
+            AND r.ts >= CAST(? AS TIMESTAMPTZ) - INTERVAL 1 DAY AND r.ts < CAST(? AS TIMESTAMPTZ) + INTERVAL 2 DAY
             AND ({local})::date >= ? AND ({local})::date <= ?)
         SELECT k, count(*) AS secs, count(DISTINCT activity_id) AS runs, median(1000 / speed) / 60 AS pace
         FROM z WHERE activity_id IN (SELECT activity_id FROM z GROUP BY 1 HAVING count(*) >= ?)
         GROUP BY k HAVING count(*) >= ? ORDER BY k""",
-        [lo, hi, MIN_SPEED, FLAT_HM_PER_KM, since or date(2000, 1, 1), asof or date(2100, 1, 1),
+        [FLAT_HM_PER_KM, lo_day, hi_day, lo, hi, MIN_SPEED, lo_day, hi_day, lo_day, hi_day,
          MIN_SECS_PER_RUN, min_secs]).fetchall()
     out = []
     for k, secs, runs, pace in rows:

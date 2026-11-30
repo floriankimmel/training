@@ -118,9 +118,11 @@ def _zone_weeks(ctx, zs: list, start: date, end: date) -> dict[date, dict[str, f
     case = " ".join(f"WHEN r.hr BETWEEN {z.lo} AND {z.hi} THEN '{z.name}'" for z in zs)
     rows = ctx.rows(f"""
         SELECT date_trunc('week', (r.ts AT TIME ZONE '{TZ}'))::date AS wk, CASE {case} END AS z, count(*) AS secs
-        FROM records r JOIN activities a ON a.id = r.activity_id
-        WHERE a.sport = 'running' AND r.hr > 60 AND (r.ts AT TIME ZONE '{TZ}')::date BETWEEN ? AND ?
-        GROUP BY 1, 2""", [start, end])
+        FROM records r
+        WHERE r.activity_id IN (SELECT id FROM activities WHERE sport = 'running') AND r.hr > 60
+          AND r.ts >= CAST(? AS TIMESTAMPTZ) - INTERVAL 1 DAY AND r.ts < CAST(? AS TIMESTAMPTZ) + INTERVAL 2 DAY
+          AND (r.ts AT TIME ZONE '{TZ}')::date BETWEEN ? AND ?
+        GROUP BY 1, 2""", [start, end, start, end])   # raw-ts window: zone-map pruning before the tz cast
     out: dict[date, dict[str, float]] = {}
     for r in rows:
         if r["z"]:
