@@ -1,4 +1,4 @@
-# Data import + recovery baselines (feedback steps 1b/1c)
+# Data import + Readiness (feedback steps 1b/1c)
 
 ## 1b. Import the Session into the Training DB (MANDATORY)
 
@@ -40,20 +40,26 @@ Then read the recovery numbers for the session day and the days around it:
 print(con.execute(\"SELECT day, weekday, sleep_min, deep_min, rem_min, efficiency_pct, hrv_night_avg, resting_hr FROM daily_metrics ORDER BY day DESC LIMIT 7\").fetchall())"
 ```
 
-**Then compute rolling baselines** (don't eyeball the trend) with the skill's
-helper — it prints HRV z-score vs the 30-day baseline, RHR delta vs baseline,
-sleep debt (7d vs 30d), deep-sleep minutes, and a recovery verdict:
+**Then run the Readiness gate** (don't eyeball the trend). It is the same gate the
+coach plans from (`training/readiness.py`, ADR 0002, GLOSSARY "Readiness") — the
+single source of truth for baselines and thresholds:
 
 ```bash
-SKILL=.claude/skills/feedback
-"$DB/.venv/bin/python" "$SKILL/recovery_baseline.py" $(date +%Y-%m-%d)
-# or pass the session day explicitly; omit arg for the latest metrics day
+"$DB/.venv/bin/python" -m training readiness --day $(date +%Y-%m-%d)
+# pass the session day / next day explicitly; omit --day for today
 ```
 
-Use next-day sleep/HRV/RHR as the recovery signal for the analyzed session
-(next-day metrics indicate recovery from that day's load). Feed the z-score /
-RHR-delta / sleep-debt into the Energy / Legs / Feel ratings via the recovery
-thresholds in [inference-guidelines.md](../inference-guidelines.md) instead of
-inferring recovery from workout metrics alone. If `daily_metrics` is empty or
-missing (or today's row is partial, e.g. `hrv=None`), fall back to subjective
-feedback + workout HR/pace trends.
+Output: verdict (GREEN / AMBER / RED) + one line per signal — HRV 3-day median as
+robust z vs. the 30-day median (±MAD), RHR 7-day mean vs. 30-day mean, sleep 7d vs.
+30d — each with its flag threshold and state (`ok` / `FLAG` / `keine Daten`), plus
+`⚠` notes (HRV unusually high, resting-HR days missing). Deep sleep is not part of
+the gate: read it from the `daily_metrics` query above.
+
+Use next-day readiness as the recovery signal for the analyzed session
+(next-day metrics indicate recovery from that day's load). Feed verdict + flags
+into the Energy / Legs / Feel ratings ([inference-guidelines.md](../inference-guidelines.md))
+instead of inferring recovery from workout metrics alone. Never apply own
+thresholds on top. If `daily_metrics` is empty or the signal says `keine Daten`,
+fall back to subjective feedback + workout HR/pace trends. Missing days (e.g.
+today's RHR not synced yet) are listed in the `⚠ Ruhepuls fehlt …` note: the gate
+already averages only over present days — mention it, never invent a value.

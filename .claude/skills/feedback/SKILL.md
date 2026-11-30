@@ -66,7 +66,7 @@ Then:
 - **ALWAYS fill missing details**: no personal feedback → infer Feel/Energy/Legs/Effort from objective metrics ([inference-guidelines.md](inference-guidelines.md)).
 - This skill analyzes **running (`Laufen`) and cycling (`Radfahren`)**. Cycling: Rad HR zones from `athlete/zones.md` (differ from run zones), judge by HR/power, never min/km.
 
-### 1b. Import session into the DB (MANDATORY) · 1c. Recovery metrics + baselines (recommended)
+### 1b. Import session into the DB (MANDATORY) · 1c. Recovery metrics + Readiness (recommended)
 
 Commands, status meanings and fallbacks: [references/data-import.md](references/data-import.md). Short form:
 
@@ -75,11 +75,12 @@ DB=db
 HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
 "$DB/.venv/bin/python" "$DB/import_fit.py" "$HF"/$(date +%Y-%m-%d)*.fit --source healthfit   # report ok/replace/skip
 "$DB/.venv/bin/python" "$DB/import_metrics.py"
-"$DB/.venv/bin/python" .claude/skills/feedback/recovery_baseline.py $(date +%Y-%m-%d)
+"$DB/.venv/bin/python" -m training readiness --day $(date +%Y-%m-%d)   # Readiness gate = single source of truth
 ```
 
-Next-day sleep/HRV/RHR = recovery signal for the session. Feed z-score / RHR delta / sleep debt into the ratings
-(thresholds in [inference-guidelines.md](inference-guidelines.md)). No metrics → subjective feedback + workout HR/pace trends.
+Next-day sleep/HRV/RHR = recovery signal for the session. Feed the Readiness verdict + Recovery-Flags (HRV z, RHR delta,
+sleep debt) into the ratings ([inference-guidelines.md](inference-guidelines.md)); never apply own thresholds.
+No metrics → subjective feedback + workout HR/pace trends.
 Never block the feedback on the import.
 
 ### 2. Identify Session Type
