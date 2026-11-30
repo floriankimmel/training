@@ -44,6 +44,7 @@ class Einheit:
     body: str
     strength_tag: str | None  # "1".."4" for "Kraft Tag N"
     page_refs: list[str]      # "S.109" -> "109", from the body
+    icon: str = ""            # header emoji(s) ("🏃", "⚡", "🏋️"); title prefix of the schedule task
 
 
 @dataclass
@@ -141,6 +142,7 @@ def _einheit(head: str, body: str, legacy: bool) -> Einheit:
         body=body.strip(),
         strength_tag=tag.group(1) if tag else None,
         page_refs=sorted(set(re.findall(r"S\.(\d+)", body)), key=int),
+        icon=icon.group(0).strip() if (icon := _TRAILING_EMOJI.search(head)) else "",
     )
 
 

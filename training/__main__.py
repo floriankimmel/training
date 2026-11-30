@@ -10,6 +10,7 @@ COMMANDS: dict[str, str] = {
     "plangate": "training.plangate",
     "readiness": "training.readiness",
     "report": "training.report",
+    "schedule": "training.schedule.cli",
     "verify": "training.verify",
     "view": "training.view",
     "zones": "training.zones",
