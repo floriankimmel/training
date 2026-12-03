@@ -11,7 +11,7 @@
 
 ## Repo Map (read these first)
 
-- `.claude/skills/` — **Training-Skills (Teil des Repos)**: onboarding, coach, feedback, race-prediction, training-db, reschedule, calendar-event, kraft-plan, import-metrics-db. Pfade relativ zum Repo-Root. Hier bearbeiten, nicht in `~/.claude/skills`. `.agents/skills` ist ein Symlink darauf (Codex).
+- `.claude/skills/` — **Training-Skills (Teil des Repos)**: onboarding, coach, feedback, race-prediction, training-db, reschedule, calendar-event, kraft-plan, import-metrics-db, route. Pfade relativ zum Repo-Root. Hier bearbeiten, nicht in `~/.claude/skills`. `.agents/skills` ist ein Symlink darauf (Codex).
   **Agents without native skill support (e.g. Codex):** when a request matches a skill's `description` (e.g. "Onboarding", "Plan mir die Woche", "Wie war mein Lauf"), read `.claude/skills/<name>/SKILL.md` and follow it.
   **Neu geklontes Repo / kein `athlete/` / "Onboarding starten"** → `onboarding` skill first.
 - `athlete/config.toml` — **athlete settings**: timezone, `.fit` folder, schedule backend + list/tag (`reminders` | `markdown`), weekend-check calendars, dashboard deploy host. Read: `db/.venv/bin/python -m training config <key>` (Python: `training.config`). Never hardcode these in engine or skills.

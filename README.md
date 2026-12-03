@@ -218,6 +218,7 @@ training check
 | `training schedule` | to-do app mirror of the week plan: `list` · `find` · `add` · `move` · `edit` · `done` · `rm` · `sync` |
 | `training lint` | plan lint findings (used by `check`) |
 | `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing) · `trend` · `lint` (template v1) |
+| `training route` | GPX route via BRouter → `athlete/routes/<name>.gpx` (import into Komoot / watch apps): waypoints (`lat,lon` or `home` = `route.home`, `--loop`), or `--auto --duration 60 --gain 150 --prefer forest` = loop from goals (OSM forest, DB pace); `route` skill |
 | `training config` | read a key from `athlete/config.toml` |
 | `training view` | JSON for one dashboard screen (`--serve`: JSON-line worker the dashboard keeps running) |
 | `training dashboard` | run the dashboard (`--port`, `--build`) |

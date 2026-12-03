@@ -19,6 +19,7 @@ DEFAULTS: dict = {
     "schedule": {"backend": "reminders", "reminders_list": "🏅 Trainingsplan", "reminders_tag": "training"},
     "calendar": {"weekend_check": []},
     "dashboard": {"deploy_host": ""},
+    "route": {"brouter_url": "https://brouter.de/brouter", "home": ""},
 }
 
 

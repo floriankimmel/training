@@ -20,3 +20,9 @@ weekend_check = []
 [dashboard]
 # Optional read-only dashboard mirror (`make deploy`), e.g. a Raspberry Pi on your tailnet
 deploy_host = ""
+
+[route]
+# BRouter endpoint for `training route` (public server, or local e.g. "http://localhost:17777/brouter")
+brouter_url = "https://brouter.de/brouter"
+# Start for `training route --auto` / waypoint `home` ("lat,lon", "" = unset)
+home = ""

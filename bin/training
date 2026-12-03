@@ -35,6 +35,7 @@ usage: training <command> [args]
   schedule     to-do app mirror of the week plan: list|find|add|move|edit|done|rm|sync
   lint         plan lint findings (used by check)
   race         race prediction: profile (GPX/terrain, pacing) | trend | lint
+  route        GPX route via BRouter: waypoints (lat,lon|home ... --loop) | --auto --duration M --gain HM --prefer forest
 EOF
 }
 
