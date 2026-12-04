@@ -58,11 +58,25 @@ if [ "$(cat "$STAMP" 2>/dev/null)" != "$today" ]; then
   if "$ROOT/db/backup.sh" >/dev/null 2>&1; then echo "$today" > "$STAMP"; log "backup ok"; else log "backup FAILED"; fi
 fi
 
-# Fresh data → read-only dashboard mirror on the Pi (rsync sends only what changed)
+# Fresh data → read-only dashboard mirror on the Pi (rsync sends only what changed).
+# Full output of every attempt goes to db/deploy-last.log (overwritten per run) — the last
+# line alone (e.g. rsync "unexpected end of file") hides the real cause. One retry after 30s.
 if [ "${AUTO_DEPLOY:-1}" = "1" ]; then
-  if out=$("$ROOT/scripts/deploy-dashboard.sh" 2>&1); then
-    log "deploy ok: $(printf '%s' "$out" | grep '^status:' | tail -1)"
-  else
-    log "deploy FAILED: $(printf '%s' "$out" | tail -1)"
-  fi
+  DEPLOY_LOG="$ROOT/db/deploy-last.log"
+  : > "$DEPLOY_LOG"
+  for attempt in 1 2; do
+    printf '=== %s attempt %s\n' "$(date '+%F %T')" "$attempt" >> "$DEPLOY_LOG"
+    out=$("$ROOT/scripts/deploy-dashboard.sh" 2>&1); rc=$?
+    if [ "$rc" = 0 ]; then
+      printf '%s\n' "$out" >> "$DEPLOY_LOG"
+      retry=""; [ "$attempt" = 2 ] && retry=" (retry)"
+      log "deploy ok$retry: $(printf '%s' "$out" | grep '^status:' | tail -1)"
+      break
+    fi
+    printf '%s\nexit %s\n' "$out" "$rc" >> "$DEPLOY_LOG"
+    # first error line (not just the last) so the Paperclip report shows the cause
+    first_err=$(printf '%s' "$out" | grep -iE 'error|failed|denied|refused|timed out' | head -1)
+    log "deploy FAILED (attempt $attempt, exit $rc): ${first_err:-$(printf '%s' "$out" | tail -1)} | last: $(printf '%s' "$out" | tail -1) | see db/deploy-last.log"
+    [ "$attempt" = 1 ] && sleep "${DEPLOY_RETRY_DELAY:-30}"
+  done
 fi
