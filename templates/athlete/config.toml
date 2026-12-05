@@ -8,6 +8,21 @@ timezone = "Europe/Vienna"          # IANA zone for local days/months in reports
 # Folder with your .fit exports (HealthFit iCloud auto-export by default)
 fit_dir = "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"
 
+# Garmin Personal API download folder (`training garmin pull`, only with [garmin] pull = true)
+garmin_dir = "~/Library/Application Support/training/garmin"
+
+[garmin]
+# Garmin watch owners: pull original activity .fit files daily (auto-import). Key: Garmin Connect ->
+# Personal API key, stored outside any repo (see `training garmin --help`). ADR 0005.
+pull = false
+keychain_service = "training-garmin-personal-api"
+
+[workout]
+# Garmin watch owners: `training schedule sync` also writes each run/bike @workout line as a FIT
+# workout file; copy them to the watch's GARMIN/NewFiles/. Relative dirs = inside the athlete repo.
+export = false
+export_dir = "workouts"
+
 [schedule]
 backend = "reminders"               # reminders (Apple Reminders) | markdown (plan only) — see `training schedule`
 reminders_list = "🏅 Trainingsplan"

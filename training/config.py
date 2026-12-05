@@ -15,7 +15,10 @@ from .repo import ROOT
 
 DEFAULTS: dict = {
     "timezone": "Europe/Vienna",
-    "data": {"fit_dir": "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents"},
+    "data": {"fit_dir": "~/Library/Mobile Documents/iCloud~com~altifondo~HealthFit/Documents",
+             "garmin_dir": "~/Library/Application Support/training/garmin"},
+    "garmin": {"pull": False, "keychain_service": "training-garmin-personal-api"},
+    "workout": {"export": False, "export_dir": "workouts"},
     "schedule": {"backend": "reminders", "reminders_list": "🏅 Trainingsplan", "reminders_tag": "training"},
     "calendar": {"weekend_check": []},
     "dashboard": {"deploy_host": ""},
@@ -60,9 +63,11 @@ def main(argv: list[str]) -> int:
         print("usage: python -m training config <dotted.key>   e.g. data.fit_dir", file=sys.stderr)
         return 2
     try:
-        v = fit_dir() if argv[0] == "data.fit_dir" else get(argv[0])
+        v = get(argv[0])
+        if isinstance(v, str) and argv[0].endswith("_dir"):
+            v = os.path.expanduser(v)
     except KeyError as e:
         print(e.args[0], file=sys.stderr)
         return 1
-    print("\n".join(map(str, v)) if isinstance(v, list) else v)
+    print("\n".join(map(str, v)) if isinstance(v, list) else str(v).lower() if isinstance(v, bool) else v)
     return 0

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Auto-import: git pull of the athlete repo (metrics/*.md), new HealthFit .fit files, metrics → db/training.duckdb.
+# Auto-import: git pull of the athlete repo (metrics/*.md), new HealthFit .fit files, Garmin Personal API .fit
+# (opt-in garmin.pull, ADR 0005), metrics → db/training.duckdb.
 # Run daily by Paperclip — see scripts/PAPERCLIP-SYNC.md (launchd is blocked by TCC).
 # Idempotent. Backup (db/backup.sh) at most once per day. Then refreshes the dashboard mirror
 # on withalm (scripts/deploy-dashboard.sh = `make deploy`); AUTO_DEPLOY=0 skips it.
@@ -31,8 +32,20 @@ if [ -n "$pending" ]; then
   [ -n "$(dataless)" ] && log "iCloud: still dataless: $(dataless | xargs -I{} basename {} | paste -sd, -)"
 fi
 
+# Garmin Personal API (opt-in): a second .fit folder; a failed pull (expired key …) never blocks HealthFit
+TARGETS=("$HF")
+if [ "$("$PY" -m training config garmin.pull)" = "true" ]; then
+  GD="$("$PY" -m training config data.garmin_dir)"
+  if out=$("$PY" -m training garmin pull 2>&1); then
+    log "garmin pull: $(printf '%s' "$out" | head -1)"
+  else
+    log "garmin pull FAILED: $(printf '%s' "$out" | tail -1)"
+  fi
+  [ -d "$GD" ] && TARGETS+=("$GD")
+fi
+
 for attempt in 1 2 3; do
-  if out=$("$PY" "$ROOT/db/import_fit.py" "$HF" 2>&1); then
+  if out=$("$PY" "$ROOT/db/import_fit.py" "${TARGETS[@]}" 2>&1); then
     log "import_fit: $(printf '%s' "$out" | tail -1)"
     break
   fi
