@@ -56,7 +56,7 @@ Fragen (deutsch, locker):
 3. Trainingstage pro Woche, welche Tage, wie viel Zeit pro Tag, bevorzugter Tag für den langen Lauf
 4. Gelände zu Hause (flach / hügelig), Laufband vorhanden?
 5. Verletzungen/Beschwerden aktuell oder in den letzten 12 Monaten
-6. Uhr + Brustgurt? Nutzt die Person **HealthFit** (iPhone)? (Aktuell einzige Datenquelle)
+6. Uhr + Brustgurt? Nutzt die Person **HealthFit** (iPhone)? **Garmin-Uhr?** → `garmin.pull = true` (Aktivitäten über die Garmin Personal API) und `workout.export = true` (Wochenplan als FIT-Workouts für die Uhr), siehe Schritt 6.
 7. Herzfrequenz: Laktattest vorhanden? Sonst max. HF (gemessen, nicht 220-Alter) oder Schwellen-HF aus einem 30-min-Test
 8. **Krafttraining: wie willst du es machen?** Gar nicht · frei (z. B. 2×/Woche 30 min) · Studio-Plan · ein Programm aus Buch/App · Physio-Übungen. Die Person entscheidet — nichts vorgeben.
 9. Coaching-Stil: direkt/kritisch oder eher motivierend?
@@ -72,7 +72,7 @@ Dateien in `athlete/` mit den Antworten füllen (Struktur/Überschriften beibeha
 
 | Datei | Inhalt |
 |---|---|
-| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`reminders` wenn Apple Reminders + `remctl` gewünscht, sonst `markdown`), `calendar.weekend_check` (Kalendernamen oder leer), `timezone` |
+| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`reminders` wenn Apple Reminders + `remctl` gewünscht, sonst `markdown`), `calendar.weekend_check` (Kalendernamen oder leer), `timezone`, Garmin: `garmin.pull` + `workout.export` (sonst `false` lassen) |
 | `athlete.md` | Profil, Ziel, Verfügbarkeit, Equipment, Coaching-Stil, Coaching Rules |
 | `zones.md` | HF-Zonen. Ohne Laktattest aus Schwellen-HF bzw. max. HF schätzen, **„provisorisch – Laktattest empfohlen“** stehen lassen. Tabellenformat nicht ändern (`training/zones.py` liest es). |
 | `STATUS.md` + `STATUS-log.md` | Startpunkt „Einstieg“ + erster Log-Eintrag |
@@ -101,6 +101,16 @@ db/.venv/bin/python -m training report
 
 Ordner fehlt → Person anleiten: HealthFit-App → Einstellungen → Auto-Export → iCloud Drive, Format FIT. Danach erneut prüfen.
 
+**Garmin-Uhr** (nur wenn `garmin.pull = true`): Person erstellt in Garmin Connect einen *Personal API Key* (Ablauf wählen, Key wird nur einmal angezeigt). Key **nie** in ein Repo oder in den Chat-Verlauf einer Datei — die Person speichert ihn selbst:
+
+```bash
+security add-generic-password -a "$USER" -s training-garmin-personal-api -w   # fragt den Key ab
+db/.venv/bin/python -m training garmin pull --since 2025-01-01                  # Historie einmalig
+db/.venv/bin/python db/import_fit.py "$(db/.venv/bin/python -m training config data.garmin_dir)"
+```
+
+Läuft der Key ab (30–365 Tage), schlägt `garmin pull` mit „key invalid or expired“ fehl → neuen Key anlegen, Keychain-Eintrag ersetzen (`-U`). Mit `workout.export = true` legt jeder `training schedule sync` FIT-Workouts in `athlete/workouts/` ab → per USB (neuere Uhren: OpenMTP) nach `GARMIN/NewFiles/` kopieren.
+
 ### 7. Prüfen und abschließen
 
 ```bash
@@ -122,6 +132,7 @@ Dann anbieten, den ersten Wochenplan zu erstellen (`coach`-Skill).
 
 ## Bekannte Grenzen (ehrlich sagen, wenn relevant)
 
-- Nur HealthFit/iPhone als Datenquelle; andere `.fit`-Quellen folgen.
+- Datenquellen: HealthFit (iPhone) und Garmin Personal API. Andere `.fit`-Quellen folgen.
+- Garmin-Workouts landen in der Workout-Liste der Uhr, nicht im Garmin-Kalender; Kopieren auf die Uhr ist manuell.
 - Wochenplan → Apple Reminders braucht das `remctl`-CLI (nur macOS). Ohne: Plan nur als Markdown in `trainings/`.
 - Automatischer Tagesimport (Paperclip) ist optional und nicht Teil des Onboardings.

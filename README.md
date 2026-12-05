@@ -219,6 +219,8 @@ training check
 | `training lint` | plan lint findings (used by `check`) |
 | `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing) · `trend` · `lint` (template v1) |
 | `training route` | GPX route via BRouter → `athlete/routes/<name>.gpx` (import into Komoot / watch apps): waypoints (`lat,lon` or `home` = `route.home`, `--loop`), or `--auto --duration 60 --gain 150 --prefer forest` = loop from goals (OSM forest, DB pace); `route` skill |
+| `training garmin` | `pull`: original activity `.fit` files from the Garmin Personal API → `data.garmin_dir` (opt-in `garmin.pull`; [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)) |
+| `training workout` | `export`: week plan `@workout` lines → FIT workout files for Garmin watches (`GARMIN/NewFiles/`; also on `schedule sync` when `workout.export = true`) |
 | `training config` | read a key from `athlete/config.toml` |
 | `training view` | JSON for one dashboard screen (`--serve`: JSON-line worker the dashboard keeps running) |
 | `training dashboard` | run the dashboard (`--port`, `--build`) |
@@ -231,7 +233,7 @@ training check
 ## 📏 House rules
 
 0. **Engine and athlete data never mix.** Personal files live only in the private `athlete/` repo; commit them there.
-1. **HealthFit `.fit` is the only data source.** Parsed offline.
+1. **`.fit` files are the only data format** (HealthFit export, Garmin Personal API download). Parsed offline. ([ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md))
 2. **The plan is the source, the schedule its mirror.** `training schedule sync` writes the week to the backend in `config.toml` (Apple Reminders today). ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
 3. **Living docs stay fresh.** Every file has a `Last updated` line; >30 days is flagged. See the maintenance contract in [`AGENTS.md`](AGENTS.md).
 4. **Lint before commit.** A pre-commit hook in `.githooks/` enforces it.

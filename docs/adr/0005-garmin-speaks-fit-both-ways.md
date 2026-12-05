@@ -1,6 +1,6 @@
 # Garmin speaks `.fit` both ways: activities in via the Personal API, planned workouts out as FIT workout files
 
-Status: Proposed (2026-12-03). The reference athlete has no Garmin. Everything here is **opt-in for engine consumers** who own one. With the defaults, nothing changes.
+Status: Accepted (2026-12-05). The reference athlete has no Garmin. Everything here is **opt-in for engine consumers** who own one. With the defaults, nothing changes.
 
 House rule 1 says "HealthFit `.fit` is the only data source". The real point of that rule is that **`.fit` files are the only data format**: every number in the DB comes from a file that can be re-parsed offline, and no live API holds the truth. Garmin fits that rule in both directions.
 
@@ -16,9 +16,9 @@ GET https://personal.connectapi.garmin.com/download-service/files/activity/{acti
 We add Garmin as a second **fetcher** that drops `.fit` files into a local folder. `db/import_fit.py` stays the only importer: it already dedups across sources by start time and sport, and on a match the file with more record rows wins. So the same run from HealthFit and Garmin lands as one row, and the Garmin file wins when it is richer.
 
 - `training garmin pull [--since YYYY-MM-DD]` gets a token (`POST /personalapitoken-service/personal-api/personal-api-key/token`, header `Authorization: ApiKey <key>`, valid 24 h, no refresh). It lists activities via `/activitylist-service/activities/search/activities?startDate=…&endDate=…`, downloads every ID it doesn't already have, and unzips each into `data.garmin_dir`. Idempotent: the file name is the activity ID.
-- `athlete/config.toml` holds `[data] garmin_dir` and `[garmin] pull = false`. **The key never goes in a repo.** It lives in the macOS Keychain (`security find-generic-password -s training-garmin-personal-api`), with env `GARMIN_PERSONAL_API_KEY` as an override.
+- `athlete/config.toml` holds `[data] garmin_dir` and `[garmin] pull = false`. Activities without a file get an empty `<id>.nofile` marker so they aren't requested again. **The key never goes in a repo.** It lives in the macOS Keychain (`security find-generic-password -s training-garmin-personal-api`), with env `GARMIN_PERSONAL_API_KEY` as an override and Garmin's own client file `~/.config/garmin/connect-personal-api-key` as a fallback. The token endpoint answers with a bearer JWT as plain text, which is sent as `Authorization: Bearer`.
 - `scripts/auto-import.sh` runs `garmin pull` before `import_fit.py` when `garmin.pull` is set, and passes both folders. A pull failure is logged and skipped, and the HealthFit import still runs.
-- `detect_source()` gets a `garmin` branch (FIT `manufacturer == "garmin"` or the `garmin_dir` path), so `activities.source` tells the two apart.
+- `detect_source()` needs no change: a file not named by HealthFit falls back to the FIT `file_id.manufacturer`, so Garmin downloads land as `activities.source = 'garmin'`.
 
 Health endpoints (HRV, sleep, resting HR, Body Battery) return JSON, not files. They are **out of scope here**. `daily_metrics` keeps coming from `athlete/metrics/*.md`. Pulling them would need its own ADR that decides whether JSON snapshots are an accepted raw format.
 
@@ -37,9 +37,9 @@ The `@workout` DSL already encodes everything a FIT workout needs. Lint validate
 | `3x(…;…)` | child steps, then `duration_type = repeat_until_steps_cmplt`, `duration_value = <first child index>`, `target_value = 3` |
 | no step keyword (`time:25min@hr:125-138`) | one `active` step |
 
-- `training workout export [--week WW-YYYY] [--out DIR]` parses each run/bike Einheit's `@workout` line and writes `YYYY-MM-DD-<slug>.fit` into `workout.export_dir` (default `athlete/exports/workouts/`, git-ignored). `workout.export = false` is the default. The `wkt_name` is the Einheit title; the date is in the file name only.
+- `training workout export [--week WW-YYYY] [--out DIR]` parses each run/bike Einheit's `@workout` line and writes `YYYY-MM-DD-<slug>.fit` into `workout.export_dir` (default `athlete/workouts/`, git-ignored in the template). `workout.export = false` is the default. The workout name is `MM-DD <Einheit title>`, because the watch list shows the name, not the file name.
 - The `@workout` parser moves out of `training/lint.py` into one module (`training/workout.py`). Lint, the Reminders notes and the FIT export all read the same AST, so a spec lint accepts always exports. Any DSL token the encoder can't map is an export error, never a silent drop.
-- Encoding needs a FIT **writer**: `garmin_fit_sdk` (already a dependency) only decodes. Add `fit-tool` (pure Python, workout messages supported) to `db/requirements`. A round-trip test encodes with `fit-tool`, decodes with `garmin_fit_sdk`, and compares the steps.
+- Encoding needs a FIT **writer**: `garmin_fit_sdk` (already a dependency) only decodes. Add `fit-tool` (pure Python, workout messages supported) to `pyproject.toml`. A round-trip test encodes with `fit-tool`, decodes with `garmin_fit_sdk`, and compares the steps.
 - `training schedule sync` calls the export after syncing the backend when `workout.export` is set. That keeps ADR 0004's rule: **the plan is the source**, and both the to-do backend and the workout folder are mirrors. A moved or cancelled Einheit rewrites or deletes its file.
 - Getting the files onto the watch stays manual: copy them to `GARMIN/NewFiles/`. Older watches mount as USB storage; newer ones use MTP (e.g. OpenMTP on macOS). The engine doesn't touch devices.
 
