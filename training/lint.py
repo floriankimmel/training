@@ -10,7 +10,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import benchmarks, config, pace, plan, prediction, schedule, zones
+from . import benchmarks, config, pace, plan, prediction, schedule, workout, zones
 from .repo import DB, ROOT
 from .schedule import sync
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
@@ -143,26 +143,6 @@ def check_strength_pointer(week: plan.Week, strength_plan_md: str, program_md: s
 
 # ------------------------------------------------------------------ check: @workout specs in the plan
 
-def _workout_minutes(spec: str) -> float:
-    def tsec(x: str) -> int:
-        m = re.fullmatch(r"(\d+)(min|s)", x)
-        if m:
-            return int(m.group(1)) * (60 if m.group(2) == "min" else 1)
-        m = re.fullmatch(r"(\d+):(\d+)", x)
-        return int(m.group(1)) * 60 + int(m.group(2)) if m else 0
-
-    total = 0
-    for tok in re.findall(r"\d+x\([^)]*\)|\S+", spec):
-        m = re.fullmatch(r"(\d+)x\((.*)\)", tok)
-        if m:
-            total += int(m.group(1)) * sum(tsec(t) for t in re.findall(r"time:([0-9:]+(?:min|s)?)", m.group(2)))
-        else:
-            t = re.search(r"time:([0-9:]+(?:min|s)?)", tok)
-            if t:
-                total += tsec(t.group(1))
-    return total / 60
-
-
 def check_workout_hr(title: str, spec: str, sport: str, root: Path = ROOT) -> list[str]:
     """HR targets in an @workout spec must fit the highest zone named in the title (zones.md).
 
@@ -175,11 +155,12 @@ def check_workout_hr(title: str, spec: str, sport: str, root: Path = ROOT) -> li
     top = f"Z{max(int(n) for n in named)}"
     try:
         _, ceiling = zones.band(top, sport, root)
-    except (KeyError, ValueError, OSError):
+        steps = workout.parse(spec).flat()
+    except (KeyError, ValueError, OSError):   # WorkoutError is a ValueError; check_workout_specs reports it
         return []
     # steps < 60s (strides, Bergsprints) may go above the ceiling
-    ranges = [(int(a), int(b)) for d, a, b in re.findall(r"(?:time:([0-9:]+(?:min|s)?))?@hr:(\d+)-(\d+)", spec)
-              if not (d and d.endswith("s") and not d.endswith("min") and int(d[:-1]) < 60)]
+    ranges = [r for r in dict.fromkeys((int(s.low), int(s.high)) for s in steps if s.alert == "hr"
+                                       and not (s.goal == "time" and s.amount < 60))]
     out = []
     if top == "Z1" and not ranges:
         out.append(f'"{title}": Z1 @workout has no hr alert (zones.md: Recovery hr:125-138)')
@@ -210,7 +191,11 @@ def check_workout_specs(week: plan.Week) -> list[str]:
             if not spec.startswith(f"@workout {e.kind} "):
                 out.append(f'{d.date}: {e.kind} "{e.title}" @workout sport is not "{e.kind}"')
                 continue
-            sm = _workout_minutes(spec)
+            try:
+                sm = workout.parse(spec).minutes()
+            except workout.WorkoutError as err:
+                out.append(f'{d.date}: {e.kind} "{e.title}" @workout unparseable: {err}')
+                continue
             if e.minutes and abs(sm - e.minutes) > max(3, 0.1 * e.minutes):
                 out.append(f"{d.date}: {e.kind} @workout spec ~{sm:.0f}min vs plan {e.minutes}min")
             out.extend(f"{d.date}: {e.kind} {h}" for h in check_workout_hr(e.title, spec, e.kind))

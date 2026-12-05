@@ -36,6 +36,8 @@ usage: training <command> [args]
   lint         plan lint findings (used by check)
   race         race prediction: profile (GPX/terrain, pacing) | trend | lint
   route        GPX route via BRouter: waypoints (lat,lon|home ... --loop) | --auto --duration M --gain HM --prefer forest
+  garmin       Garmin Personal API: pull (original activity .fit -> data.garmin_dir)
+  workout      export (week @workout lines -> FIT workout files for Garmin watches)
 EOF
 }
 

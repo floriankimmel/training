@@ -5,6 +5,7 @@ COMMANDS: dict[str, str] = {
     "config": "training.config",
     "dashboard": "training.dashboard",
     "decoupling": "training.decoupling",
+    "garmin": "training.garmin",
     "insights": "training.insights",
     "lint": "training.lint",
     "plangate": "training.plangate",
@@ -15,6 +16,7 @@ COMMANDS: dict[str, str] = {
     "schedule": "training.schedule.cli",
     "verify": "training.verify",
     "view": "training.view",
+    "workout": "training.workout_fit",
     "zones": "training.zones",
 }
 

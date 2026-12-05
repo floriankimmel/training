@@ -7,7 +7,8 @@
     edit   <id> [--title T] [--notes N]
     done   <id>
     rm     <id>
-    sync   [--week WW-YYYY] [--dry-run]                 mirror the week plan (default: latest week)
+    sync   [--week WW-YYYY] [--dry-run]                 mirror the week plan (default: latest week);
+                                                       workout.export = true also mirrors FIT workouts (ADR 0005)
 
 Exit codes: 0 ok · 1 sync --dry-run found differences · 2 usage · 3 backend error.
 """
@@ -18,7 +19,7 @@ import json
 import sys
 from datetime import date, timedelta
 
-from .. import plan
+from .. import config, plan, workout_fit
 from . import BackendError, Task, backend, tag
 from . import sync as sync_mod
 
@@ -36,6 +37,23 @@ def _week(arg: str | None) -> plan.Week:
     if week is None:
         raise SystemExit(f"training schedule: trainings/week-{w:02d}-{y}.md not found")
     return week
+
+
+def _export_workouts(week: plan.Week, dry_run: bool) -> int:
+    """workout.export = true: mirror the week's @workout lines as FIT files too. 0 ok / in sync,
+    1 dry-run differences, 2 unparseable spec (nothing written; the task sync still runs)."""
+    if not config.get("workout.export"):
+        return 0
+    out = workout_fit.export_dir()
+    d, errors = workout_fit.export_week(week, out, dry_run)
+    for err in errors:
+        print(f"workout export: {err}", file=sys.stderr)
+    if errors:
+        return 2
+    if d:
+        print(f"W{week.week:02d} {week.year} workouts{' (pending)' if dry_run else ''}:")
+        print("\n".join(d.lines(out)))
+    return 1 if d and dry_run else 0
 
 
 def _print(tasks: list[Task], as_json: bool) -> None:
@@ -119,9 +137,10 @@ def main(argv: list[str]) -> int:
             print(f"deleted #{a.id}")
         elif a.cmd == "sync":
             week = _week(a.week)
+            rc = _export_workouts(week, a.dry_run)
             if be.name == "markdown":
                 print("schedule.backend = markdown: the week plan is the schedule, nothing to sync")
-                return 0
+                return rc
             if week.legacy:
                 print(f"week-{week.week:02d}-{week.year}.md is a Legacy-Plan — not synced", file=sys.stderr)
                 return 2
@@ -130,13 +149,14 @@ def main(argv: list[str]) -> int:
             label = f"W{week.week:02d} {week.year} ({be.name})"
             if not d:
                 print(f"{label}: schedule matches plan")
-                return 0
+                return rc
             if a.dry_run:
                 print(f"{label}: {len(d.lines())} change(s) pending")
                 print("\n".join(d.lines()))
                 return 1
             print(f"{label}:")
             print("\n".join(sync_mod.apply(d, be)))
+            return rc
     except BackendError as e:
         print(f"training schedule: {e}", file=sys.stderr)
         return 3
