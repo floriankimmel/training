@@ -17,6 +17,8 @@ from . import course
 MARKER = "<!-- race-prediction v1 -->"
 DIR = "race-predictions"
 FILENAME_RE = re.compile(r"race-prediction-([a-z0-9]+(?:-[a-z0-9]+)*)-week-(\d{2})-(\d{4})\.md")
+# Lenient (legacy names, any case/digits in slug, 1-2 digit week): for readers listing files, not for the lint.
+NAME_RE = re.compile(r"race-prediction-(.+?)-week-(\d+)-(\d{4})\.md")
 H1_RE = re.compile(r"# Race Prediction — (.+) — W(\d{2}) (\d{4})")
 SECTIONS = ["Eckdaten", "Prognose", "Fitness-Basis", "Streckenprofil", "Pacing-Plan",
             "Verpflegung", "Trend", "Trainingslücken"]
@@ -44,6 +46,12 @@ KM_TOL = 0.1
 def secs(t: str) -> int:
     h, m, s = (int(x) for x in t.split(":"))
     return h * 3600 + m * 60 + s
+
+
+def parse_name(name: str) -> tuple[str, int, int] | None:
+    """`race-prediction-<slug>-week-WW-YYYY.md` -> (slug, week, year); None if the name does not fit."""
+    m = NAME_RE.fullmatch(name)
+    return (m.group(1), int(m.group(2)), int(m.group(3))) if m else None
 
 
 @dataclass

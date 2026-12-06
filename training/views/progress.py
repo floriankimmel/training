@@ -12,14 +12,13 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from .. import benchmarks, decoupling, feldtest, insights, pace, zones
+from .. import benchmarks, decoupling, feldtest, insights, pace, prediction, zones
 from ..view import RANGE_DAYS, range_days
 
 BLOCKS = 7                        # 28-day blocks for the Aerobe-Effizienz table (block 6 = ~6 months ago)
 COMPARE_ZONES = ("Z1", "Z2", "Z3")
 DECOUPLING_FALLBACK_DAYS = 365
 INSIGHT_MIN_MONTHS = 3            # the efficiency verdict compares against prior months; short ranges still need them
-_PRED = re.compile(r"week-(\d+)-(\d{4})\.md$")
 
 
 def md_tables(md: str, heading: str) -> list[dict]:
@@ -51,13 +50,13 @@ def predictions(root: Path) -> list[dict]:
         return []
     items = []
     for p in d.glob("*.md"):
-        m = _PRED.search(p.name)
+        m = prediction.parse_name(p.name)
         text = p.read_text(encoding="utf-8")
         race = re.search(r"^\*Race:\s*(.+?)\*\s*$", text, re.M)
         rdate = re.search(r"^\*Race Date:\s*(.+?)\*\s*$", text, re.M)
         title = re.search(r"^# (.+)$", text, re.M)
-        items.append({"file": f"race-predictions/{p.name}", "year": int(m.group(2)) if m else 0,
-                      "week": int(m.group(1)) if m else 0, "race": race.group(1) if race else None,
+        items.append({"file": f"race-predictions/{p.name}", "year": m[2] if m else 0,
+                      "week": m[1] if m else 0, "race": race.group(1) if race else None,
                       "raceDate": rdate.group(1) if rdate else None, "title": title.group(1) if title else p.stem,
                       "text": text})
     return sorted(items, key=lambda i: (i["year"], i["week"]), reverse=True)

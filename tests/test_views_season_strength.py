@@ -224,3 +224,9 @@ def test_strength_planned_vs_done(tmp_path, seed_db):
     assert tw["2026-11-23"]["done"] is True and tw["2026-11-24"]["done"] is False
     assert out["lastByTag"][0]["tag"] == "1" and out["lastByTag"][0]["daysAgo"] == 6
     assert out["current"]["lo"] == 5 and out["next"]["week"] == 7
+
+
+def test_prediction_parse_name():
+    from training import prediction
+    assert prediction.parse_name("race-prediction-lindkogel-trail-week-47-2025.md") == ("lindkogel-trail", 47, 2025)
+    assert prediction.parse_name("notes.md") is None
