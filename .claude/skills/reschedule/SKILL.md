@@ -29,6 +29,8 @@ User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "res
 - Einheit (`### …` samt Body inkl. `@workout`-Zeile) unter den neuen Tages-Header verschieben
 - Abgesagt: Header durchstreichen `### ~~Titel — 45min~~ 🏃` → Task wird gelöscht
 - Weekly Summary Tabelle + Tages-Kommentare anpassen (z.B. "Montag = ..." → "Dienstag = ...")
+- Verschieben entlang der Block-Grenzen des Plans: ein Block = `### …`-Header bis zum nächsten `###` oder `## <Weekday>, YYYY-MM-DD`. Mit dem Edit-Tool: Block als `old_string` beim alten Tag entfernen, dann unter dem neuen `## …`-Tages-Header einfügen. Kein Inline-`python3 - <<EOF` mit `s.index(...)`/`assert` (bricht bei kleinsten Textabweichungen).
+- Nach **jedem** Edit am Plan: `training schedule sync --week KW-YEAR --dry-run` laufen lassen und prüfen, dass nur die erwarteten `update`s kommen. Erst danach der nächste Edit.
 
 **Schedule:**
 ```bash
