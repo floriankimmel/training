@@ -217,7 +217,7 @@ training check
 | `training zones` | HR zones from `athlete/zones.md` |
 | `training schedule` | to-do app mirror of the week plan: `list` · `find` · `add` · `move` · `edit` · `done` · `rm` · `sync` |
 | `training lint` | plan lint findings (used by `check`) |
-| `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing) · `trend` · `lint` (template v1) |
+| `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing, terrain effort + g KH per section) · `trend` · `lint` (template v1) |
 | `training route` | GPX route via BRouter → `athlete/routes/<name>.gpx` (import into Komoot / watch apps): waypoints (`lat,lon` or `home` = `route.home`, `--loop`), or `--auto --duration 60 --gain 150 --prefer forest` = loop from goals (OSM forest, DB pace); `route` skill |
 | `training garmin` | `pull`: original activity `.fit` files from the Garmin Personal API → `data.garmin_dir` (opt-in `garmin.pull`; [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)) |
 | `training workout` | `export`: week plan `@workout` lines → FIT workout files for Garmin watches (`GARMIN/NewFiles/`; also on `schedule sync` when `workout.export = true`) |

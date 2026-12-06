@@ -6,7 +6,8 @@ Copernicus GLO-90); only the course coordinates leave the machine, never athlete
 
 Pacing model: flat pace x Minetti energy-cost ratio per 25 m step (grade from the smoothed
 profile). Downhill gain is capped (DOWNHILL_FLOOR): trail descents are never run at the
-metabolic optimum. Two scenarios = two flat paces, same model.
+metabolic optimum. Two scenarios = two flat paces, same model. Effort per section
+(power-hike / hold effort / brake) from its steepest sustained 200 m.
 """
 from __future__ import annotations
 
@@ -27,6 +28,10 @@ MAX_SEGMENT_KM = 5.0     # longer segments are split evenly
 MIN_SEGMENT_M = 300.0    # shorter segments merge into their neighbour
 GRADE_CLIMB = 0.03       # net grade >= 3 % = Anstieg, <= -3 % = Abstieg
 FLAT_HM_PER_KM = 15      # GLOSSARY "Flacher Lauf"
+GRADE_WINDOW_M = 200.0   # steepest grade = sustained over 200 m (not a single GPS spike)
+HIKE_GRADE = 0.12        # sustained climb >= 12 % = power-hike (race-prediction skill rule)
+EFFORT_GRADE = 0.06      # climb >= 6 % = hold effort (HR), not pace
+STEEP_DESCENT = 0.10     # descent >= 10 % = brake, save the quads
 SYNTHETIC = "Race-Datei (geschätzt)"
 
 ElevationLookup = Callable[[list[tuple[float, float]]], list[float]]
@@ -246,6 +251,25 @@ def seconds(p: Profile, a: int, b: int, flat_pace_s: float) -> float:
         dx = p.dists[k + 1] - p.dists[k]
         t += dx / 1000 * flat_pace_s * gap_factor((p.eles[k + 1] - p.eles[k]) / dx if dx else 0.0)
     return t
+
+
+def steepest(p: Profile, a: int, b: int, window_m: float = GRADE_WINDOW_M) -> tuple[float, float]:
+    """(steepest climb, steepest descent) grade sustained over `window_m` within steps a..b."""
+    w = max(1, min(round(window_m / STEP_M), b - a))
+    grades = [(p.eles[k + w] - p.eles[k]) / (p.dists[k + w] - p.dists[k]) for k in range(a, b - w + 1)] or [0.0]
+    return max(0.0, max(grades)), min(0.0, min(grades))
+
+
+def effort(up: float, down: float) -> str:
+    """Terrain effort per section from its steepest sustained grades (pre-fills the Taktik cell)."""
+    parts = []
+    if up >= HIKE_GRADE:
+        parts.append(f"Power-Hike ab {HIKE_GRADE * 100:.0f} % (max {up * 100:.0f} %)")
+    elif up >= EFFORT_GRADE:
+        parts.append(f"bergauf Effort statt Pace halten (max {up * 100:.0f} %)")
+    if down <= -STEEP_DESCENT:
+        parts.append(f"bergab kontrolliert, Quads schonen (max {-down * 100:.0f} %)")
+    return " · ".join(parts) or "gleichmäßig laufen"
 
 
 def parse_pace(s: str) -> float:

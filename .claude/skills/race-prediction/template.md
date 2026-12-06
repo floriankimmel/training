@@ -46,6 +46,11 @@
 
 - <g KH/h nach athlete/fueling.md, Zeitpunkte, Getränk>
 
+<!-- Nur Rennen > 90 min: Tabelle aus `training race profile` einfügen (g KH pro Abschnitt, Zeiten = Konservativ). Kürzer: Tabelle weglassen. -->
+| Abschnitt | km | Ankunft (Konservativ) | g KH | Σ g KH |
+|---|---|---|---|---|
+| <n Typ> | <a–b> | <H:MM:SS> | <g> | <Σ g> |
+
 ## Trend
 
 | Woche | Konservativ | Ambitioniert | Δ Ambitioniert |

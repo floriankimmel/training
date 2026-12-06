@@ -28,8 +28,8 @@ Paths are relative to the engine repo root. `training` = `bin/training` (or `db/
 Course file convention: `athlete/races/<race-file-stem>.gpx` (save a GPX the user provides there, commit in the athlete repo).
 
 ```bash
-training race profile athlete/races/<race>.gpx --auto          # GPX (elevation gaps filled from terrain data)
-training race profile --distance <km> --gain <hm> --auto       # no GPX: values from the race file
+training race profile athlete/races/<race>.gpx --auto [--carbs 60]     # GPX (elevation gaps filled from terrain data)
+training race profile --distance <km> --gain <hm> --auto [--carbs 60]  # no GPX: values from the race file
 ```
 
 - **Fehlende Höhendaten**: GPX points without `<ele>` are filled from terrain data (Copernicus DEM via
@@ -70,11 +70,18 @@ Copy [template.md](template.md) to the target file and replace every `<…>`:
   `athlete/athlete.md` → Coaching style.
 - **Fitness-Basis**: Pace-in-Zone bullets + longest run and weekly vert (last 4 weeks) vs. race
   demand + ACWR/Form/readiness from `training report`. Taper effect only from data (RHR down, HRV up).
-- **Pacing-Plan**: rows from the profile output; fill **Zone** (Anstieg = upper scenario zone, Flach
-  = scenario zone, Abstieg = one lower) and **Taktik** (power-hike from > 12 % or HR above the cap,
-  descent rule, fuel/aid station, where to push). Never change the pace/time cells.
+- **Pacing-Plan** (terrain-aware per section): rows from the profile output. **Zone** is pre-filled
+  with `--auto` (Flach/Wellig = scenario zones, Anstieg one up, Abstieg one down), else fill it by the
+  same rule. **Taktik** starts with the terrain effort from the steepest 200 m of the section
+  (`Power-Hike ab 12 %` · `bergauf Effort statt Pace halten` ≥ 6 % · `bergab kontrolliert` ≥ 10 %
+  down · `gleichmäßig laufen`) — keep it, append HR-cap rule, aid station, where to push. Synthetic
+  profile (no GPX): the effort is a guess from the average, say so. Never change the pace/time cells.
 - **Verpflegung**: per `athlete/fueling.md`; < 60 min water only, 60–90 min optional 1 gel,
-  > 90 min g/h plan with times. Race-fuel rehearsal note if not yet trained.
+  > 90 min g/h plan. Races > 90 min: the profile output has a `## Verpflegung` table (g KH per
+  section, timed on the conservative splits, Σ rounded to 5 g) — paste it under the bullets. Rate =
+  `--carbs G` (g KH/h, default 60 = fueling.md long-run rate; 90 only if rehearsed in long runs).
+  Bullets: rate, powder per hour (fueling.md dosing), where to refill (aid stations), take carbs on
+  climbs/flat, not on steep descents. Race-fuel rehearsal note if not yet trained.
 - **Trend**: write the file first, then `training race trend "<Rennen>"` and paste its rows
   (it reads all template files of that race incl. this one; Δ = Ambitioniert vs. previous prediction).
 - **Trainingslücken**: the 1–3 biggest limiters (long run, vert, threshold data, fueling) + concrete

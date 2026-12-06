@@ -145,8 +145,8 @@ def test_rendered_tables_pass_lint_once_filled():
         "## Prognose", blocks["Prognose"].replace("TODO", "Z3 (≤160)"), "**Empfehlung:** Konservativ.", "",
         "## Fitness-Basis", "", "- x", "",
         "## Streckenprofil", blocks["Streckenprofil"],
-        "## Pacing-Plan", blocks["Pacing-Plan"].replace("TODO | TODO", "Z2 | locker"), "",
-        "## Verpflegung", "", "- 60 g/h", "",
+        "## Pacing-Plan", blocks["Pacing-Plan"].replace("| TODO |", "| Z2 |"), "",
+        "## Verpflegung", blocks["Verpflegung"], "",
         "## Trend", "", prediction.HEADERS["Trend"], "|---|---|---|---|", f"| W49 2026 | {k} | {a} | — |", "",
         "## Trainingslücken", "", "- y", ""])
     assert prediction.check(md, "race-prediction-test-hm-week-49-2026.md") == []
@@ -169,9 +169,47 @@ def test_zone_paces_without_data(seed_db):
 
 def test_auto_paces_band_by_duration():
     zp = {"Z1": (390.0, ""), "Z2": (375.0, ""), "Z3": (360.0, ""), "Z4": (345.0, "")}
-    cons, amb, notes = race.auto_paces(course.synthetic(10, 0), zp)        # ~1 h -> Z3/Z4
-    assert (cons, amb) == (360.0, 345.0) and "Z3" in notes[0]
-    cons, amb, _ = race.auto_paces(course.synthetic(42.2, 0), zp)         # > 2:30 -> Z1/Z2
-    assert (cons, amb) == (390.0, 375.0)
+    cons, amb, notes, zones = race.auto_paces(course.synthetic(10, 0), zp)  # ~1 h -> Z3/Z4
+    assert (cons, amb, zones) == (360.0, 345.0, ("Z3", "Z4")) and "Z3" in notes[0]
+    cons, amb, _, zones = race.auto_paces(course.synthetic(42.2, 0), zp)   # > 2:30 -> Z1/Z2
+    assert (cons, amb, zones) == (390.0, 375.0, ("Z1", "Z2"))
     zp["Z2"] = (386.0, "")
     assert race.auto_paces(course.synthetic(42.2, 0), zp)[1] == 380.0     # min spread 10 s/km
+
+
+# ------------------------------------------------------------------ terrain effort + carbs per section
+
+def test_steepest_and_effort():
+    up_down = [100 + 15 * min(k, 40 - k) for k in range(41)]    # ~13.5 % up, then down
+    p = course.from_gpx(_gpx(LINE, up_down), lambda c: [])
+    up, down = course.steepest(p, 0, len(p.dists) - 1)
+    assert up > course.HIKE_GRADE and down < -course.STEEP_DESCENT
+    assert course.effort(up, down).startswith("Power-Hike ab 12 %")
+    assert "bergab kontrolliert" in course.effort(up, down)
+    assert course.effort(0.08, 0.0).startswith("bergauf Effort")
+    assert course.effort(0.02, -0.03) == "gleichmäßig laufen"
+
+
+def test_section_zone_by_kind():
+    assert race.section_zone("Flach", ("Z2", "Z3")) == "Z2–Z3"
+    assert race.section_zone("Anstieg", ("Z2", "Z3")) == "Z3–Z4"
+    assert race.section_zone("Abstieg", ("Z1", "Z2")) == "Z1"
+
+
+def test_carb_rows_sum_matches_rate():
+    rows = race.carb_rows([("1 Anstieg", "0.0–5.0", 2400.0), ("2 Abstieg", "5.0–10.0", 3900.0),
+                           ("3 Flach", "10.0–20.0", 7200.0)], 60)
+    assert [r.split(" | ")[3:] for r in rows] == [["40", "40 |"], ["25", "65 |"], ["55", "120 |"]]
+
+
+def test_short_race_has_no_carb_table():
+    assert "## Verpflegung" not in race.render(course.synthetic(10, 50), 6 * 60, 5 * 60 + 40)
+
+
+def test_carb_table_lint():
+    table = "\n".join([prediction.CARBS_HEADER, "|---|---|---|---|---|",
+                        "| 1 Flach | 0.0–5.0 | 0:29:12 | 30 | 30 |", "| 2 Flach | 5.0–10.0 | 0:58:25 | 30 | 60 |"])
+    md = GOOD.replace("- Unter 60 min: nur Wasser, kein Gel\n", "- 60 g/h\n\n" + table + "\n")
+    assert prediction.check(md, NAME) == []
+    assert any("Σ g KH must be 60" in h for h in prediction.check(md.replace("| 30 | 60 |", "| 30 | 70 |"), NAME))
+    assert any("Ankunft 0:29:00" in h for h in prediction.check(md.replace("| 0:29:12 | 30", "| 0:29:00 | 30"), NAME))

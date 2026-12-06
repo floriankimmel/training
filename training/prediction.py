@@ -34,6 +34,8 @@ HEADERS = {
     "Pacing-Plan": "| Abschnitt | km | Konservativ | Ambitioniert | Zone | Taktik |",
     "Trend": "| Woche | Konservativ | Ambitioniert | Δ Ambitioniert |",
 }
+# Optional table in ## Verpflegung (races > 90 min): g KH per section, timed on the conservative splits.
+CARBS_HEADER = "| Abschnitt | km | Ankunft (Konservativ) | g KH | Σ g KH |"
 TIME_RE = re.compile(r"\d+:[0-5]\d:[0-5]\d")
 PACE_RE = re.compile(r"\d+:[0-5]\d/km")
 KM_RE = re.compile(r"(\d+(?:\.\d+)?)–(\d+(?:\.\d+)?)")
@@ -225,6 +227,11 @@ def check(md: str, name: str | None = None) -> list[str]:
             if len(r) == 6 and (not re.search(r"\bZ[1-5]\b", r[4]) or not r[5]):
                 out.append(f"## Pacing-Plan {r[0]}: Zone (Z1..Z5) and Taktik required")
 
+    # ---- Verpflegung (optional table)
+    head, carbs = table(doc.sections.get("Verpflegung", ""))
+    if head:
+        out += _check_carbs(head, carbs, prof, plan)
+
     # ---- Trend
     trend = tables.get("Trend", [])
     for r in trend:
@@ -238,6 +245,29 @@ def check(md: str, name: str | None = None) -> list[str]:
             out.append(f"## Trend: row for {me} missing")
         elif len(row) == 4 and (row[1], row[2]) != (course.fmt_time(goal["Konservativ"]), course.fmt_time(goal["Ambitioniert"])):
             out.append(f"## Trend {me}: times must equal ## Prognose")
+    return out
+
+
+def _check_carbs(head: str, rows: list[list[str]], prof: list[list[str]], plan: list[list[str]]) -> list[str]:
+    if head != CARBS_HEADER:
+        return [f"## Verpflegung: table header must be '{CARBS_HEADER}' (found {head!r})"]
+    if not rows:
+        return ["## Verpflegung: table has no rows"]
+    out: list[str] = []
+    if prof and [(r[0], r[1]) for r in rows] != [(r[0], r[1]) for r in prof]:
+        out.append("## Verpflegung: Abschnitt/km columns must match ## Streckenprofil")
+    arrivals = [m.group(2) for r in plan if len(r) == 6 and (m := SPLIT_RE.fullmatch(r[2]))]
+    total = 0
+    for i, r in enumerate(rows):
+        if len(r) != 5 or not TIME_RE.fullmatch(r[2]) or not r[3].isdigit() or not r[4].isdigit():
+            out.append(f"## Verpflegung row {r[0] if r else '?'}: expected 'H:MM:SS | <g> | <Σ g>'")
+            break
+        if i < len(arrivals) and r[2] != arrivals[i]:
+            out.append(f"## Verpflegung {r[0]}: Ankunft {r[2]} ≠ Pacing-Plan Konservativ {arrivals[i]}")
+        total += int(r[3])
+        if int(r[4]) != total:
+            out.append(f"## Verpflegung {r[0]}: Σ g KH must be {total}")
+            break
     return out
 
 
