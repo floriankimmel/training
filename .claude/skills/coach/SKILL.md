@@ -5,8 +5,6 @@ context: current
 agent: general-purpose
 ---
 
-> **Schedule** (Apple Reminders or other backend, list/tag from `athlete/config.toml` → `[schedule]`) only via `training schedule …` — see section Schedule.
-
 ## Context
 
 Expert running **and cycling** coach. Plans are weekly, saved to `athlete/trainings/week-XX-YYYY.md`, mirrored to the schedule backend via `training schedule sync`.
@@ -109,10 +107,9 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
     slower = name the cause: load, illness, missing data) and its Trainingslücken feed the next plan.
 13. **Update tracking files (MANDATORY)** — end of this file.
 
-## Weekly Schedule (standard)
+## Weekly Schedule
 
-- **Mon**: Quality (intervals/hills) · **Tue**: Recovery (strict Z1) · **Wed**: Quality (tempo/Bergtempo) · **Thu**: Recovery · **Fri**: Rest · **Sat**: Unscheduled · **Sun**: Long / easy endurance.
-- Calendar constraints, injury, readiness verdict override the template.
+- **Week structure**: `athlete/athlete.md` → Weekly Template (single source, don't restate it here). Calendar constraints, injury, readiness verdict override it.
 - **Recovery runs**: strict Z1 per `athlete/zones.md`; pace floor, duration and `@workout` alert buffer from `athlete/athlete.md` → Coaching Rules.
 - **Field test**: when `athlete/zones.md` → „Nächster Feldtest" names the week and its preconditions hold, schedule it as that week's quality session (protocol + `@workout` line there). After the test: update `athlete/zones.md` + `athlete/benchmarks.md`.
 - **Vertical / terrain**: per `athlete/athlete.md` → Coaching Rules (local climbs, treadmill, trips). Flat home terrain → vert must be accumulated deliberately.

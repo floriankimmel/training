@@ -15,7 +15,7 @@
   **Agents without native skill support (e.g. Codex):** when a request matches a skill's `description` (e.g. "Onboarding", "Plan mir die Woche", "Wie war mein Lauf"), read `.claude/skills/<name>/SKILL.md` and follow it.
   **Neu geklontes Repo / kein `athlete/` / "Onboarding starten"** → `onboarding` skill first.
 - `athlete/config.toml` — **athlete settings**: timezone, `.fit` folder, schedule backend + list/tag (`reminders` | `markdown`), weekend-check calendars, dashboard deploy host. Read: `db/.venv/bin/python -m training config <key>` (Python: `training.config`). Never hardcode these in engine or skills.
-- `athlete/zones.md` — **HR zones (single source of truth)** — Laufen + Rad (provisional) tables
+- `athlete/zones.md` — **HR zones + hrMax (single source of truth)** — Laufen + Rad (provisional) tables. Never duplicate values elsewhere; after a test edit ONLY this file.
 - `GLOSSARY.md` — canonical terms (Schwelle = Z3, Tempo = Z3/Z4 only, Z2-Block, Einheit) — use these words in plans/feedback
 - `athlete/athlete.md` — athlete profile, goals, equipment, data rules
 - `athlete/STATUS.md` — short snapshot (where am I now, <60 lines) · `athlete/STATUS-log.md` — dated history (append on top)
@@ -30,14 +30,10 @@
 - `athlete/trainings/week-XX-YYYY.md` — weekly plans · `athlete/feedback/feedback-XX-YYYY.md` — session feedback
 - `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md` — **Race Prediction** (race-prediction skill, every coach run): fixed template `.claude/skills/race-prediction/template.md`, `training race lint` enforces it; `training race profile` = course profile (GPX, missing elevation from terrain data) + grade-adjusted pacing. Course GPX: `athlete/races/<race>.gpx`.
 - `dashboard/` — **Training-Dashboard** (Astro + React, Board-Stil): Kalender, Woche, PMC, Erholung, Körper … Start: `make dashboard` (= `db/.venv/bin/python -m training dashboard`, Port 1600, Tailnet `https://<host>.ts.net:1600`). Read-only Kopie auf dem Pi: `make deploy` (`https://withalm.<tailnet>.ts.net:1600`). Jeder Screen = `training/views/<screen>.py` (`python -m training view <screen>`), keine Domain-Logik in TS (ADR 0001). Siehe `dashboard/README.md`.
-- **Data source**: `.fit` files only (offline): HealthFit export, opt-in Garmin Personal API download (`training garmin pull`, [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)). No Tredict / Strava / Runalyze / MCP. Garmin owners: `workout.export = true` writes the week's `@workout` lines as FIT workouts on every `schedule sync`. DB sync: `scripts/auto-import.sh`, daily via Paperclip (see `scripts/PAPERCLIP-SYNC.md`).
-- **Load/readiness/outcome**: `db/.venv/bin/python -m training report` (TRIMP, ACWR, Monotonie/Strain, Readiness gate, Aerobe Effizienz = Pace in Zone Z1, Körpergewicht-Trend, Aerobe Entkopplung 28d) — coach runs it before planning.
-- **Plan-Gate**: `db/.venv/bin/python -m training plangate [--week WW-YYYY]` — drafted plan vs. caps (run min ≤ +10 % vs. last week, projected ACWR ≤ 1.3); coach runs it before output, exit 1 = FAIL.
-- **Aerobe Entkopplung**: `db/.venv/bin/python -m training decoupling [--date YYYY-MM-DD]` — Pa:HR drift for runs ≥ 60 min; feedback uses it on long runs.
-- **Abgehakt ≠ trainiert**: `db/.venv/bin/python -m training verify [--days N]` — ticked-off run/bike/Kraft reminders without a recorded activity. Runs daily in `scripts/auto-import.sh`; coach + feedback treat a GAP as not trained.
-- **Planning time**: coach plans **Monday morning** (Paperclip „Weekly Training Plan (Mon 06:30)" + reminder „👟 Training Planen" Mo 06:30), never Sunday evening — Sunday runs often land after 21:00 and the `.fit` import lags.
-- **Nutrition**: `nutrition_daily` (Vita Fit via Apple Health, from 2026-11-25; keyed by the day eaten = `Vortag` in the metrics heading) — energy balance, protein g/kg, carbs around long runs. Queries in `db/README.md` → Nutrition. No row = not logged, never assume 0.
-- **Objective analysis**: query `db/training.duckdb` (DuckDB) for real pace/HF/vert trends instead of guessing. Terrain-robust metric = **Pace in Zone** (`training/pace.py`, zones from `athlete/zones.md` via `training/zones.py`; see GLOSSARY.md).
+- **Data source**: `.fit` only — HealthFit export, opt-in Garmin pull (`training garmin pull`, [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)). No Tredict / Strava / Runalyze / MCP. Daily DB sync: `scripts/auto-import.sh` via Paperclip (`scripts/PAPERCLIP-SYNC.md`).
+- **`training` CLI** — `db/.venv/bin/python -m training <cmd> --help`: `report` (load, readiness, Aerobe Effizienz, weight), `plangate`, `decoupling`, `verify` (Abgehakt ≠ trainiert), `schedule`, `workout`, `race`, `lint`. When/how to use them → coach + feedback skill.
+- **Nutrition**: `nutrition_daily` (Vita Fit) — queries in `db/README.md` → Nutrition. No row = not logged, never 0.
+- **Objective analysis**: query `db/training.duckdb`, never guess. Terrain-robust metric = **Pace in Zone** (GLOSSARY.md).
 
 ## Maintenance Contract (keep living docs fresh)
 
@@ -76,9 +72,3 @@ Abflug- und Rückflugtag (letzterer, wenn die Kalender-Notes departure/return/R�
 sind automatisch erlaubt. Für jeden anderen bewussten Ausnahme-Tag den Marker
 `<!-- lint-allow: kraft-travel — Grund -->` irgendwo in den Tagesabschnitt der
 `athlete/trainings/week-*.md` schreiben. Lint überspringt diesen Tag dann dauerhaft & still.
-
-## Athlete Capacity & Zones
-
-> hrMax + zones: **Single source of truth: [`athlete/zones.md`](athlete/zones.md).** Do NOT duplicate values here.
-> Read `athlete/zones.md` for the zone table and workout target rules. After a lactate test,
-> edit ONLY `athlete/zones.md`.
