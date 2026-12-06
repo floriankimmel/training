@@ -56,7 +56,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    ```
 5. **Last week's data** (HealthFit, offline). `parse_fit.py` is in the feedback skill dir:
    ```bash
-   PARSER=config/claude/skills/feedback/parse_fit.py
+   PARSER=.claude/skills/feedback/parse_fit.py
    python3 "$PARSER" --from <lastMon> --to <lastSun> --sport Laufen --no-series   # or --sport Rad
    python3 "$PARSER" --date <YYYY-MM-DD> --sport Laufen --step 1                 # key session, dense series
    ```
