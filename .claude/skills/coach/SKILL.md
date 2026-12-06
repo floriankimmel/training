@@ -192,7 +192,7 @@ Komplett frei.
 
 ## Update Tracking Files (MANDATORY, same commit as the plan)
 
-- **`athlete/STATUS.md`** — overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks) incl. one line `Race Prediction WNN: <Konservativ> / <Ambitioniert> (Δ <±M:SS>)` from step 12. The readiness line names the `report` run date and its `latest metrics day` (`Readiness DD.MM. (Metriken bis DD.MM.)`), never an older value; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
+- **`athlete/STATUS.md`** — `Last updated` line = date + max ~10 words (lint ≤ 120 chars), detail goes to the log. **Delete resolved Watch-Items** (fixed, superseded, past date) — never mark them "gelöst" and keep them. Overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks) incl. one line `Race Prediction WNN: <Konservativ> / <Ambitioniert> (Δ <±M:SS>)` from step 12. The readiness line names the `report` run date and its `latest metrics day` (`Readiness DD.MM. (Metriken bis DD.MM.)`), never an older value; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
 - **`athlete/plans/build-plan-*.md`** — if a race is active: fill current week's actual-log (actual LR + vert from HealthFit ascent); adjust macro table on shifts.
 - **`athlete/injuries.md`** — new injury/illness/comeback/deload → add/append entry.
 - **`athlete/benchmarks.md`** — race/notable test result → add.

@@ -91,7 +91,7 @@ done
 echo
 echo "== 5. STATUS hygiene (snapshot stays short, history in STATUS-log.md) =="
 MAX_STATUS_LINES=80
-MAX_UPDATED_CHARS=400
+MAX_UPDATED_CHARS=120
 if [ ! -f STATUS-log.md ]; then
   err "STATUS-log.md missing (history lives there)"
 else
