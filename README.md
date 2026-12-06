@@ -165,7 +165,7 @@ training/                   ← engine (this repo, public)
 │   └── schedule/           to-do app seam: Task, backends (Apple Reminders, markdown), sync
 ├── db/                     🦆 DuckDB + .fit importers
 ├── dashboard/              🖥️ Astro + React + Tailwind dashboard
-├── scripts/                auto-import, lint, dashboard deploy, Paperclip routine docs
+├── scripts/                auto-import, lint, dashboard deploy, interval_pace.py (plan vs actual interval pace), Paperclip routine docs
 ├── tests/                  pytest suite
 └── docs/adr/               architecture decision records
 ```
