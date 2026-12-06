@@ -38,6 +38,8 @@ cd ~/"$DEST"
 [ -x db/.venv/bin/python ] || python3 -m venv db/.venv
 db/.venv/bin/python -c "import duckdb, sys; sys.exit(duckdb.__version__ != '$DUCKDB')" 2>/dev/null \
   || db/.venv/bin/pip install -q "duckdb==$DUCKDB"
+# duckdb needs pytz to hand TIMESTAMPTZ values to Python (workout detail view fails without it)
+db/.venv/bin/python -c "import pytz" 2>/dev/null || db/.venv/bin/pip install -q pytz
 
 mkdir -p ~/.config/systemd/user
 cat > ~/.config/systemd/user/training-dashboard.service <<UNIT
