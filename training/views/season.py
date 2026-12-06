@@ -15,7 +15,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from .. import benchmarks, context, injuries, lint, load, pace, plan, zones
+from .. import benchmarks, context, injuries, lint, load, pace, plan, prediction, zones
 from ..view import range_days
 from .dashboard import resting_hr
 from .plan import ACTIVITY_KIND, LOCAL_DAY, NOT_FRAGMENT
@@ -520,14 +520,14 @@ def race_predictions(root: Path) -> list[dict]:
     d = root / "race-predictions"
     out = []
     for p in sorted(d.glob("*.md"), reverse=True) if d.is_dir() else []:
-        m = re.match(r"race-prediction-(.+?)-week-(\d+)-(\d{4})\.md$", p.name)
+        m = prediction.parse_name(p.name)
         md = p.read_text(encoding="utf-8")
         h1 = next((ln.lstrip("# ").strip() for ln in md.splitlines() if ln.startswith("# ")), p.stem)
         pred = (re.search(r"Predicted time:\s*\**\s*(\d+:\d\d(?:\s*[-–]\s*\d+:\d\d)?)", md)
                 or re.search(r"Target\**:?\s*\**\s*(\d+:\d\d(?::\d\d)?)", md))
         out.append({"file": p.name, "title": _plain(h1),
-                    "race": m.group(1).replace("-", " ") if m else p.stem,
-                    "week": int(m.group(2)) if m else None, "year": int(m.group(3)) if m else None,
+                    "race": m[0].replace("-", " ") if m else p.stem,
+                    "week": m[1] if m else None, "year": m[2] if m else None,
                     "prediction": pred.group(1).strip(" *") if pred else None})
     return out
 
