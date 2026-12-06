@@ -117,3 +117,21 @@ _Avoid_: Kraft-Pointer, Kraft marker, strength marker
 **Reisetag**:
 A calendar day on which strength training is not possible. The flying-out day still allows Kraft, and so does the return day when the calendar entry says so.
 _Avoid_: travel day (in German docs), away day
+
+## Plan & prediction
+
+**Workout-Spec**:
+The `@workout run|bike …` line in an Einheit's body that describes its structure (warm-up, intervals, targets). Every run/bike Einheit carries one (lint checks it). `training schedule sync` mirrors it into the schedule backend task; with `workout.export` it is also written as a FIT workout file.
+_Avoid_: workout line, Workout-Notiz
+
+**Schedule-Backend**:
+The to-do app that mirrors the Wochenplan as tasks (`schedule.backend` in `athlete/config.toml`: `reminders` or `markdown`). The Wochenplan is the source, the backend a mirror; only `training schedule …` talks to it.
+_Avoid_: Reminders (as the general term), task list, calendar
+
+**Race Prediction**:
+The weekly, template-bound forecast for a target or reference race: conservative and ambitious finish time, pacing plan per course section, trend against earlier weeks. One file per week in `athlete/race-predictions/`; `training race lint` checks structure and arithmetic. Files without the template marker are legacy and skipped.
+_Avoid_: Rennprognose file, forecast, race plan
+
+**Feldtest**:
+The planned field test that re-measures the threshold. It only runs when the Feldtest-Gate holds: Readiness GREEN, a first Z3 stimulus the week before, and a rest day right before.
+_Avoid_: lactate test (that is the lab test that sets `athlete/zones.md`), time trial
