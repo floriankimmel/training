@@ -8,6 +8,7 @@
 **Geplant**: [From training/trainings/week-[WW]-[YYYY].md]
 **Tatsächliche Ausführung**: [Activity breakdown from HealthFit FIT parse]
 **Persönliches Empfinden**: [If provided via arguments]
+**Start / HF-Quelle**: [HH:MM lokal (aus Dateiname)] · [Verity Sense | nur Handgelenk — Artefakte: …]  ← Pflichtzeile
 
 ### 🎯 **Herzfrequenz-Analyse**
 

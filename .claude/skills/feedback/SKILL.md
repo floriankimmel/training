@@ -21,13 +21,12 @@ See [analysis-guidelines.md](analysis-guidelines.md) for heart rate zones, sessi
   - Filenames: `YYYY-MM-DD-HHMMSS-<Sport> outdoor-<Device>.fit` (e.g. `Laufen`, `Gehen`, `Funktionelles Krafttraining`)
   - Parse with `parse_fit.py` (uses `garmin-fit-sdk`, already installed)
 - **Planned workout**: markdown files in `athlete/trainings/week-[WW]-[YYYY].md`
-- **Ignore Komoot `.fit` files** — only use HealthFit exports. Skip any file whose name/source is Komoot (e.g. contains `komoot`); it duplicates the session with lower-quality data (no HR zones from device). `parse_fit.py` already filters these out of `--list` and parsing.
-- **HR source not detectable from FIT** — athlete wears a Polar Verity Sense (optical forearm band) paired to the Apple Watch over BLE. The Watch aggregates HR and exports as its own stream, so the FIT `device_info` shows only the Watch (no separate sensor entry). You **cannot** tell Watch-wrist vs Verity Sense from the file. Assume Verity Sense unless the HR data shows wrist-optical artifacts (cadence-lock, lag, spikes on cold/sweaty starts).
+- Komoot `.fit` duplicates are ignored; HR source (Verity Sense vs. wrist) is not visible in the FIT → rules: [references/data-sources.md](references/data-sources.md).
 - **NO Tredict / Strava / Runalyze** — everything comes from local FIT files + local training markdown.
 
 ## Output Requirements
 
-- **Write full structured analysis** to `athlete/feedback/feedback-[week]-[year].md`
+- **Write full structured analysis** to `athlete/feedback/feedback-[week]-[year].md` — every entry carries the mandatory line `**Start / HF-Quelle**` (template) and applies the Spätstart malus ([analysis-guidelines.md](analysis-guidelines.md) → Grading Scale)
 - **Output concise summary** in chat
 
 ## Process
@@ -59,6 +58,11 @@ python3 "$SKILL/parse_fit.py" --date $(date +%Y-%m-%d) --sport Radfahren
 ```
 
 Parser output fields (summary, time_in_zone, laps, series, `--step`): [references/parse-fit.md](references/parse-fit.md).
+
+**No `.fit` for the session → stop.** Don't grade, don't write a provisional entry, don't touch STATUS. Tell the athlete the
+export/sync is missing (HealthFit → iCloud, `scripts/auto-import.sh`) and to rerun `feedback` once it is there. Subjective notes
+from the arguments may be saved as a short `(ausstehend: .fit fehlt)` line in the feedback file, without grade.
+Reason: provisional grades got revised after the import (W49/W50) — one commit per revision.
 
 Then:
 
