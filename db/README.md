@@ -157,6 +157,19 @@ freeze re-judges every day.
 db/.venv/bin/python -m training readiness --freeze   # freeze/re-judge without re-importing
 ```
 
+### Critical Speed (critical_speed)
+
+`training race cs [--days 180]` takes the best effort per duration (3, 4, 5, 6, 8, 10, 12, 15, 20 min)
+from outdoor flat runs (activity < 15 hm/km, effort window net grade <= 2 %, no pause), fits
+distance = CS · t + D′ (Theil–Sen) and stores one row per fit day (re-run same day = replace):
+`fit_date` PK, `cs_ms`, `dprime_m`, `r2`, `n_points`, `lookback_days`, `efforts` (`secs:metres` list),
+`fitted_at`. Read by `training race profile` for the D′-Bilanz (GLOSSARY.md: CS, D′).
+
+```sql
+SELECT fit_date, round(1000 / cs_ms) AS cs_s_per_km, round(dprime_m) AS dprime_m, r2, n_points
+FROM critical_speed ORDER BY fit_date DESC LIMIT 5;
+```
+
 ### Deduplication (source-independent)
 
 - activity id = **surrogate BIGINT** (chronological by start_time; dedup does

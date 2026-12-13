@@ -25,6 +25,14 @@ Paths are relative to the engine repo root. `training` = `bin/training` (or `db/
 
 ## 2. Course profile (Streckenprofil)
 
+First refresh Critical Speed / D′ (GLOSSARY.md), fast and idempotent per day:
+
+```bash
+training race cs      # best flat efforts 3–20 min, last 180 days → DuckDB critical_speed
+```
+
+Exit 1 (< 4 best efforts) → no D′-Bilanz this week, say so in Fitness-Basis. Never compute CS/D′ by hand.
+
 Course file convention: `athlete/races/<race-file-stem>.gpx` (save a GPX the user provides there, commit in the athlete repo).
 
 ```bash
@@ -76,6 +84,14 @@ Copy [template.md](template.md) to the target file and replace every `<…>`:
   (`Power-Hike ab 12 %` · `bergauf Effort statt Pace halten` ≥ 6 % · `bergab kontrolliert` ≥ 10 %
   down · `gleichmäßig laufen`) — keep it, append HR-cap rule, aid station, where to push. Synthetic
   profile (no GPX): the effort is a guess from the average, say so. Never change the pace/time cells.
+- **D′-Bilanz** (profile output `## D′-Bilanz (Auszug)`, only when a CS fit exists — numbers come
+  from code, you only word them; HR zones and the HF-Deckel stay as they are):
+  - Fitness-Basis: one bullet with the CS line as printed (CS pace, D′, R², n). R² < 0.9 or CS slower
+    than Pace in Zone Z2 → add "CS unterschätzt (keine harten 3–20-min-Efforts im Fenster)".
+  - Taktik: `Pace halten zu teuer (x % D′)` is pre-filled on climbs — keep it. Append `D′ knapp` /
+    `D′ leer` from the Bewertung column to that section's Taktik (name the scenario).
+  - Empfehlung: Ambitioniert with `D′ leer` anywhere → recommend Konservativ (or say where to back off).
+  - Do not paste the D′ table itself (no extra H2; the lint allows only the template sections).
 - **Verpflegung**: per `athlete/fueling.md`; < 60 min water only, 60–90 min optional 1 gel,
   > 90 min g/h plan. Races > 90 min: the profile output has a `## Verpflegung` table (g KH per
   section, timed on the conservative splits, Σ rounded to 5 g) — paste it under the bullets. Rate =

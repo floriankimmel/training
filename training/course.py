@@ -237,11 +237,15 @@ def segments(p: Profile, min_climb: float = CLIMB_MIN_HM, max_km: float = MAX_SE
 
 # ------------------------------------------------------------------ pacing
 
-def gap_factor(grade: float) -> float:
-    """Minetti (2002) energy cost of running at `grade` relative to flat; downhill floored."""
+def minetti(grade: float) -> float:
+    """Minetti (2002) energy cost of running at `grade` relative to flat (no floor)."""
     i = max(-0.45, min(0.45, grade))
-    c = 155.4 * i**5 - 30.4 * i**4 - 43.3 * i**3 + 46.3 * i**2 + 19.5 * i + 3.6
-    return max(DOWNHILL_FLOOR, c / 3.6)
+    return (155.4 * i**5 - 30.4 * i**4 - 43.3 * i**3 + 46.3 * i**2 + 19.5 * i + 3.6) / 3.6
+
+
+def gap_factor(grade: float) -> float:
+    """Pacing factor vs. flat: Minetti cost, downhill floored (DOWNHILL_FLOOR)."""
+    return max(DOWNHILL_FLOOR, minetti(grade))
 
 
 def seconds(p: Profile, a: int, b: int, flat_pace_s: float) -> float:

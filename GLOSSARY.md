@@ -136,6 +136,18 @@ _Avoid_: Rennprognose file, forecast, race plan
 The effort instruction pre-filled in a Race Prediction's Taktik cell per course section, derived from the steepest sustained 200 m grades (`training/course.py` `effort`): Power-Hike from 12 %, uphill effort instead of holding pace from 6 %, controlled descent from 10 % downhill, otherwise even running. Never changes the pace or time cells.
 _Avoid_: Terrain-Tipp, Gelände-Pace
 
+**Critical Speed (CS)**:
+The highest running speed that is sustainable without drawing on D′, fitted as the slope of distance = CS · t + D′ through the best flat efforts of 3–20 min of the last 180 days (`training race cs`, Theil–Sen, stored in `critical_speed`). Only as good as the efforts behind it: without hard 3–20 min efforts in the window CS comes out too slow. Never sets or replaces HR zones.
+_Avoid_: Schwellen-Pace (that is Pace in Zone Z3), threshold pace, FTP
+
+**D′**:
+The fixed distance an athlete can run above CS before exhaustion (metres), the intercept of the CS fit. Drained by every second above CS, refilled below it.
+_Avoid_: W′ (that is cycling power), anaerobic capacity, Reserve
+
+**D′-Bilanz**:
+The remaining D′ per course section of a Race Prediction scenario (`training race profile`): the planned grade-adjusted (Minetti) speed drains D′ above CS and refills it below (Skiba differential model). Flags: `D′ knapp` under 25 % left, `D′ leer` = the scenario is too fast as planned; a climb is `Pace halten zu teuer` when running it at the flat pace would burn at least half of D′.
+_Avoid_: W′bal, Akku, Körner
+
 **Feldtest**:
 The planned field test that re-measures the threshold. It only runs when the Feldtest-Gate holds: Readiness GREEN, a first Z3 stimulus the week before, and a rest day right before.
 _Avoid_: lactate test (that is the lab test that sets `athlete/zones.md`), time trial

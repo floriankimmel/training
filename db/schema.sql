@@ -141,6 +141,18 @@ CREATE TABLE IF NOT EXISTS daily_readiness (
   judged_at     TIMESTAMPTZ
 );
 
+-- Critical Speed / D′ fits (training/cs.py, `training race cs`): one row per fit day, re-run replaces.
+CREATE TABLE IF NOT EXISTS critical_speed (
+  fit_date      DATE PRIMARY KEY,
+  cs_ms         DOUBLE,           -- Critical Speed, m/s
+  dprime_m      DOUBLE,           -- D′, metres
+  r2            DOUBLE,
+  n_points      INTEGER,          -- best efforts in the fit
+  lookback_days INTEGER,
+  efforts       VARCHAR,          -- "secs:metres" list, e.g. "180:683 240:849"
+  fitted_at     TIMESTAMPTZ
+);
+
 CREATE INDEX IF NOT EXISTS idx_records_act ON records(activity_id);
 CREATE INDEX IF NOT EXISTS idx_records_ts  ON records(ts);
 CREATE INDEX IF NOT EXISTS idx_laps_act    ON laps(activity_id);
