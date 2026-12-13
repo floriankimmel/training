@@ -109,6 +109,15 @@ else
   MAX_LOG_ENTRY_CHARS=400
   le=$(grep -m1 -E '^- [0-9]{4}-[0-9]{2}-[0-9]{2}' STATUS-log.md | wc -m | tr -d ' ')
   [ "${le:-0}" -gt "$MAX_LOG_ENTRY_CHARS" ] && warn "STATUS-log.md newest entry is $le chars (max $MAX_LOG_ENTRY_CHARS) — detail belongs in week/feedback files" || ok "STATUS-log.md newest entry short (${le:-0} chars)"
+  # entries older than MAX_LOG_AGE days belong in STATUS-log-archive.md (skills read only the newest ~10)
+  MAX_LOG_AGE=60
+  cutoff=$(python3 -c "import datetime;print(datetime.date.today()-datetime.timedelta(days=$MAX_LOG_AGE))")
+  oldest=$(grep -oE '^- [0-9]{4}-[0-9]{2}-[0-9]{2}' STATUS-log.md | grep -oE '[0-9-]{10}' | sort | head -1)
+  if [ -n "$oldest" ] && [[ "$oldest" < "$cutoff" ]]; then
+    warn "STATUS-log.md has entries older than ${MAX_LOG_AGE}d (oldest $oldest) — move them to STATUS-log-archive.md"
+  else
+    ok "STATUS-log.md entries within ${MAX_LOG_AGE}d (oldest ${oldest:-none})"
+  fi
 fi
 
 echo
