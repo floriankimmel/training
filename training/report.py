@@ -19,7 +19,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import decoupling, feldtest, injuries, load, pace, readiness, weight, zones
+from . import decoupling, feldtest, injuries, load, pace, plan, readiness, weight, zones
 from .repo import DB
 
 ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
@@ -42,12 +42,12 @@ def main(argv: list[str]) -> int:
     ).fetchone()[0] or 55.0
 
     # ---- 1. weekly load -------------------------------------------------
-    start = asof - timedelta(days=asof.weekday()) - timedelta(weeks=a.weeks - 1)
+    start = plan.monday_of(asof) - timedelta(weeks=a.weeks - 1)
     rows = load.daily_trimp(con, start - timedelta(days=28), asof, rest, hmax)
     daily = load.per_day(rows)
     weekly: dict[date, dict[str, list[float]]] = {}
     for d, s, trimp, mins in rows:
-        wk = d - timedelta(days=d.weekday())
+        wk = plan.monday_of(d)
         w = weekly.setdefault(wk, {}).setdefault(s, [0.0, 0.0])
         w[0] += trimp
         w[1] += mins

@@ -52,7 +52,7 @@ def trimp_for_sport(rows: list[tuple[date, str, float, float]], sport: str | Non
 
 
 def monday(d: date) -> date:
-    return d - timedelta(days=d.weekday())
+    return plan.monday_of(d)
 
 
 def acwr_state(acwr: float | None, chronic: float | None) -> dict:
