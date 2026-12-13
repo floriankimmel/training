@@ -127,7 +127,7 @@ def view(ctx, **params) -> dict:
     upd, upd_note = last_updated(sp_md)
 
     # --- DB sessions
-    mon0 = today - timedelta(days=today.weekday())
+    mon0 = plan.monday_of(today)
     first = mon0 - timedelta(weeks=n_weeks - 1)
     sessions = ctx.rows(f"""
         SELECT (start_time AT TIME ZONE '{TZ}')::date AS day, strftime(start_time AT TIME ZONE '{TZ}', '%H:%M') AS time,
@@ -191,7 +191,7 @@ def view(ctx, **params) -> dict:
         # Monday before planning: show the latest week that has Kraft
         dates = sorted({p["date"] for p in planned if p["kind"] == "strength"})
         if dates:
-            last_mon = date.fromisoformat(dates[-1]) - timedelta(days=date.fromisoformat(dates[-1]).weekday())
+            last_mon = plan.monday_of(date.fromisoformat(dates[-1]))
             this_week = [p for p in planned if last_mon.isoformat() <= p["date"] <= (last_mon + timedelta(days=6)).isoformat()]
 
     # --- per Tag: last time done (the "number to beat": duration + days since)

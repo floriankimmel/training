@@ -351,7 +351,7 @@ def week_mentions(texts: dict[str, str], weeks: set[int]) -> dict[int, list[dict
 
 def upcoming_weeks(today: date, n: int, blocks: list[dict], events: list[dict], weeks: list[dict],
                    mentions: dict[int, list[dict]]) -> list[dict]:
-    mon0 = today - timedelta(days=today.weekday())
+    mon0 = plan.monday_of(today)
     by_week = {(w["year"], w["week"]): w for w in weeks}
     out = []
     for i in range(n):
@@ -538,8 +538,8 @@ def timeline_window(today: date, rng: str | None) -> tuple[date, date, bool]:
     """(Monday start, Sunday end, widened) — widened = range was shorter than MIN_BACK_DAYS."""
     days = range_days(rng)
     start = today - timedelta(days=max(days, MIN_BACK_DAYS))
-    start -= timedelta(days=start.weekday())
-    mon = today - timedelta(days=today.weekday())
+    start = plan.monday_of(start)
+    mon = plan.monday_of(today)
     return start, mon + timedelta(weeks=AHEAD_WEEKS, days=6), days < MIN_BACK_DAYS
 
 

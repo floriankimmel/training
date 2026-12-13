@@ -79,6 +79,11 @@ def week_monday(year: int, week: int) -> date:
     return date.fromisocalendar(year, week, 1)
 
 
+def monday_of(d: date) -> date:
+    """Monday of the ISO week containing `d`."""
+    return d - timedelta(days=d.weekday())
+
+
 def minutes(text: str) -> int | None:
     """'45min' -> 45 · '2×20min' -> 40 · '1h 30min' -> 90 · '1h' -> 60 · no number -> None."""
     m = re.search(r"(\d+)\s*[×x]\s*(\d+)\s*min", text)

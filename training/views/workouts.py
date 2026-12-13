@@ -185,7 +185,7 @@ def heatmap(rows: list[dict], trimp: dict[int, float], since: date, today: date)
 
 def weekly(rows: list[dict], trimp: dict[int, float], since: date, today: date) -> list[dict]:
     """ISO weeks touching since..today (oldest first): moving minutes per sport, run km, TRIMP."""
-    mon = since - timedelta(days=since.weekday())
+    mon = plan.monday_of(since)
     out = []
     while mon <= today:
         nxt = mon + timedelta(days=7)
