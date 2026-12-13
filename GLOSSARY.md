@@ -132,6 +132,10 @@ _Avoid_: Reminders (as the general term), task list, calendar
 The weekly, template-bound forecast for a target or reference race: conservative and ambitious finish time, pacing plan per course section, trend against earlier weeks. One file per week in `athlete/race-predictions/`; `training race lint` checks structure and arithmetic. Files without the template marker are legacy and skipped.
 _Avoid_: Rennprognose file, forecast, race plan
 
+**Terrain-Effort**:
+The effort instruction pre-filled in a Race Prediction's Taktik cell per course section, derived from the steepest sustained 200 m grades (`training/course.py` `effort`): Power-Hike from 12 %, uphill effort instead of holding pace from 6 %, controlled descent from 10 % downhill, otherwise even running. Never changes the pace or time cells.
+_Avoid_: Terrain-Tipp, Gelände-Pace
+
 **Feldtest**:
 The planned field test that re-measures the threshold. It only runs when the Feldtest-Gate holds: Readiness GREEN, a first Z3 stimulus the week before, and a rest day right before.
 _Avoid_: lactate test (that is the lab test that sets `athlete/zones.md`), time trial
