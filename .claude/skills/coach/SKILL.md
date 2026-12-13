@@ -20,38 +20,14 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    (reminder „👟 Training Planen" Mo 06:30). Sunday-evening planning is retired: Sunday runs often start after 21:00 and
    the `.fit` import lags. Never cut/damp a plan because a session is "missing" until the import has run — missing `.fit`
    before the Monday import = *pending*, not *not trained*.
-2. **Race context**: Glob `athlete/races/current-race-*.md`. **No match = no active race** → base/comeback mode, skip build-plan targets. If a race exists also read `athlete/plans/build-plan-*.md` (current week's long-run duration + weekly vertical hm target; honor gates, deload, taper).
-3. **Feedback**: read `athlete/feedback/feedback-[week]-[year].md` if present.
+2. **Race context**: Glob `athlete/races/current-race-*.md`. **No match = no active race** → base/comeback mode, skip build-plan targets. If a race exists also read its build plan `athlete/plans/build-plan-<race>-<year>.md` (current week's long-run duration + weekly vertical hm target; honor gates, deload, taper, **Wochen-Mindestwerte** — e.g. 1× Z3 + 1× Hügel ≥100 hm are planned as Einheiten, not only named as targets).
+3. **Feedback**: read `athlete/feedback/feedback-[week]-[year].md` if present. History: read only the newest ~10 entries of `athlete/STATUS-log.md` (`grep -m10 '^- 20' athlete/STATUS-log.md`); never `STATUS-log-archive.md` unless a trend question needs it.
 4. **Calendar**: read `athlete/calendar.md` **in full** (no grep — recurring profiles hold per-trip rules). For overlapping events:
    - apply each day's running window (long run / key block goes into big windows);
    - **Strength constraint is HARD**: day marked strength "not possible" → no Kraft that day, no hotel/bodyweight exceptions; shift Kraft to free days or drop the overflow;
    - fly-out/return days = easy or rest;
    - **Cycling-only / no-run weeks and no-bike days** in calendar rows are binding too (e.g. KW44: no run, Mo/Di Kraft only).
-   - **Weekend evening check** (Calendar.app calendars from `athlete/config.toml` → `calendar.weekend_check`, `python -m training config calendar.weekend_check`; empty → skip): query Sat+Sun evenings, long run Sunday by default, Saturday if Sunday evening occupied; **both occupied → warn user**, don't silently default. Skip silently if `osascript` unavailable.
-
-   ```bash
-   osascript <<'EOF'
-   set d1 to (current date)
-   set year of d1 to 2026
-   set month of d1 to September  -- AppleScript constant, not number
-   set day of d1 to 12           -- Saturday of planned week
-   set hours of d1 to 0
-   set minutes of d1 to 0
-   set seconds of d1 to 0
-   set d2 to d1 + (2 * days)
-   set out to ""
-   tell application "Calendar"
-     repeat with calName in {"<Kalender 1>", "<Kalender 2>"}  -- from config calendar.weekend_check
-       tell calendar calName
-         repeat with e in (every event whose start date ≥ d1 and start date < d2)
-           set out to out & calName & ": " & (summary of e) & " | " & (start date of e as string) & linefeed
-         end repeat
-       end tell
-     end repeat
-   end tell
-   return out
-   EOF
-   ```
+   - **Weekend evening check** (`calendar.weekend_check` in `athlete/config.toml`; empty → skip): long run Sunday by default, Saturday if Sunday evening occupied; **both occupied → warn user**. AppleScript query: [calendar-check.md](calendar-check.md).
 5. **Last week's data** (HealthFit, offline). `parse_fit.py` is in the feedback skill dir:
    ```bash
    PARSER=.claude/skills/feedback/parse_fit.py
@@ -66,15 +42,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    db/.venv/bin/python -m training report
    ```
    Gives weekly TRIMP by sport, ACWR/ramp, **readiness verdict (HRV z, RHR, sleep debt)**, body-weight trend, and **Aerobe Effizienz = Pace in Zone Z1** per 4-wk block (GLOSSARY.md — the only outcome metric; never quote "Pace @ HF 140–150").
-   - **Weight** (Körpergewicht-Trend, `training/weight.py`): 7d Ø vs prev 7d (kg/Wo) + vs prev 28d; ⚠ at ±1.5 kg/Wo. Judge direction vs goal (race weight in `athlete/athlete.md`/race file; none set = hold stable). Give 1–2 lines feedback when it moves the wrong way, even below the ⚠ threshold if the 28d delta keeps drifting:
-     - Loss during high load / build (ACWR >1.3, TRIMP ramp) and not intended → under-fueling risk (RED-S): raise carbs/fueling (`athlete/fueling.md`), no volume jump that week.
-     - Gain not intended (esp. taper/low load, injury break) → check intake vs reduced load; rule out illness/water retention.
-     - Intended race-weight loss: max ~0.5 kg/Wo, never in peak/taper week or with RED/AMBER readiness.
-     - Single weigh-ins = noise (±1 kg); only averages count. No weigh-ins → skip, don't nag.
-   - **Nutrition** (`nutrition_daily`, Vita Fit; queries in training `db/README.md` → Nutrition). Only when rows exist for the last 7d; no row = not logged (never 0), sparse logging → say so, don't conclude. 1–3 lines, tied to load + weight:
-     - **Energy balance** (intake − workout kcal − est. basal, 7d Ø): persistent deficit in build/high load, esp. with weight loss or AMBER/RED → under-fueling (RED-S) flag, no volume jump. Trend only, ±300 kcal is noise.
-     - **Protein** g/kg (weight from `daily_metrics`): target ~1.6–2.0 g/kg; flag 7d Ø < 1.4.
-     - **Carbs around long runs**: day before + run day carbs g/kg vs `athlete/fueling.md`; low (< ~5 g/kg day before) → concrete fueling note for next long run.
+   - **Weight + nutrition**: weight trend every run, nutrition only if the athlete logs it (`athlete/athlete.md` → Data & Tooling; "kein Ernährungs-Logging" → skip, don't nag). Rules: [body-checks.md](body-checks.md).
    - **RED** → no quality sessions, easy/rest only. **AMBER** → no *new* hard stimulus, cap at aerobic.
    - Weekly TRIMP > ~+40% vs prev-4 avg, or ACWR > 1.5 with healthy chronic base → flag + damp the plan. After a layoff (chronic low) ACWR is inflated: judge by absolute TRIMP.
    - Outcome blocks = real fitness signal; fold into assessment. More queries: [db-insights.md](db-insights.md). DB is **read-only** for coaching. Missing DB → skip, say so.
@@ -88,6 +56,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - Kraft Tag 2 (Beine) not on the day before or after a quality run or the long run; other Kraft days not right before a quality run.
    - no two key loads on one day (long run + Beine-Kraft, quality + Kraft) unless the athlete asked;
    - calendar windows (step 4) and weekend evening check honored for the long run day.
+   - **Startfenster < 19:00 for quality and long run** (late starts cost sleep → readiness). Calendar/evening commitments or a known late-start pattern (STATUS-log) on that day → swap with an easy day or move to a day with a daytime window. Put the window in the Einheit body (`- **Start:** vor 19:00`). No such day exists → plan it anyway and say so in the plan header.
    Fix collisions in the draft. Later changes by the athlete go through the `reschedule` skill, not a hand edit.
 10. **Save** `athlete/trainings/week-XX-YYYY.md`, then run the **Plan-Gate (MANDATORY, before reminders/output)**:
     ```bash
@@ -193,7 +162,7 @@ Komplett frei.
 ## Update Tracking Files (MANDATORY, same commit as the plan)
 
 - **`athlete/STATUS.md`** — `Last updated` line = date + max ~10 words (lint ≤ 120 chars), detail goes to the log. **Delete resolved Watch-Items** (fixed, superseded, past date) — never mark them "gelöst" and keep them. Overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks) incl. one line `Race Prediction WNN: <Konservativ> / <Ambitioniert> (Δ <±M:SS>)` from step 12. The readiness line names the `report` run date and its `latest metrics day` (`Readiness DD.MM. (Metriken bis DD.MM.)`), never an older value; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
-- **`athlete/plans/build-plan-*.md`** — if a race is active: fill current week's actual-log (actual LR + vert from HealthFit ascent); adjust macro table on shifts.
+- **`athlete/plans/build-plan-*.md`** — if a race is active: fill current week's actual-log (actual LR + vert from HealthFit ascent, Wochen-Mindestwerte ✅/❌; missed → plan it next week); adjust macro table on shifts.
 - **`athlete/injuries.md`** — new injury/illness/comeback/deload → add/append entry.
 - **`athlete/benchmarks.md`** — race/notable test result → add.
 - **`athlete/athlete.md`** — only if goals/equipment/target race changed.
