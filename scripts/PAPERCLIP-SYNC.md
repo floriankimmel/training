@@ -13,9 +13,10 @@ mirror on withalm (`scripts/deploy-dashboard.sh` = `make deploy`; `AUTO_DEPLOY=0
 - Agent **Running Data Runner** uses the `process` adapter (no LLM, no tokens):
   `command: /bin/bash`, `args: [scripts/paperclip-daily-metrics.sh]`, `cwd: <repo>`, `timeoutSec: 900`.
 - `scripts/paperclip-daily-metrics.sh` runs `auto-import.sh`, then reports new activities, newest
-  activity, newest metrics day and `verify GAP:` lines as a comment on the run issue.
+  activity, newest metrics day, `verify GAP:` lines and resting-HR gaps (last 7 days) as a comment on the run issue.
   - OK: issue -> `done`, exit 0.
-  - Problem (`FAILED`, import errors, activity older than 3 days, metrics older than 2 days):
+  - Problem (`FAILED`, import errors, activity older than 3 days, metrics older than 2 days,
+    resting HR missing on ≥ 2 of the last 7 days):
     issue -> `blocked`, exit 1, so it shows up in the Paperclip inbox.
 - Schedule check: runs `python -m training lint` (sections "@workout specs" — duration, HR targets vs.
   `athlete/zones.md` via `check_workout_hr` — and "schedule vs. latest week plan"). Mismatches -> new issue

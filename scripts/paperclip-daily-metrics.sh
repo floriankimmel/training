@@ -31,6 +31,13 @@ age() { echo $(( ( $(date -j -f %F "$today" +%s) - $(date -j -f %F "$1" +%s 2>/d
 [ "$(age "$newest_act")" -gt 3 ] && problems+=("Neueste Aktivität $newest_act älter als 3 Tage")
 [ "$(age "$newest_day")" -gt 2 ] && problems+=("Neuester Metrics-Tag $newest_day älter als 2 Tage")
 
+# Resting-HR sync gaps (readiness needs >=4/7 days): >=2 missing days in the last 7 (ending yesterday) -> problem,
+# so the run is blocked and lands in the Paperclip inbox instead of only showing up in `training report`.
+RHR_GAP_MAX=1
+rhr_gaps=$(q "SELECT coalesce(string_agg(strftime(d, '%d.%m.'), ', ' ORDER BY d), '') FROM (SELECT CAST(current_date - CAST(i AS INT) AS DATE) AS d FROM range(1, 8) t(i)) WHERE d NOT IN (SELECT day FROM daily_metrics WHERE resting_hr IS NOT NULL);")
+rhr_n=$(printf '%s' "$rhr_gaps" | awk -F', ' '{print NF}'); rhr_n=${rhr_n:-0}
+[ "$rhr_n" -gt "$RHR_GAP_MAX" ] && problems+=("Ruhepuls fehlt an $rhr_n von 7 Tagen ($rhr_gaps) — HealthKit-Sync/metrics prüfen")
+
 # Schedule vs. latest week plan + @workout specs in the plan (duration, HR vs. zones.md)
 reminder_errs=$("$ROOT/db/.venv/bin/python" -m training lint 2>/dev/null \
   | awk '/^SECTION:/{s=($0 ~ /schedule vs|@workout specs/)} s && /^ERR:/{sub(/^ERR:/,""); print}')
@@ -42,6 +49,7 @@ report="**Daily Metrics $today**
 - Neue Aktivitäten: ${new_acts:-keine}
 - Neueste Aktivität: $newest_act · neuester Metrics-Tag: $newest_day
 - Verify-Gaps: ${gaps:-keine}
+- Ruhepuls-Lücken 7d: ${rhr_gaps:-keine}
 - Reminder/@workout: $rem_line"
 if [ ${#problems[@]} -gt 0 ]; then
   report="$report
