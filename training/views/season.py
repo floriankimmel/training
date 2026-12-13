@@ -252,14 +252,12 @@ def build_blocks(root: Path) -> list[dict]:
         ym = re.search(r"(\d{4})", p.name)
         if not ym:
             continue
-        year = int(ym.group(1))
         md = p.read_text(encoding="utf-8")
-        for r in md_table(md, "Macro Table")[1:]:
-            wk = re.match(r"W(\d+)", r[0]) if r else None
-            if not wk or len(r) < 6:
-                continue
-            mon = plan.week_monday(year, int(wk.group(1)))
-            out.append({"week": int(wk.group(1)), "year": year, "start": mon.isoformat(),
+        rows = [(int(wk.group(1)), r) for r in md_table(md, "Macro Table")[1:]
+                if r and len(r) >= 6 and (wk := re.match(r"W(\d+)", r[0]))]
+        for (week, r), year in zip(rows, context.week_years([w for w, _ in rows], int(ym.group(1)))):
+            mon = plan.week_monday(year, week)
+            out.append({"week": week, "year": year, "start": mon.isoformat(),
                         "end": (mon + timedelta(days=6)).isoformat(), "phase": _plain(r[2]),
                         "longRun": _plain(r[3]), "vert": _plain(r[4]), "focus": _plain(r[6]) if len(r) > 6 else "",
                         "plan": p.name})

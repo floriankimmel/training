@@ -154,20 +154,21 @@ def _plangate(ctx, this_monday: date) -> list[dict]:
 
 
 def _progression(ctx, weekly_long: dict[tuple[int, int], dict]) -> dict | None:
-    md = ctx.read(context.BUILD_PLAN)
+    source = context.build_plan(ctx.root)
+    md = ctx.read(source)
     seen: set[int] = set()   # the build plan also has a log table with the same W-rows: keep the macro (first) row
     pts = [p for p in context.parse_progression(md) if not (p.week in seen or seen.add(p.week))]
     if not pts:
         return None
-    m = re.search(r"(\d{4})", context.BUILD_PLAN)
-    year = int(m.group(1)) if m else ctx.today.year
+    m = re.search(r"(\d{4})", source)
+    years = context.week_years([p.week for p in pts], int(m.group(1)) if m else ctx.today.year)
     rows = []
-    for p in pts:
+    for p, year in zip(pts, years):
         act = weekly_long.get((year, p.week), {})
         rows.append({"week": p.week, "year": year, "phase": p.phase, "targetMin": p.lr_min, "targetVert": p.vert,
                      "actualMin": act.get("min"), "actualKm": act.get("km"), "actualHm": act.get("hm"),
                      "actualVert": act.get("weekHm"), "past": plan.week_monday(year, p.week) <= ctx.today})
-    return {"source": context.BUILD_PLAN, "rows": rows}
+    return {"source": source, "rows": rows}
 
 
 def view(ctx, sport: str = "all", weeks: str = "", **params) -> dict:

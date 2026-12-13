@@ -26,7 +26,7 @@
 - `athlete/strength-plan.md` — **the athlete decides how they train strength** (method, days, rules). Optional digitized program: marker `strength-pointer … file=plans/<program>.md`, coach advances 1 program week/week.
 - `athlete/fueling.md` — carb-intake strategy (g/h per session type), optional
 - `athlete/races/current-race-*.md` — current target race symlink (absent = no active race; archive files in `athlete/races/`)
-- `athlete/plans/build-plan-*.md` — macro plan toward the target race (long-run + weekly vertical progression)
+- `athlete/plans/build-plan-<race>-<year>.md` — macro plan toward the target race (long-run + weekly vertical progression, weekly minimums); the one matching `current-race-*` is active (`training.context.build_plan`)
 - `athlete/trainings/week-XX-YYYY.md` — weekly plans · `athlete/feedback/feedback-XX-YYYY.md` — session feedback
 - `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md` — **Race Prediction** (race-prediction skill, every coach run): fixed template `.claude/skills/race-prediction/template.md`, `training race lint` enforces it; `training race profile` = course profile (GPX, missing elevation from terrain data) + grade-adjusted pacing. Course GPX: `athlete/races/<race>.gpx`.
 - `dashboard/` — **Training-Dashboard** (Astro + React, Board-Stil): Kalender, Woche, PMC, Erholung, Körper … Start: `make dashboard` (= `db/.venv/bin/python -m training dashboard`, Port 1600, Tailnet `https://<host>.ts.net:1600`). Read-only Kopie auf dem Pi: `make deploy` (`https://withalm.<tailnet>.ts.net:1600`). Jeder Screen = `training/views/<screen>.py` (`python -m training view <screen>`), keine Domain-Logik in TS (ADR 0001). Siehe `dashboard/README.md`.

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .repo import ROOT
 
-BUILD_PLAN = "plans/build-plan-vienna-2026.md"
+BUILD_PLAN = "plans/build-plan-vienna-2026.md"   # fallback when no plan matches the current race
 
 # "- **Race**: Vienna Trail Run — 23.8 km / ~1000 hm — 2026-10-18"
 _RACE = re.compile(r"\*\*Race\*\*:\s*(.+?)\s*[—-]\s*([\d.]+)\s*km\s*/\s*~?(\d+)\s*hm\s*[—-]\s*(\d{4}-\d{2}-\d{2})")
@@ -123,6 +123,34 @@ def parse_active_injuries(md: str) -> list[Injury]:
     return out
 
 
+def build_plan(root: Path = ROOT) -> str:
+    """Repo-relative build plan of the current race: `plans/build-plan-<slug>-<year>.md` whose slug
+    starts the `races/current-race-<slug>.md` name; else the plan with the newest year; else BUILD_PLAN."""
+    plans = sorted((root / "plans").glob("build-plan-*.md")) if (root / "plans").is_dir() else []
+    if not plans:
+        return BUILD_PLAN
+    race = next(iter(sorted((root / "races").glob("current-race-*.md"))), None) if (root / "races").is_dir() else None
+    if race:
+        slug = race.stem.removeprefix("current-race-")
+        for p in plans:
+            name = re.sub(r"-\d{4}$", "", p.stem.removeprefix("build-plan-"))
+            if name and slug.startswith(name):
+                return f"plans/{p.name}"
+    year = lambda p: int(m.group(1)) if (m := re.search(r"(\d{4})", p.name)) else 0  # noqa: E731
+    return f"plans/{max(plans, key=year).name}"
+
+
+def week_years(weeks: list[int], end_year: int) -> list[int]:
+    """ISO year per macro-table row. The file name carries the race (= last) year; a plan that
+    crosses New Year (W51, W52, W01 …) drops a year wherever the week number goes down."""
+    out, year = [], end_year
+    for i in range(len(weeks) - 1, -1, -1):
+        if i < len(weeks) - 1 and weeks[i] > weeks[i + 1]:
+            year -= 1
+        out.append(year)
+    return out[::-1]
+
+
 def _read(root: Path, rel: str) -> str:
     p = root / rel
     return p.read_text(encoding="utf-8") if p.is_file() else ""
@@ -130,7 +158,7 @@ def _read(root: Path, rel: str) -> str:
 
 def context(week: int | None, root: Path = ROOT, today: date | None = None) -> dict:
     """Everything the season header needs; missing files degrade to null / []."""
-    build = _read(root, BUILD_PLAN)
+    build = _read(root, build_plan(root))
     race = parse_race(_read(root, "STATUS.md"), today)
     phase = parse_phase(build, week) if week else None
     return {

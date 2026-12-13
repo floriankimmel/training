@@ -88,3 +88,26 @@ def test_context_without_a_week_has_no_phase(tmp_path):
     (tmp_path / "plans").mkdir()
     (tmp_path / context.BUILD_PLAN).write_text(BUILD)
     assert context.context(None, tmp_path)["phase"] is None
+
+
+def test_week_years_drop_a_year_across_new_year():
+    assert context.week_years([51, 52, 53, 1, 2, 13], 2027) == [2026, 2026, 2026, 2027, 2027, 2027]
+    assert context.week_years([34, 36, 42], 2026) == [2026, 2026, 2026]
+
+
+def test_build_plan_follows_the_current_race(tmp_path):
+    (tmp_path / "plans").mkdir()
+    (tmp_path / "races").mkdir()
+    for name in ("build-plan-vienna-2026.md", "build-plan-lindkogel-2027.md"):
+        (tmp_path / "plans" / name).write_text(BUILD)
+    (tmp_path / "races" / "2027-lindkogel-trail-34k.md").write_text("")
+    (tmp_path / "races" / "current-race-lindkogel-trail-34k.md").symlink_to("2027-lindkogel-trail-34k.md")
+    assert context.build_plan(tmp_path) == "plans/build-plan-lindkogel-2027.md"
+
+
+def test_build_plan_without_a_race_takes_the_newest_year(tmp_path):
+    (tmp_path / "plans").mkdir()
+    for name in ("build-plan-lindkogel-2027.md", "build-plan-vienna-2026.md"):
+        (tmp_path / "plans" / name).write_text(BUILD)
+    assert context.build_plan(tmp_path) == "plans/build-plan-lindkogel-2027.md"
+    assert context.build_plan(tmp_path / "missing") == context.BUILD_PLAN
