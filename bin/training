@@ -29,6 +29,7 @@ usage: training <command> [args]
   readiness    readiness gate (GREEN / AMBER / RED)
   insights     training insights
   zones        HR zones from athlete/zones.md
+  import       .fit -> DuckDB incl. iCloud download (today | --date YYYY-MM-DD | --all)
   config       read athlete/config.toml (training config <key>; no key = list all)
   dashboard    run the dashboard (--port, --build)
   view         JSON for one dashboard screen (training view <screen>)

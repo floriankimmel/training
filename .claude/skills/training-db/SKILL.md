@@ -112,18 +112,6 @@ accumulating fatigue. Refresh first with `db/.venv/bin/python db/import_metrics.
 
 ## Data freshness
 
-DB is git-ignored, regenerated from `.fit`. If data looks stale, tell the user to re-import:
-`db/.venv/bin/python db/import_fit.py "<HealthFit iCloud path>"` (see `db/README.md`).
-
-**Import gotcha — spaces in HealthFit filenames.** HealthFit `.fit` names contain spaces
-(e.g. `... Laufen outdoor-Apple Watch von Florian.fit`). Passing a bare `$var`/glob to the
-importer word-splits the path → `import_fit.py` sees a non-existent target, falls through to
-`iterdir()`, and dies with `FileNotFoundError`. **Always quote the path** and assign the glob
-to a variable first:
-```bash
-HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
-f=$(ls "$HF"/2026-09-21*Laufen*.fit)      # single match
-db/.venv/bin/python db/import_fit.py "$f"  # QUOTED
-```
-For a single day's run, this is the reliable pattern. Import is idempotent (dedups), so
-re-running or pointing at the whole `$HF` folder is always safe.
+DB is git-ignored, regenerated from `.fit`. Stale data → `db/.venv/bin/python -m training import`
+(today · `--date YYYY-MM-DD` · `--all`). It downloads iCloud placeholders, quotes paths, dedups,
+and prints the day's activities. No file for the day → HealthFit on the iPhone has not exported yet.

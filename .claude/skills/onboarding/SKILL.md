@@ -95,7 +95,7 @@ Ohne GitHub: lokal lassen, Hinweis auf Backup geben. **Nie öffentlich** (Gesund
 ```bash
 HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
 ls "$HF" | head
-db/.venv/bin/python db/import_fit.py "$HF"
+db/.venv/bin/python -m training import --all
 db/.venv/bin/python -m training report
 ```
 

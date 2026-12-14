@@ -222,6 +222,7 @@ training check
 | `training route` | GPX route via BRouter → `athlete/routes/<name>.gpx` (import into Komoot / watch apps): waypoints (`lat,lon` or `home` = `route.home`, `--loop`), or `--auto --duration 60 --gain 150 --prefer forest` = loop from goals (OSM forest, DB pace); `route` skill |
 | `training garmin` | `pull`: original activity `.fit` files from the Garmin Personal API → `data.garmin_dir` (opt-in `garmin.pull`; [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)) |
 | `training workout` | `export`: week plan `@workout` lines → FIT workout files for Garmin watches (`GARMIN/NewFiles/`; also on `schedule sync` when `workout.export = true`) |
+| `training import` | HealthFit (+ opt-in Garmin) `.fit` → DuckDB: downloads iCloud placeholders first, prints the day's activities (today · `--date YYYY-MM-DD` · `--all`) |
 | `training config` | read a key from `athlete/config.toml`; no key = list every key with its value |
 | `training view` | JSON for one dashboard screen (`--serve`: JSON-line worker the dashboard keeps running) |
 | `training dashboard` | run the dashboard (`--port`, `--build`) |

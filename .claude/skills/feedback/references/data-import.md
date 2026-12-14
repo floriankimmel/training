@@ -8,11 +8,9 @@ skill's long-term insights. The importer is **idempotent** (dedups by start_time
 ±90s, keeps the richest file), so re-running is always safe.
 
 ```bash
-DB=db
-HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
-
-# import every HealthFit file for today (all sports), tagged source=healthfit
-"$DB/.venv/bin/python" "$DB/import_fit.py" "$HF"/$(date +%Y-%m-%d)*.fit --source healthfit
+# import every HealthFit file for today (all sports), tagged source=healthfit;
+# downloads iCloud placeholders first, then prints the day's DB rows. Other day: --date YYYY-MM-DD
+db/.venv/bin/python -m training import
 ```
 
 - Report the importer's summary line (`ok` / `replace` / `skip`) in the chat output.

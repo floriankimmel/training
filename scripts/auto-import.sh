@@ -20,32 +20,19 @@ sleep "${AUTO_IMPORT_DEBOUNCE:-20}"
 
 [ -d "$HF" ] || { log "HealthFit folder missing: $HF"; exit 1; }
 
-# New iCloud files arrive as "dataless" placeholders. Processes spawned by Claude Code /
-# Paperclip may not materialize them on read (EDEADLK, "[Errno 11] Resource deadlock
-# avoided"), so ask the iCloud daemon to download them first, then wait (max ~2 min).
-dataless() { for f in "$HF"/*.fit; do [[ "$(stat -f '%Sf' "$f")" == *dataless* ]] && printf '%s\n' "$f"; done; }
-pending=$(dataless)
-if [ -n "$pending" ]; then
-  log "iCloud: downloading $(printf '%s\n' "$pending" | wc -l | tr -d ' ') dataless file(s)"
-  while IFS= read -r f; do brctl download "$f" 2>/dev/null; done <<< "$pending"
-  for _ in $(seq 1 24); do [ -z "$(dataless)" ] && break; sleep 5; done
-  [ -n "$(dataless)" ] && log "iCloud: still dataless: $(dataless | xargs -I{} basename {} | paste -sd, -)"
-fi
-
-# Garmin Personal API (opt-in): a second .fit folder; a failed pull (expired key …) never blocks HealthFit
-TARGETS=("$HF")
+# Garmin Personal API (opt-in): a failed pull (expired key …) never blocks HealthFit
 if [ "$("$PY" -m training config garmin.pull)" = "true" ]; then
-  GD="$("$PY" -m training config data.garmin_dir)"
   if out=$("$PY" -m training garmin pull 2>&1); then
     log "garmin pull: $(printf '%s' "$out" | head -1)"
   else
     log "garmin pull FAILED: $(printf '%s' "$out" | tail -1)"
   fi
-  [ -d "$GD" ] && TARGETS+=("$GD")
 fi
 
+# training import --all: iCloud placeholder download + db/import_fit.py over fit_dir (+ garmin_dir)
 for attempt in 1 2 3; do
-  if out=$("$PY" "$ROOT/db/import_fit.py" "${TARGETS[@]}" 2>&1); then
+  if out=$("$PY" -m training import --all 2>&1); then
+    printf '%s\n' "$out" | grep '^iCloud' | while IFS= read -r l; do log "$l"; done
     log "import_fit: $(printf '%s' "$out" | tail -1)"
     break
   fi

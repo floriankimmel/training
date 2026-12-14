@@ -100,6 +100,6 @@ FROM activities WHERE sport='running' GROUP BY yr ORDER BY yr;"
 
 - The DB is **read-only** for coaching — never write plans/metrics into it.
 - Refresh with new activities via the feedback skill (auto-imports each analyzed
-  run) or `db/import_tredict.py` / `db/import_fit.py`.
+  run) or `training import` (`--all` = whole folder).
 - If `db/training.duckdb` is missing, skip DB insights and fall back to
   `parse_fit.py` only; note the gap in the plan.

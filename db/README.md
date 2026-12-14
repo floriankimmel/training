@@ -32,6 +32,10 @@ db/.venv/bin/python -m pytest -q
 
 ## Import
 
+Daily use: `training import` (today · `--date YYYY-MM-DD` · `--all`) wraps `import_fit.py` for
+`data.fit_dir` (+ `data.garmin_dir` when `garmin.pull`) and downloads iCloud placeholders first.
+Call `import_fit.py` directly only for other folders (TrainingPeaks, Tredict exports).
+
 ```bash
 # HealthFit iCloud folder + any TrainingPeaks export folders, one command
 db/.venv/bin/python db/import_fit.py \

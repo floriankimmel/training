@@ -37,7 +37,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    **Abgehakt ≠ trainiert**: `db/.venv/bin/python -m training verify --days 7` — every `GAP:` line = ticked off without a
    recorded activity → counts as **not trained** in the assessment and in STATUS.
    Bike: judge by HR (and power if present), never min/km. Analyze `time_in_zone`, planned vs actual structure, pace consistency, deviations.
-6. **Load / readiness / outcome gate (MANDATORY)** — DB is synced daily by Paperclip (`scripts/auto-import.sh`); if stale (last run/metrics >2d) run `db/.venv/bin/python db/import_fit.py "<HealthFit dir>"` + `db/import_metrics.py` first:
+6. **Load / readiness / outcome gate (MANDATORY)** — DB is synced daily by Paperclip (`scripts/auto-import.sh`); if stale (last run/metrics >2d) run `db/.venv/bin/python -m training import --all` + `db/import_metrics.py` first:
    ```bash
    db/.venv/bin/python -m training report
    ```

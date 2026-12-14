@@ -76,8 +76,7 @@ Commands, status meanings and fallbacks: [references/data-import.md](references/
 
 ```bash
 DB=db
-HF="$(db/.venv/bin/python -m training config data.fit_dir)"   # athlete/config.toml
-"$DB/.venv/bin/python" "$DB/import_fit.py" "$HF"/$(date +%Y-%m-%d)*.fit --source healthfit   # report ok/replace/skip
+"$DB/.venv/bin/python" -m training import   # today's .fit (iCloud download incl.); report ok/replace/skip
 "$DB/.venv/bin/python" "$DB/import_metrics.py"
 "$DB/.venv/bin/python" -m training readiness --day $(date +%Y-%m-%d)   # Readiness gate = single source of truth
 ```
