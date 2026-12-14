@@ -30,3 +30,10 @@ def test_unknown_key(tmp_path: Path):
 def test_cli_prints_lists(capsys):
     assert config.main(["calendar.weekend_check"]) == 0
     assert config.main(["missing.key"]) == 1
+
+
+def test_cli_lists_all_keys_and_suggests(capsys):
+    assert config.main([]) == 0
+    assert "data.fit_dir = " in capsys.readouterr().out
+    assert config.main(["fit_folder"]) == 1
+    assert "did you mean: data.fit_dir" in capsys.readouterr().err

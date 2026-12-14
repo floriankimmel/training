@@ -1,7 +1,8 @@
 """Athlete settings from athlete/config.toml (private athlete repo). Missing file or key = default.
 
 Python reads `get("data.fit_dir")` / the module constants; shell and TS use
-`python -m training config <dotted.key>` (prints the value; lists are newline-separated).
+`python -m training config <dotted.key>` (prints the value; lists are newline-separated);
+`python -m training config` lists every key with its effective value.
 """
 from __future__ import annotations
 
@@ -58,16 +59,32 @@ def fit_dir(root: Path = ROOT) -> Path:
 TZ: str = get("timezone")
 
 
+def flat(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        key = f"{prefix}{k}"
+        out.update(flat(v, key + ".") if isinstance(v, dict) else {key: v})
+    return out
+
+
+def _fmt(key: str, v) -> str:
+    if isinstance(v, str) and key.endswith("_dir"):
+        return os.path.expanduser(v)
+    return "\n".join(map(str, v)) if isinstance(v, list) else str(v).lower() if isinstance(v, bool) else v
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        print("usage: python -m training config <dotted.key>   e.g. data.fit_dir", file=sys.stderr)
-        return 2
+    if not argv or argv[0] in ("-h", "--help", "--list"):
+        defaults = flat(DEFAULTS)
+        for k, v in flat(load()).items():
+            print(f"{k} = {v!r}" + ("" if defaults.get(k) == v else "   # athlete/config.toml"))
+        return 0
     try:
-        v = get(argv[0])
-        if isinstance(v, str) and argv[0].endswith("_dir"):
-            v = os.path.expanduser(v)
+        print(_fmt(argv[0], get(argv[0])))
     except KeyError as e:
-        print(e.args[0], file=sys.stderr)
+        from difflib import get_close_matches
+        near = get_close_matches(argv[0], flat(load()), n=3, cutoff=0.4)
+        print(e.args[0] + (f" — did you mean: {', '.join(near)}?" if near else " — `training config` lists all"),
+              file=sys.stderr)
         return 1
-    print("\n".join(map(str, v)) if isinstance(v, list) else str(v).lower() if isinstance(v, bool) else v)
     return 0
