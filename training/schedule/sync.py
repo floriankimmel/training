@@ -87,7 +87,8 @@ def diff(week: plan.Week, actual: list[Task], tag: str) -> Diff:
     pairs: list[tuple[Task, Task]] = []
     for match in (lambda w, h: w.title == h.title, lambda w, h: _kind_key(w) == _kind_key(h)):
         for w in list(want):
-            h = next((h for h in have if match(w, h)), None)
+            same = [h for h in have if match(w, h)]
+            h = next((h for h in same if h.date == w.date), same[0] if same else None)   # same day first
             if h:
                 pairs.append((w, h))
                 want.remove(w)

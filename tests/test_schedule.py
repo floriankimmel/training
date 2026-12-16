@@ -102,6 +102,17 @@ def test_remctl_json_to_task():
     assert to_task({"id": 1, "title": "x", "dueDate": "2026-12-07T06:30:00", "allDay": False}).time == "06:30"
 
 
+def test_diff_title_match_prefers_same_day():
+    # Footwork Di (done) + Fr (open): the open Fr task must not be moved onto Di
+    want = [t for t in sync.desired(WEEK, "training")]
+    tue = next(t for t in want if t.date == "2026-11-24")
+    other = Task(id="9", title=tue.title, date="2026-11-25", notes=tue.notes, tags=["training"])
+    done = Task(id="8", title=tue.title, date="2026-11-24", notes=tue.notes, tags=["training"], done=True)
+    d = sync.diff(WEEK, [other, done] + [Task(**{**t.__dict__, "id": str(i)}) for i, t in enumerate(want) if t is not tue],
+                  "training")
+    assert all(h.id != "9" or "date" not in ch for h, ch in d.update)
+
+
 def test_todo_json_to_task():
     from training.schedule.todo import to_task as todo_task
     t = todo_task({"id": 42, "title": "⚡ X", "due": "2026-12-01T12:00:00+01:00", "labels": ["training"],
