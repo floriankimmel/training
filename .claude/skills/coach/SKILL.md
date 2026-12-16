@@ -89,7 +89,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
 
 ## Schedule (`training schedule`, backend from `athlete/config.toml`)
 
-The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is generated from it (ADR 0004). **Never call `todo` or `remctl` directly.**
+The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is generated from it (ADR 0004). **Never call `todo` directly.**
 `schedule.backend = "markdown"` → sync is a no-op, still write `@workout` lines only if the athlete wants them.
 
 - **Task = one non-rest Einheit**: title = header emoji + title + duration (`### Schwelle Z3 3×6min — 45min ⚡` → `⚡ Schwelle Z3 3×6min — 45min`), notes = Einheit body without markdown. So the **header emoji is the task emoji**: 🏃 run · 🏃🏃 long run · ⚡ strides/intervals · 🚴 bike · 🏋️/💪 strength · 🦶 footwork · 🛌 rest (no task). ~~Struck~~ header = cancelled = no task.

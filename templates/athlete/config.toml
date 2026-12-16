@@ -24,7 +24,7 @@ export = false
 export_dir = "workouts"
 
 [schedule]
-backend = "todo"                    # todo (Vikunja via the todo CLI) | reminders (Apple Reminders, legacy) | markdown (plan only) — see `training schedule`
+backend = "todo"                    # todo (Vikunja via the todo CLI) | markdown (plan only) — see `training schedule`
 todo_list = "Training"
 todo_label = "training"
 

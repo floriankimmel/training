@@ -8,7 +8,7 @@ from training import config
 def test_defaults_without_file(tmp_path: Path):
     config.load.cache_clear()
     assert config.get("timezone", tmp_path) == "Europe/Vienna"
-    assert config.get("schedule.reminders_list", tmp_path) == "🏅 Trainingsplan"
+    assert config.get("schedule.todo_list", tmp_path) == "Training"
     assert config.get("calendar.weekend_check", tmp_path) == []
 
 
@@ -17,7 +17,7 @@ def test_file_overrides_and_merges(tmp_path: Path):
     config.load.cache_clear()
     assert config.get("timezone", tmp_path) == "Europe/Berlin"
     assert config.get("schedule.backend", tmp_path) == "markdown"
-    assert config.get("schedule.reminders_tag", tmp_path) == "training"   # default kept
+    assert config.get("schedule.todo_label", tmp_path) == "training"   # default kept
     assert str(config.fit_dir(tmp_path)).startswith(str(Path.home()))
 
 

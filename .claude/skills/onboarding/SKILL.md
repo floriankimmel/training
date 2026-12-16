@@ -72,7 +72,7 @@ Dateien in `athlete/` mit den Antworten füllen (Struktur/Überschriften beibeha
 
 | Datei | Inhalt |
 |---|---|
-| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`todo` wenn Vikunja + `todo`-CLI vorhanden, sonst `markdown`; `reminders` nur noch legacy), `calendar.weekend_check` (Kalendernamen oder leer), `timezone`, Garmin: `garmin.pull` + `workout.export` (sonst `false` lassen) |
+| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`todo` wenn Vikunja + `todo`-CLI vorhanden, sonst `markdown`), `calendar.weekend_check` (Kalendernamen oder leer), `timezone`, Garmin: `garmin.pull` + `workout.export` (sonst `false` lassen) |
 | `athlete.md` | Profil, Ziel, Verfügbarkeit, Equipment, Coaching-Stil, Coaching Rules |
 | `zones.md` | HF-Zonen. Ohne Laktattest aus Schwellen-HF bzw. max. HF schätzen, **„provisorisch – Laktattest empfohlen“** stehen lassen. Tabellenformat nicht ändern (`training/zones.py` liest es). |
 | `STATUS.md` + `STATUS-log.md` | Startpunkt „Einstieg“ + erster Log-Eintrag |

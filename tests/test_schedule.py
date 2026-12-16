@@ -1,7 +1,6 @@
 from training import plan
 from training.schedule import Task, sync
 from training.schedule.markdown import MarkdownBackend
-from training.schedule.remctl import to_task
 
 WEEK = plan.parse_week("""# W48
 
@@ -93,13 +92,6 @@ def test_diff_moves_renames_adds_and_deletes_but_never_touches_done():
                         ("update", "2", {"title": "🏋️ Abends: Kraft Tag 1 — Drücken — 30min",
                                          "notes": "💪 Kraft Tag 1 (S.130)"}),
                         ("delete", "4")]
-
-
-def test_remctl_json_to_task():
-    t = to_task({"id": 1837, "title": "⚡ X", "dueDate": "2026-12-01T00:00:00", "allDay": True, "tags": ["training"],
-                 "completed": True, "completionDate": "2026-12-01T18:02:11.1"})
-    assert (t.id, t.date, t.time, t.done, t.done_date) == ("1837", "2026-12-01", None, True, "2026-12-01")
-    assert to_task({"id": 1, "title": "x", "dueDate": "2026-12-07T06:30:00", "allDay": False}).time == "06:30"
 
 
 def test_diff_title_match_prefers_same_day():

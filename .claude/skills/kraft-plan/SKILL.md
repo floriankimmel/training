@@ -7,7 +7,7 @@ user-invocable: true
 
 # Kraft-Plan → Schedule
 
-> Schedule (todo/Vikunja or other backend from `athlete/config.toml`) **only via `training schedule …`**, never `todo`/`remctl` directly (ADR 0004, 0006).
+> Schedule (todo/Vikunja or other backend from `athlete/config.toml`) **only via `training schedule …`**, never `todo` directly (ADR 0004, 0006).
 
 ## Objective
 

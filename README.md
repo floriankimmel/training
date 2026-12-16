@@ -163,7 +163,7 @@ training/                   ← engine (this repo, public)
 │   └── metrics/            daily HRV · RHR · sleep · weight
 ├── bin/training            ⌨️ CLI entry point (hides the venv)
 ├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
-│   └── schedule/           to-do app seam: Task, backends (todo/Vikunja, Apple Reminders legacy, markdown), sync
+│   └── schedule/           to-do app seam: Task, backends (todo/Vikunja, markdown), sync
 ├── db/                     🦆 DuckDB + .fit importers
 ├── dashboard/              🖥️ Astro + React + Tailwind dashboard
 ├── scripts/                auto-import, lint, dashboard deploy, interval_pace.py (plan vs actual interval pace), Paperclip routine docs

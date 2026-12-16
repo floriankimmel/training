@@ -5,7 +5,7 @@ description: Reschedule training sessions in the week plan and mirror them to th
 # Skill: reschedule
 
 Verschiebe Trainings im Wochenplan; `training schedule sync` spiegelt die Änderung ins Schedule-Backend (ADR 0004).
-**Nie `todo` oder `remctl` direkt aufrufen.**
+**Nie `todo` direkt aufrufen.**
 
 ## Wann
 

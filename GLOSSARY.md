@@ -125,7 +125,7 @@ The `@workout run|bike …` line in an Einheit's body that describes its structu
 _Avoid_: workout line, Workout-Notiz
 
 **Schedule-Backend**:
-The to-do app that mirrors the Wochenplan as tasks (`schedule.backend` in `athlete/config.toml`: `todo` (Vikunja, default), `reminders` (legacy) or `markdown`). The Wochenplan is the source, the backend a mirror; only `training schedule …` talks to it.
+The to-do app that mirrors the Wochenplan as tasks (`schedule.backend` in `athlete/config.toml`: `todo` (Vikunja, default) or `markdown`). The Wochenplan is the source, the backend a mirror; only `training schedule …` talks to it.
 _Avoid_: Reminders (as the general term), task list, calendar
 
 **Race Prediction**:

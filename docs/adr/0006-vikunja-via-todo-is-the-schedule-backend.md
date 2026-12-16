@@ -18,5 +18,5 @@ Amends [ADR 0004](0004-schedule-backend-is-a-seam.md), supersedes [ADR 0003](000
 ## Consequences
 
 - The `@workout` line now reaches the watch through todo-apps (TrainingKit parses the note) and through Garmin FIT (ADR 0005), not through Apple Reminders.
-- `remctl.py` stays as the legacy `reminders` backend until remctl is uninstalled, then it is deleted.
+- The `reminders` backend (`remctl.py`) was deleted on 2026-12-16, when remctl was uninstalled.
 - The first sync after the switch rewrites the notes of migrated Tasks: the Reminders migration had flattened their line breaks.
