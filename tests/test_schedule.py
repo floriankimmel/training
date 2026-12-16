@@ -102,5 +102,35 @@ def test_remctl_json_to_task():
     assert to_task({"id": 1, "title": "x", "dueDate": "2026-12-07T06:30:00", "allDay": False}).time == "06:30"
 
 
+def test_todo_json_to_task():
+    from training.schedule.todo import to_task as todo_task
+    t = todo_task({"id": 42, "title": "⚡ X", "due": "2026-12-01T12:00:00+01:00", "labels": ["training"],
+                   "note": "a\n@workout run time:45min", "done": True, "done_at": "2026-12-01T18:02:11+01:00"})
+    assert (t.id, t.date, t.time, t.done, t.done_date, t.tags) == ("42", "2026-12-01", None, True, "2026-12-01", ["training"])
+    assert t.notes.endswith("@workout run time:45min")
+    assert todo_task({"id": 1, "title": "x", "due": "2026-12-07T06:30:00+01:00"}).time == "06:30"
+    assert todo_task({"id": 2, "title": "x", "due": None}).date is None
+
+
+def test_todo_backend_passes_title_literally_and_note_on_stdin(monkeypatch):
+    from training.schedule import todo
+    calls = []
+
+    def fake_run(args, stdin=None):
+        calls.append((args, stdin))
+        return '{"id": 7}'
+    monkeypatch.setattr(todo, "_run", fake_run)
+    be = todo.TodoBackend("Training", "training")
+    t = be.add(Task(title="🏃 Lauf So 03:00 +x — 30min", date="2026-12-20", time="07:00", notes="n1\nn2"))
+    args, stdin = calls[0]
+    assert args[:3] == ["add", "--literal", "🏃 Lauf So 03:00 +x — 30min"]
+    assert ["--due", "2026-12-20 07:00"] == args[args.index("--due"):args.index("--due") + 2]
+    assert stdin == "n1\nn2" and t.id == "7" and t.tags == ["training"]
+    be.update("7", notes="")
+    assert calls[-1] == (["edit", "7", "--no-note"], None)
+    be.update("7", title="T", date="2026-12-21")
+    assert calls[-1] == (["edit", "7", "--literal", "T", "--due", "2026-12-21"], None)
+
+
 def test_markdown_backend_is_empty():
     assert MarkdownBackend().list(done=True) == []

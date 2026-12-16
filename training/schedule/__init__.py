@@ -4,7 +4,8 @@
 Callers (lint, verify, the `training schedule` CLI, skills) only see `Task` and `Backend`.
 Which app sits behind it is `schedule.backend` in athlete/config.toml:
 
-    reminders  Apple Reminders via the remctl CLI (training.schedule.remctl)
+    todo       Vikunja via the todo CLI (training.schedule.todo), the default (ADR 0006)
+    reminders  Apple Reminders via the remctl CLI (training.schedule.remctl), legacy
     markdown   no app; the week plan is the schedule (training.schedule.markdown)
 
 A new backend (Todoist, Things …) is one module implementing `Backend` plus one line in `backend()`.
@@ -55,14 +56,19 @@ class BackendError(RuntimeError):
 
 def backend(root: Path = ROOT) -> Backend:
     name = config.get("schedule.backend", root)
+    if name == "todo":
+        from .todo import TodoBackend
+        return TodoBackend(config.get("schedule.todo_list", root), config.get("schedule.todo_label", root))
     if name == "reminders":
         from .remctl import RemctlBackend
         return RemctlBackend(config.get("schedule.reminders_list", root), config.get("schedule.reminders_tag", root))
     if name == "markdown":
         from .markdown import MarkdownBackend
         return MarkdownBackend()
-    raise BackendError(f"unknown schedule.backend '{name}' (reminders | markdown)")
+    raise BackendError(f"unknown schedule.backend '{name}' (todo | reminders | markdown)")
 
 
 def tag(root: Path = ROOT) -> str:
+    if config.get("schedule.backend", root) == "todo":
+        return config.get("schedule.todo_label", root)
     return config.get("schedule.reminders_tag", root)

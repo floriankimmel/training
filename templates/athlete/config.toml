@@ -24,9 +24,9 @@ export = false
 export_dir = "workouts"
 
 [schedule]
-backend = "reminders"               # reminders (Apple Reminders) | markdown (plan only) — see `training schedule`
-reminders_list = "🏅 Trainingsplan"
-reminders_tag = "training"
+backend = "todo"                    # todo (Vikunja via the todo CLI) | reminders (Apple Reminders, legacy) | markdown (plan only) — see `training schedule`
+todo_list = "Training"
+todo_label = "training"
 
 [calendar]
 # Calendar.app calendars the coach checks for busy weekend evenings ([] = no check)
