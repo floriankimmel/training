@@ -385,7 +385,7 @@ export default function Season({ d, vars = '' }: { d: SeasonData; vars?: string 
             };
           })} />
         </Panel>
-        <Panel w={5} title="Lint" info="scripts/lint.sh · in-process (Apple-Reminders-Check nur im Skript)"
+        <Panel w={5} title="Lint" info="scripts/lint.sh · in-process (Schedule-Check nur im Skript)"
           tools={<span className="flex gap-1"><Chip tone="g">{d.lint.filter(c => c.status === 'ok').length} ok</Chip>
             {d.lint.some(c => c.status === 'warn') && <Chip tone="y">{d.lint.filter(c => c.status === 'warn').length}</Chip>}
             {lintErr && <Chip tone="r">{d.lint.filter(c => c.status === 'err').length}</Chip>}</span>}>

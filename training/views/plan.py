@@ -17,7 +17,7 @@ matched activities vs. planned minutes of run/bike/Kraft Einheiten. An Einheit d
 Week level: planned vs. actual run minutes / km / hm, Plan-Gate (training/plangate.py),
 weekly run trend over the global ?range= (at least 8 weeks), Körpergewicht-Trend over the same window.
 Verify (training/verify.py) is not called: it reads the schedule backend
-(training.schedule, e.g. Apple Reminders), too slow/online for a page load.
+(training.schedule, e.g. todo/Vikunja), too slow/online for a page load.
 """
 from __future__ import annotations
 

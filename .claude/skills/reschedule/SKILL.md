@@ -1,11 +1,11 @@
 ---
-description: Reschedule training sessions in the week plan and mirror them to the schedule backend (Apple Reminders). Use when user says "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "reschedule", "move training", "swap days", or wants to move training days.
+description: Reschedule training sessions in the week plan and mirror them to the schedule backend (todo/Vikunja). Use when user says "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "reschedule", "move training", "swap days", or wants to move training days.
 ---
 
 # Skill: reschedule
 
 Verschiebe Trainings im Wochenplan; `training schedule sync` spiegelt die Änderung ins Schedule-Backend (ADR 0004).
-**Nie `remctl` direkt aufrufen.**
+**Nie `todo` oder `remctl` direkt aufrufen.**
 
 ## Wann
 

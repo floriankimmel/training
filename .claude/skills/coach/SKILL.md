@@ -58,7 +58,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - calendar windows (step 4) and weekend evening check honored for the long run day.
    - **Startfenster < 19:00 for quality and long run** (late starts cost sleep → readiness). Calendar/evening commitments or a known late-start pattern (STATUS-log) on that day → swap with an easy day or move to a day with a daytime window. Put the window in the Einheit body (`- **Start:** vor 19:00`). No such day exists → plan it anyway and say so in the plan header.
    Fix collisions in the draft. Later changes by the athlete go through the `reschedule` skill, not a hand edit.
-10. **Save** `athlete/trainings/week-XX-YYYY.md`, then run the **Plan-Gate (MANDATORY, before reminders/output)**:
+10. **Save** `athlete/trainings/week-XX-YYYY.md`, then run the **Plan-Gate (MANDATORY, before schedule sync/output)**:
     ```bash
     db/.venv/bin/python -m training plangate --week WW-YYYY
     ```
@@ -89,7 +89,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
 
 ## Schedule (`training schedule`, backend from `athlete/config.toml`)
 
-The week plan is the source; the schedule (Apple Reminders today) is generated from it (ADR 0004). **Never call `remctl` directly.**
+The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is generated from it (ADR 0004). **Never call `todo` or `remctl` directly.**
 `schedule.backend = "markdown"` → sync is a no-op, still write `@workout` lines only if the athlete wants them.
 
 - **Task = one non-rest Einheit**: title = header emoji + title + duration (`### Schwelle Z3 3×6min — 45min ⚡` → `⚡ Schwelle Z3 3×6min — 45min`), notes = Einheit body without markdown. So the **header emoji is the task emoji**: 🏃 run · 🏃🏃 long run · ⚡ strides/intervals · 🚴 bike · 🏋️/💪 strength · 🦶 footwork · 🛌 rest (no task). ~~Struck~~ header = cancelled = no task.

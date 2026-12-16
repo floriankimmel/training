@@ -1,17 +1,17 @@
 ---
 name: kraft-plan
-description: Create strength schedule tasks (Apple Reminders via `training schedule`) from a photo of a strength training plan (book page). Extracts exercises, maps to days starting from a given date, adds to the "🏅 Trainingsplan" list with tag "training". Use when user shares a training plan image, says "trag ein", "Krafttraining eintragen", "plan eintragen", or sends a workout page photo.
+description: Create strength schedule tasks (todo/Vikunja via `training schedule`) from a photo of a strength training plan (book page). Extracts exercises, maps to days starting from a given date, adds to the schedule List (default "Training") with label "training". Use when user shares a training plan image, says "trag ein", "Krafttraining eintragen", "plan eintragen", or sends a workout page photo.
 allowed-tools: Bash(training schedule:*), Bash(bin/training schedule:*), Bash(jq:*), Bash(echo:*), Bash(cat:*), Read
 user-invocable: true
 ---
 
 # Kraft-Plan → Schedule
 
-> Schedule (Apple Reminders or other backend from `athlete/config.toml`) **only via `training schedule …`**, never `remctl` (ADR 0004).
+> Schedule (todo/Vikunja or other backend from `athlete/config.toml`) **only via `training schedule …`**, never `todo`/`remctl` directly (ADR 0004, 0006).
 
 ## Objective
 
-Bild eines Trainingsplans lesen, Übungen extrahieren, als Apple-Reminders-Tasks eintragen.
+Bild eines Trainingsplans lesen, Übungen extrahieren, als Schedule-Tasks eintragen.
 
 **Wohin:**
 - Gibt es für das Datum schon `athlete/trainings/week-KW-YYYY.md` → Kraft-Einheit dort eintragen (`### Kraft Tag X — BEZEICHNUNG — 30min 🏋️` + Übungen als Body), dann `training schedule sync --week KW-YYYY`. Sonst löscht der nächste Sync den Task (nicht im Plan).
@@ -23,7 +23,7 @@ Jeder Kraft-Task **MUSS** mit `💪 ` (Emoji + Leerzeichen) im `title` beginnen.
 
 ## Defaults
 
-- **Liste**: `$LIST` = `schedule.reminders_list` aus `athlete/config.toml` (Default "🏅 Trainingsplan")
+- **Liste**: `$LIST` = `schedule.todo_list` aus `athlete/config.toml` (Default "Training")
 - **Tag**: `training` (immer mit `--private` schreiben)
 - **Startag**: User fragen falls nicht angegeben (z.B. "ab Donnerstag")
 - **Tage**: Aufeinanderfolgende Tage ab Starttag, ein Task pro Trainingstag
@@ -37,7 +37,7 @@ Jeder Kraft-Task **MUSS** mit `💪 ` (Emoji + Leerzeichen) im `title` beginnen.
    - Pro Tag: Bezeichnung (z.B. "Drücken/Ziehen") + Übungen mit Seitenverweisen
 3. **Startdatum berechnen** – "nächsten Donnerstag" → konkretes Datum
 4. **Intensive Lauftage ermitteln** – Bestehende Tasks in der Liste `$LIST` für den geplanten Zeitraum abrufen und harte Lauftage identifizieren (siehe unten)
-5. **Tasks erstellen** – Pro Trainingstag ein Reminders-Task, intensive Lauftage überspringen:
+5. **Tasks erstellen** – Pro Trainingstag ein Schedule-Task, intensive Lauftage überspringen:
    - `title`: "💪 Kraft Tag X: [Bezeichnung]" (immer mit 💪 Prefix)
    - `-n` notes: Erste Zeile = Quelle/Programm + Woche. Dann Übungsliste nummeriert mit Seitenverweisen
    - `-d`: YYYY-MM-DD

@@ -23,7 +23,7 @@ usage: training <command> [args]
   test         run tests (args go to pytest)
 
   report       load, readiness and outcome report
-  verify       ticked-off reminders without a recorded activity (--days N)
+  verify       ticked-off schedule Tasks without a recorded activity (--days N)
   plangate     drafted week vs. caps (--week WW-YYYY; exit 1 = FAIL)
   decoupling   aerobic decoupling for runs >= 60 min (--days N | --date YYYY-MM-DD)
   readiness    readiness gate (GREEN / AMBER / RED)

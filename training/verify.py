@@ -1,4 +1,4 @@
-"""Abgehakt ≠ trainiert: completed training reminders without a matching recorded activity.
+"""Abgehakt ≠ trainiert: completed training Tasks without a matching recorded activity.
 
 `python -m training verify [--days N] [--asof YYYY-MM-DD]` lists every run, bike or Kraft task in
 the schedule (training.schedule backend) that was ticked off in the last N days but has no activity of that sport in

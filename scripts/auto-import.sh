@@ -50,7 +50,7 @@ fi
 
 "$PY" "$ROOT/db/import_metrics.py" >/dev/null 2>&1 && log "import_metrics ok"
 
-# Abgehakt ≠ trainiert: ticked-off reminders without a recorded activity (training/verify.py)
+# Abgehakt ≠ trainiert: ticked-off schedule Tasks without a recorded activity (training/verify.py)
 "$PY" -m training verify --days 7 2>&1 | while IFS= read -r l; do log "verify $l"; done
 
 today=$(date +%F)

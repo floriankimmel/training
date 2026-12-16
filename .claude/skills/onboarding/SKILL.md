@@ -72,7 +72,7 @@ Dateien in `athlete/` mit den Antworten füllen (Struktur/Überschriften beibeha
 
 | Datei | Inhalt |
 |---|---|
-| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`reminders` wenn Apple Reminders + `remctl` gewünscht, sonst `markdown`), `calendar.weekend_check` (Kalendernamen oder leer), `timezone`, Garmin: `garmin.pull` + `workout.export` (sonst `false` lassen) |
+| `config.toml` | `data.fit_dir` (HealthFit-Ordner, Default passt meist), `schedule.backend` (`todo` wenn Vikunja + `todo`-CLI vorhanden, sonst `markdown`; `reminders` nur noch legacy), `calendar.weekend_check` (Kalendernamen oder leer), `timezone`, Garmin: `garmin.pull` + `workout.export` (sonst `false` lassen) |
 | `athlete.md` | Profil, Ziel, Verfügbarkeit, Equipment, Coaching-Stil, Coaching Rules |
 | `zones.md` | HF-Zonen. Ohne Laktattest aus Schwellen-HF bzw. max. HF schätzen, **„provisorisch – Laktattest empfohlen“** stehen lassen. Tabellenformat nicht ändern (`training/zones.py` liest es). |
 | `STATUS.md` + `STATUS-log.md` | Startpunkt „Einstieg“ + erster Log-Eintrag |
@@ -134,5 +134,5 @@ Dann anbieten, den ersten Wochenplan zu erstellen (`coach`-Skill).
 
 - Datenquellen: HealthFit (iPhone) und Garmin Personal API. Andere `.fit`-Quellen folgen.
 - Garmin-Workouts landen in der Workout-Liste der Uhr, nicht im Garmin-Kalender; Kopieren auf die Uhr ist manuell.
-- Wochenplan → Apple Reminders braucht das `remctl`-CLI (nur macOS). Ohne: Plan nur als Markdown in `trainings/`.
+- Wochenplan → todo/Vikunja braucht das `todo`-CLI (`todo login`). Ohne: Plan nur als Markdown in `trainings/`.
 - Automatischer Tagesimport (Paperclip) ist optional und nicht Teil des Onboardings.

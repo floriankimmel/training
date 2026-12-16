@@ -121,7 +121,7 @@ else
 fi
 
 echo
-echo "== 6. training.lint (plan format, Kraft vs. travel, strength pointer, race predictions, threshold trend, reminders) =="
+echo "== 6. training.lint (plan format, Kraft vs. travel, strength pointer, race predictions, threshold trend, schedule) =="
 # Plan parsing lives in training/plan.py (ADR 0001); checks in training/lint.py.
 # Override for a deliberate Kraft-on-travel day: put `<!-- lint-allow: kraft-travel — reason -->`
 # inside that day's section in trainings/week-*.md.

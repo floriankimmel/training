@@ -104,7 +104,7 @@ flowchart LR
     CFG --> COACH
     PY -->|TRIMP · ACWR · Readiness · Plan-Gate| COACH
     COACH -->|trainings/week-WW-YYYY.md| PLAN["📝 Weekly plan<br/>incl. @workout lines"]
-    PLAN -->|training schedule sync| REM["📱 Schedule backend<br/>Apple Reminders · markdown"]
+    PLAN -->|training schedule sync| REM["📱 Schedule backend<br/>todo (Vikunja) · markdown"]
     REM -->|athlete trains| FIT
     REM -->|ticked off → verify| PY
     FIT -->|parse_fit| FB
@@ -117,7 +117,7 @@ flowchart LR
 
 | Step | Who | What happens |
 |---|---|---|
-| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` with an `@workout` line per run/bike, then `training schedule sync` mirrors it to the schedule backend (Apple Reminders today). Ends with a race prediction (`race-prediction` skill) as the weekly fitness check. |
+| **1 · Plan** | `coach` skill | Runs the load/readiness report, reads race context, status, injuries and calendar. Writes `athlete/trainings/week-WW-YYYY.md` with an `@workout` line per run/bike, then `training schedule sync` mirrors it to the schedule backend (todo/Vikunja today, [ADR 0006](docs/adr/0006-vikunja-via-todo-is-the-schedule-backend.md)). Ends with a race prediction (`race-prediction` skill) as the weekly fitness check. |
 | **2 · Execute** | Athlete | Trains with a watch (chest strap recommended). HealthFit exports a `.fit` file. |
 | **3 · Analyze** | `feedback` skill | Parses the `.fit`, grades the session against the plan, updates `athlete/STATUS.md`, `injuries.md`, `benchmarks.md`. |
 | **4 · Adjust** | `reschedule` skill | Moves, swaps or cancels sessions in the plan, then `training schedule sync` mirrors it, when life gets in the way. |
@@ -163,7 +163,7 @@ training/                   ← engine (this repo, public)
 │   └── metrics/            daily HRV · RHR · sleep · weight
 ├── bin/training            ⌨️ CLI entry point (hides the venv)
 ├── training/               🐍 Python domain core (zones, pace, readiness, load, report, plan gate, decoupling, verify, lint)
-│   └── schedule/           to-do app seam: Task, backends (Apple Reminders, markdown), sync
+│   └── schedule/           to-do app seam: Task, backends (todo/Vikunja, Apple Reminders legacy, markdown), sync
 ├── db/                     🦆 DuckDB + .fit importers
 ├── dashboard/              🖥️ Astro + React + Tailwind dashboard
 ├── scripts/                auto-import, lint, dashboard deploy, interval_pace.py (plan vs actual interval pace), Paperclip routine docs

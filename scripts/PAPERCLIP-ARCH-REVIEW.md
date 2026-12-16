@@ -48,7 +48,7 @@ Hard rules:
 
 7. Cleanup: git worktree remove WT/arch-DATE and WT/domain-DATE (--force only for these two paths). Delete local branches that got no PR.
 
-8. Coaching review (read-only: never edit, commit or touch Reminders; REPO reads are fine). Answer as the athlete's coach:
+8. Coaching review (read-only: never edit, commit or touch todo Tasks; REPO reads are fine). Answer as the athlete's coach:
    "Is there anything I can improve in this repo so that you (AI) can do a better job, or I can train more efficiently and better?"
    Read (REPO = engine, A = REPO/athlete = private athlete data): AGENTS.md, A/athlete.md, A/STATUS.md, the newest 10 entries of A/STATUS-log.md, A/injuries.md, A/zones.md, A/calendar.md, GLOSSARY.md,
    A/races/, the last 4 A/trainings/week-*.md and A/feedback/feedback-*.md, REPO/.claude/skills/coach/SKILL.md and REPO/.claude/skills/feedback/SKILL.md.

@@ -14,7 +14,7 @@
 - `.claude/skills/` — **Training-Skills (Teil des Repos)**: onboarding, coach, feedback, race-prediction, training-db, reschedule, calendar-event, kraft-plan, import-metrics-db, route. Pfade relativ zum Repo-Root. Hier bearbeiten, nicht in `~/.claude/skills`. `.agents/skills` ist ein Symlink darauf (Codex).
   **Agents without native skill support (e.g. Codex):** when a request matches a skill's `description` (e.g. "Onboarding", "Plan mir die Woche", "Wie war mein Lauf"), read `.claude/skills/<name>/SKILL.md` and follow it.
   **Neu geklontes Repo / kein `athlete/` / "Onboarding starten"** → `onboarding` skill first.
-- `athlete/config.toml` — **athlete settings**: timezone, `.fit` folder, schedule backend + list/tag (`reminders` | `markdown`), weekend-check calendars, dashboard deploy host. Read: `db/.venv/bin/python -m training config <key>` (Python: `training.config`). Never hardcode these in engine or skills.
+- `athlete/config.toml` — **athlete settings**: timezone, `.fit` folder, schedule backend + list/label (`todo` | `reminders` legacy | `markdown`), weekend-check calendars, dashboard deploy host. Read: `db/.venv/bin/python -m training config <key>` (Python: `training.config`). Never hardcode these in engine or skills.
 - `athlete/zones.md` — **HR zones + hrMax (single source of truth)** — Laufen + Rad (provisional) tables. Never duplicate values elsewhere; after a test edit ONLY this file.
 - `GLOSSARY.md` — canonical terms (Schwelle = Z3, Tempo = Z3/Z4 only, Z2-Block, Einheit) — use these words in plans/feedback
 - `athlete/athlete.md` — athlete profile, goals, equipment, data rules
@@ -50,13 +50,13 @@ Each carries a `Last updated` line — treat >30 days stale as a flag.
 | `athlete/benchmarks.md` reference paces | After a training block — refresh from DuckDB (median-per-second pace in HR bands) | manual/coach |
 | `athlete/athlete.md` | Goal / equipment / target-race change | manual or coach when race changes |
 | `athlete/zones.md` | New lactate test / zone change | manual — edit ONLY this file |
-| **Schedule** (`schedule.backend`, e.g. Apple Reminders list 🏅 Trainingsplan, tag `training`) | **ANY change to a `athlete/trainings/week-*` plan** (new plan, reschedule, cancel, illness/injury edit) | coach/reschedule skill: `training schedule sync` |
+| **Schedule** (`schedule.backend`, e.g. todo/Vikunja List `Training`, label `training`) | **ANY change to a `athlete/trainings/week-*` plan** (new plan, reschedule, cancel, illness/injury edit) | coach/reschedule skill: `training schedule sync` |
 
 **The week plan is the source; the schedule is its mirror** ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md)).
 Whenever a training-plan day is added, changed, moved, or cancelled in `athlete/trainings/`, run
 `training schedule sync [--week WW-YYYY]` in the SAME change. Every run/bike Einheit carries its
 `@workout run|bike …` line in the plan body (lint checks it). Rest days and ~~cancelled~~ Einheiten = no task.
-Never call `remctl` (or any to-do app) directly — `training schedule list|find|add|move|edit|done|rm` is the only interface.
+Never call `todo`, `remctl` (or any to-do app) directly — `training schedule list|find|add|move|edit|done|rm` is the only interface.
 
 Rule: update the relevant file in the SAME change as the plan/feedback, and commit together (in the athlete repo).
 When unsure if something changed, re-read `athlete/STATUS.md` first and reconcile.

@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
 
       # lint.sh and the pre-commit hook expect the venv at db/.venv.
-      # No db/training.duckdb and no remctl in CI: those lint checks warn and skip.
+      # No db/training.duckdb and no todo CLI in CI: those lint checks warn and skip.
       - name: Install training package
         run: |
           python -m venv db/.venv
