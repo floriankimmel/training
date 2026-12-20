@@ -105,3 +105,25 @@ def test_feldtest_z3_skips_injury_weeks(tmp_path, seed_db):
     (tmp_path / "injuries.md").write_text(COLD.replace("2026-11-29", "2026-11-01"))  # W45-W49: all in reach
     z3 = feldtest.gate(seed_db.con, date(2026, 12, 6), tmp_path).checks[1]
     assert z3.ok is False and z3.name == "Z3-Reiz W49" and "übersprungen" not in z3.detail
+
+
+def test_feldtest_comeback_runs_after_recent_episode(tmp_path, seed_db):
+    (tmp_path / "zones.md").write_text(ZONES)          # test week W50 starts Mo 2026-12-07
+    (tmp_path / "injuries.md").write_text(COLD)        # 29.11.-01.12., inside the 14 days before W50
+    seed_db.add_run(1, "2026-11-28T07:00:00", 60, 130, 3.0)   # before onset: does not count
+    seed_db.add_run(2, "2026-12-02T07:00:00", 60, 130, 3.0)
+    seed_db.add_run(3, "2026-12-04T07:00:00", 60, 130, 3.0)
+    con = seed_db.con
+    c = feldtest.gate(con, date(2026, 12, 5), tmp_path).checks[3]
+    assert (c.name, c.ok) == ("Comeback-Läufe", None) and c.detail.startswith("2/3 Läufe seit 2026-11-29")
+    assert feldtest.gate(con, date(2026, 12, 6), tmp_path).checks[3].ok is None    # So: a run is still possible
+    assert feldtest.gate(con, date(2026, 12, 7), tmp_path).checks[3].ok is False   # test week started
+
+    seed_db.add_run(4, "2026-12-06T07:00:00", 60, 130, 3.0)
+    g = feldtest.gate(con, date(2026, 12, 6), tmp_path)
+    assert g.checks[3].ok is True and g.describe().startswith("Feldtest-Gate W50: ") and len(g.checks) == 4
+    seed_db.add_run(5, "2026-12-08T07:00:00", 60, 130, 3.0)   # the test itself is not a comeback run
+    assert feldtest.gate(con, date(2026, 12, 8), tmp_path).checks[3].detail.startswith("3/3")
+
+    (tmp_path / "injuries.md").write_text(COLD.replace("2026-11-29", "2026-11-01").replace("2026-12-01", "2026-11-05"))
+    assert len(feldtest.gate(con, date(2026, 12, 6), tmp_path).checks) == 3   # episode too old: no check

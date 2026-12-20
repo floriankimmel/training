@@ -6,6 +6,9 @@ zones.md heading `## Nächster Feldtest (geplant: WNN, ... YYYY)` names the test
      injuries.md episode overlaps is a prescribed comeback, not a missed Reiz: the check then judges
      the latest week without one, at most Z3_LOOKBACK_WEEKS before the test week.
   3. Tag nach Ruhetag: the plan day before the Feldtest Einheit has no run/bike Einheit
+  4. Comeback-Läufe, only when an injuries.md episode touches the COMEBACK_DAYS before the test
+     week: >= COMEBACK_RUNS runs in the DB since its onset, before the test week starts. The DB
+     counts runs, not symptoms: "symptomfrei" stays the athlete's report.
 Each check is True / False / None (cannot judge yet: no plan, week not over).
 """
 from __future__ import annotations
@@ -22,6 +25,8 @@ from .repo import ROOT
 
 Z3_MIN_SECS = 300
 Z3_LOOKBACK_WEEKS = 4
+COMEBACK_RUNS = 3
+COMEBACK_DAYS = 14
 WINDOW_DAYS = 14  # report shows the gate from 2 weeks before the test week until its end
 _PLANNED = re.compile(r"^## Nächster Feldtest \(geplant: W(\d+),.*?(\d{4})\)", re.M)
 
@@ -91,6 +96,22 @@ def _z3_week(con: duckdb.DuckDBPyConnection, test_monday: date, asof: date, root
     return Check(f"Z3-Reiz W{wk}", None if asof < end else False, detail)
 
 
+def _comeback(con: duckdb.DuckDBPyConnection, test_monday: date, asof: date, root: Path) -> Check | None:
+    """None when no injury/illness episode touches the COMEBACK_DAYS before the test week."""
+    last = test_monday - timedelta(days=1)
+    recent = injuries.explaining(injuries.load(root), test_monday - timedelta(days=COMEBACK_DAYS), last)
+    if not recent:
+        return None
+    ep = max(recent, key=lambda i: i.onset)
+    runs = con.execute("""SELECT count(*) FROM activities
+                          WHERE sport = 'running' AND start_time::date BETWEEN ? AND ?""",
+                       [ep.onset, min(asof, last)]).fetchone()[0]
+    detail = f"{runs}/{COMEBACK_RUNS} Läufe seit {ep.onset} ({ep.title})"
+    if runs >= COMEBACK_RUNS:
+        return Check("Comeback-Läufe", True, detail)
+    return Check("Comeback-Läufe", None if asof <= last else False, detail)
+
+
 def _rest_before(year: int, week: int, root: Path) -> Check:
     name = "Ruhetag davor"
     w = plan.load_week(year, week, root)
@@ -117,6 +138,7 @@ def gate(con: duckdb.DuckDBPyConnection, asof: date, root: Path = ROOT) -> Gate 
     monday = plan.week_monday(year, week)
     if not (monday - timedelta(days=WINDOW_DAYS) <= asof <= monday + timedelta(days=6)):
         return None
-    return Gate(year, week, [_readiness(con, asof, root),
-                             _z3_week(con, monday, asof, root),
-                             _rest_before(year, week, root)])
+    checks = [_readiness(con, asof, root), _z3_week(con, monday, asof, root), _rest_before(year, week, root)]
+    if comeback := _comeback(con, monday, asof, root):
+        checks.append(comeback)
+    return Gate(year, week, checks)

@@ -48,7 +48,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - Outcome blocks = real fitness signal; fold into assessment. More queries: [db-insights.md](db-insights.md). DB is **read-only** for coaching. Missing DB → skip, say so.
    - Two+ consecutive compromised metric days (low HRV / high RHR / poor sleep) = reduce load. Single odd day = ask context.
    - `⚠ HRV ... ungewöhnlich hoch` (z ≥ +2) = no flag, but don't read it as "extra fresh": ask/check (strap, illness onset, saturation) before a test or new stimulus.
-   - `Feldtest-Gate WNN: n/3` line (shown 2 wk before the test week) = the athlete/zones.md preconditions. Plan the test only when all 3 can be met; else move it one week.
+   - `Feldtest-Gate WNN: n/3` line (shown 2 wk before the test week; n/4 with the Comeback-Läufe check after an injury/illness episode) = the athlete/zones.md preconditions. Plan the test only when all can be met; else move it one week.
    - Load table `← kein Lauf: <episode>` names the athlete/injuries.md cause; `kein Grund in athlete/injuries.md` = undocumented gap → ask or log it.
 7. **Assess**: planned vs actual, zone adherence, recovery, fitness markers. Read last 6 weeks of `athlete/trainings/week-*.md` (none → fresh beginner plan).
 8. **Design next week**: build on previous weeks, adjusted for recovery verdict, race specifics (`athlete/races/current-race-*.md`), build-plan hm/long-run targets (state the **weekly vert target** in Weekly Targets; vert > flat minutes for trail), and the weekday you start from.
