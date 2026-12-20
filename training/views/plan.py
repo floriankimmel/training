@@ -296,7 +296,7 @@ def _readiness(ctx, days: list[date]) -> dict[str, dict]:
     if ctx.con is None:
         return {}
     try:
-        res = readiness.for_days(ctx.con, days)
+        res = readiness.for_days(ctx.con, days, ctx.root)
     except Exception:  # noqa: BLE001 — screen renders without readiness
         return {}
     out = {}

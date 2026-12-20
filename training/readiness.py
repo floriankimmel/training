@@ -10,6 +10,11 @@ HRV z >= HRV_Z_HIGH is no flag, only a note to check (measurement error / parasy
 Median + MAD (v3, ADR 0002): the nightly HRV scatters widely and mixes two measurement sources, so
 single nights from the other source must not move the baseline or the 3-day value.
 
+Injury override: a day inside an active injuries.md episode (onset..end, open end = still active) is
+at least AMBER, whatever the signals say. HRV, resting HR and sleep often stay normal through a cold
+or a broken toe. `gate` judges the signals only (this is what gets frozen); `judge` and `for_days`
+apply the override at read time, so editing injuries.md never leaves stale frozen rows.
+
 Missing days count as missing, never as 0: every mean/median runs over the days present. The RHR
 7-day mean needs RHR_MIN_DAYS present days, else the signal has no data; the days of the window
 without a value (e.g. today, not yet synced) are listed in `rhr_missing`.
@@ -21,12 +26,14 @@ from __future__ import annotations
 
 import argparse
 import statistics
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 import duckdb
 
-from .repo import DB
+from . import injuries
+from .repo import DB, ROOT
 
 ALGO_VERSION = 3
 HRV_Z = -1.0
@@ -86,10 +93,11 @@ class Readiness:
     hrv_mad: float | None = None
     rhr_missing: list[str] = field(default_factory=list)   # ISO days of the RHR window without a value
     frozen: bool = False
+    injury: str | None = None   # active injuries.md episode(s) on this day; set by with_injuries, never frozen
 
     @property
     def reasons(self) -> list[str]:
-        out = []
+        out = [f"{self.injury} aktiv (injuries.md)"] if self.injury else []
         if self.hrv_flag:
             out.append(f"HRV 3d z={self.hrv_z:.1f}")
         if self.rhr_flag:
@@ -134,8 +142,23 @@ class Readiness:
         return {**asdict(self), "reasons": self.reasons, "notes": self.notes}
 
 
+def with_injuries(r: Readiness, episodes: list[injuries.Injury]) -> Readiness:
+    """Raise the verdict to at least AMBER when an injuries.md episode is active on the day."""
+    day = date.fromisoformat(r.day)
+    active = injuries.explaining(episodes, day, day)
+    if not active:
+        return r
+    verdict = "RED" if r.verdict == "RED" else "AMBER"
+    return replace(r, verdict=verdict, injury=" + ".join(i.title for i in active))
+
+
+def judge(con: duckdb.DuckDBPyConnection, day: date, root: Path = ROOT) -> Readiness:
+    """The Readiness of `day`: the signal gate plus the injury override."""
+    return with_injuries(gate(con, day), injuries.load(root))
+
+
 def gate(con: duckdb.DuckDBPyConnection, day: date) -> Readiness:
-    """Judge `day` from daily_metrics rows on or before it."""
+    """Judge `day` from daily_metrics rows on or before it. Signals only, no injury override."""
     rb, sb, r, rn, s = con.execute("""
         WITH m AS (SELECT day, resting_hr AS rhr, CASE WHEN sleep_min > 60 THEN sleep_min END AS sleep
                    FROM daily_metrics WHERE day <= ?),
@@ -207,8 +230,8 @@ def freeze(con: duckdb.DuckDBPyConnection, today: date | None = None) -> tuple[i
     return new, rejudged
 
 
-def for_days(con: duckdb.DuckDBPyConnection, days: list[date]) -> list[Readiness]:
-    """Frozen row when present, else judged live (today, or not yet frozen)."""
+def for_days(con: duckdb.DuckDBPyConnection, days: list[date], root: Path = ROOT) -> list[Readiness]:
+    """Frozen row when present, else judged live (today, or not yet frozen). Injury override applied."""
     have = {c[0] for c in con.execute(
         "SELECT column_name FROM information_schema.columns WHERE table_name = 'daily_readiness'").fetchall()}
     frozen: dict[date, Readiness] = {}
@@ -222,7 +245,8 @@ def for_days(con: duckdb.DuckDBPyConnection, days: list[date]) -> list[Readiness
                                        rhr_missing=[m.isoformat() for m in row[13] or []], frozen=True)
     has_metrics = {r[0] for r in con.execute(
         "SELECT day FROM daily_metrics WHERE day BETWEEN ? AND ?", [min(days), max(days)]).fetchall()}
-    return [frozen.get(d) or gate(con, d) for d in days if d in frozen or d in has_metrics]
+    episodes = injuries.load(root)
+    return [with_injuries(frozen.get(d) or gate(con, d), episodes) for d in days if d in frozen or d in has_metrics]
 
 
 def main(argv: list[str]) -> int:
@@ -237,7 +261,7 @@ def main(argv: list[str]) -> int:
         print(f"Readiness: {new} day(s) frozen, {rejudged} re-judged (algo v{ALGO_VERSION})")
         return 0
     con = duckdb.connect(str(DB), read_only=True)
-    g = gate(con, date.fromisoformat(a.day) if a.day else date.today())
+    g = judge(con, date.fromisoformat(a.day) if a.day else date.today())
     print(f"{g.day}: {g.verdict}" + (f" — {'; '.join(g.reasons)}" if g.reasons else ""))
     for line in g.signals + [f"⚠ {n}" for n in g.notes]:
         print(f"  {line}")

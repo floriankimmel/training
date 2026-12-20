@@ -18,3 +18,12 @@ Readiness is the GREEN/AMBER/RED gate: smoothed HRV (3 days, robust z-score agai
 **Resting HR.** Days without a value (e.g. today's, not yet synced) are missing, not 0: the 7-day mean runs over the days present, needs at least 4 of 7, else the signal has no data. The missing days are listed in the output (`rhr_missing`, CLI note, dashboard "n/7 T").
 
 `daily_readiness` gains `hrv_mad` and `rhr_missing`; `hrv_3d` / `hrv_base` now hold medians. v2 rows are re-judged on the next `--freeze`.
+
+## Injury override (2026-12-20)
+
+A day inside an active `injuries.md` episode (onset to the resolved date, open end = still active) is at least AMBER. Reason: in the cold of 2026-12-13 to 12-16 the signals stayed normal (HRV z = -0.4, resting HR at baseline) and the verdict read GREEN while the athlete was ill. The rule "illness beats GREEN" lived only in plan text and had to be applied by hand.
+
+- AMBER, not RED: an episode covers a cold as well as a weeks-long comeback after a fracture, where easy running is right. RED still needs two Recovery-Flags.
+- `daily_readiness` keeps the signal verdict only. `readiness.judge` and `readiness.for_days` apply the override at read time, so a later edit of `injuries.md` changes every past day without a re-freeze. `ALGO_VERSION` stays 3.
+- The Feldtest-Gate reads the overridden verdict: no test during an active episode.
+

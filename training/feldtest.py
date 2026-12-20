@@ -1,7 +1,7 @@
 """Feldtest-Gate: the preconditions zones.md sets for the planned field test.
 
 zones.md heading `## Nächster Feldtest (geplant: WNN, ... YYYY)` names the test week. Preconditions:
-  1. Readiness GREEN (latest metrics day)
+  1. Readiness GREEN (latest metrics day; an active injuries.md episode makes it AMBER)
   2. Vorwoche with a first Z3-Reiz: >= Z3_MIN_SECS run seconds in the Z3 band. A week that an
      injuries.md episode overlaps is a prescribed comeback, not a missed Reiz: the check then judges
      the latest week without one, at most Z3_LOOKBACK_WEEKS before the test week.
@@ -54,11 +54,11 @@ def planned_week(md: str) -> tuple[int, int] | None:
     return (int(m.group(2)), int(m.group(1))) if m else None
 
 
-def _readiness(con: duckdb.DuckDBPyConnection, asof: date) -> Check:
+def _readiness(con: duckdb.DuckDBPyConnection, asof: date, root: Path) -> Check:
     day = con.execute("SELECT max(day) FROM daily_metrics WHERE day <= ?", [asof]).fetchone()[0]
     if day is None:
         return Check("Readiness GREEN", None, "keine Metriken")
-    v = readiness.gate(con, day).verdict
+    v = readiness.judge(con, day, root).verdict
     return Check("Readiness GREEN", None if v is None else v == "GREEN", f"{v}, {day}")
 
 
@@ -117,6 +117,6 @@ def gate(con: duckdb.DuckDBPyConnection, asof: date, root: Path = ROOT) -> Gate 
     monday = plan.week_monday(year, week)
     if not (monday - timedelta(days=WINDOW_DAYS) <= asof <= monday + timedelta(days=6)):
         return None
-    return Gate(year, week, [_readiness(con, asof),
+    return Gate(year, week, [_readiness(con, asof, root),
                              _z3_week(con, monday, asof, root),
                              _rest_before(year, week, root)])

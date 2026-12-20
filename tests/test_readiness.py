@@ -145,3 +145,35 @@ def test_freeze_keeps_missing_days_and_upgrades_v2_table(seed_db):
     [r] = readiness.for_days(con, [D0 - timedelta(days=1)])
     assert r.frozen and r.verdict == "GREEN" and r.rhr_missing == [(D0 - timedelta(days=2)).isoformat()]
     assert r.hrv_mad == pytest.approx(3 * readiness.MAD_SCALE)
+
+
+COLD = """# Injury log
+
+## 2026 — Cold
+- **Onset**: 2026-10-29
+- **Status**: **resolved** (as of 2026-10-30).
+"""
+
+
+def test_active_injury_raises_green_to_amber_but_is_not_frozen(tmp_path, seed_db):
+    con = seed_db.con
+    seed(con)
+    (tmp_path / "injuries.md").write_text(COLD)
+    ill, well = D0 - timedelta(days=2), D0 - timedelta(days=1)   # 30.10. inside the episode, 31.10. after it
+    g = readiness.judge(con, ill, tmp_path)
+    assert g.verdict == "AMBER" and g.injury == "2026 — Cold"
+    assert g.reasons == ["2026 — Cold aktiv (injuries.md)"] and not (g.hrv_flag or g.rhr_flag or g.sleep_flag)
+    assert readiness.judge(con, well, tmp_path).verdict == "GREEN"
+
+    readiness.freeze(con, today=D0)
+    assert con.execute("SELECT verdict FROM daily_readiness WHERE day = ?", [ill]).fetchone()[0] == "GREEN"
+    got = {r.day: (r.verdict, r.frozen) for r in readiness.for_days(con, [ill, well], tmp_path)}
+    assert got == {ill.isoformat(): ("AMBER", True), well.isoformat(): ("GREEN", True)}
+
+
+def test_injury_does_not_lower_red(tmp_path, seed_db):
+    con = seed_db.con
+    seed(con, last=[(D0 - timedelta(days=i), 300, 30.0, 65) for i in range(1, 8)])
+    (tmp_path / "injuries.md").write_text(COLD.replace("**resolved** (as of 2026-10-30).", "active"))
+    g = readiness.judge(con, D0 - timedelta(days=1), tmp_path)
+    assert g.verdict == "RED" and g.injury and len(g.reasons) >= 3

@@ -95,7 +95,7 @@ def main(argv: list[str]) -> int:
     if day is None:
         print("no daily_metrics -> ask athlete / use subjective feedback")
     else:
-        g = readiness.gate(con, day)
+        g = readiness.judge(con, day)
         r = lambda v: None if v is None else round(v)  # noqa: E731
         print(f"latest metrics day {day} | HRV 3d {r(g.hrv_3d)} (base {r(g.hrv_base)}, "
               f"z={None if g.hrv_z is None else round(g.hrv_z, 1)}) | RHR 7d {r(g.rhr_7d)} (base {r(g.rhr_base)}) | "

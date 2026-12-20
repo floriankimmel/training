@@ -69,7 +69,7 @@ _Avoid_: plan check, sanity check
 ## Readiness
 
 **Readiness**:
-The daily go/no-go verdict GREEN, AMBER or RED, from how many Recovery-Flags are raised (0, 1, 2+). A day has no verdict at all when none of the three signals has enough history behind it.
+The daily go/no-go verdict GREEN, AMBER or RED, from how many Recovery-Flags are raised (0, 1, 2+). A day has no verdict at all when none of the three signals has enough history behind it. A day inside an active `injuries.md` episode is at least AMBER, whatever the signals say.
 _Avoid_: Recovery-Ampel, tier, readiness score
 
 **Recovery-Flag**:

@@ -141,7 +141,7 @@ def view(ctx, **_params) -> dict:
         r = ctx.rows("SELECT max(day) AS d FROM daily_metrics WHERE day <= ?", [today])
         metrics_day = r[0]["d"] if r else None
         if metrics_day:
-            rd = readiness.gate(ctx.con, metrics_day).to_dict()
+            rd = readiness.judge(ctx.con, metrics_day, ctx.root).to_dict()
     last_night = ctx.rows("""SELECT day, sleep_min AS "sleepMin", hrv_night_avg AS hrv, resting_hr AS rhr
                              FROM daily_metrics WHERE day = ?""", [metrics_day]) if metrics_day else []
 

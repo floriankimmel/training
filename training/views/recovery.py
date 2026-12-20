@@ -136,7 +136,7 @@ def _trimp(ctx, start: date, end: date) -> dict[date, float]:
 
 def _gate(ctx, day: date) -> dict | None:
     try:
-        g = readiness.gate(ctx.con, day)
+        g = readiness.judge(ctx.con, day, ctx.root)
     except Exception:  # noqa: BLE001
         return None
     v = g.verdict
@@ -212,7 +212,7 @@ def view(ctx, day: str | None = None, **params) -> dict:
     # verdicts for the range (frozen rows or judged live)
     days = [start + timedelta(days=i) for i in range(span)]
     try:
-        verdicts = {date.fromisoformat(g.day): g for g in readiness.for_days(ctx.con, days)}
+        verdicts = {date.fromisoformat(g.day): g for g in readiness.for_days(ctx.con, days, ctx.root)}
     except Exception:  # noqa: BLE001
         verdicts = {}
 
