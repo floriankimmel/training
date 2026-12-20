@@ -149,5 +149,5 @@ The remaining D′ per course section of a Race Prediction scenario (`training r
 _Avoid_: W′bal, Akku, Körner
 
 **Feldtest**:
-The planned field test that re-measures the threshold. It only runs when the Feldtest-Gate holds: Readiness GREEN, a first Z3 stimulus the week before, and a rest day right before.
+The planned field test that re-measures the threshold. It only runs when the Feldtest-Gate holds: Readiness GREEN, a first Z3 stimulus the week before, and a rest day right before. A week that an injury or illness episode overlaps does not count as the week before: the gate judges the latest week without one, at most 4 weeks back.
 _Avoid_: lactate test (that is the lab test that sets `athlete/zones.md`), time trial

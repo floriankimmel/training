@@ -2,7 +2,9 @@
 
 zones.md heading `## Nächster Feldtest (geplant: WNN, ... YYYY)` names the test week. Preconditions:
   1. Readiness GREEN (latest metrics day)
-  2. Vorwoche with a first Z3-Reiz: >= Z3_MIN_SECS run seconds in the Z3 band
+  2. Vorwoche with a first Z3-Reiz: >= Z3_MIN_SECS run seconds in the Z3 band. A week that an
+     injuries.md episode overlaps is a prescribed comeback, not a missed Reiz: the check then judges
+     the latest week without one, at most Z3_LOOKBACK_WEEKS before the test week.
   3. Tag nach Ruhetag: the plan day before the Feldtest Einheit has no run/bike Einheit
 Each check is True / False / None (cannot judge yet: no plan, week not over).
 """
@@ -15,10 +17,11 @@ from pathlib import Path
 
 import duckdb
 
-from . import plan, readiness, zones
+from . import injuries, plan, readiness, zones
 from .repo import ROOT
 
 Z3_MIN_SECS = 300
+Z3_LOOKBACK_WEEKS = 4
 WINDOW_DAYS = 14  # report shows the gate from 2 weeks before the test week until its end
 _PLANNED = re.compile(r"^## Nächster Feldtest \(geplant: W(\d+),.*?(\d{4})\)", re.M)
 
@@ -59,8 +62,21 @@ def _readiness(con: duckdb.DuckDBPyConnection, asof: date) -> Check:
     return Check("Readiness GREEN", None if v is None else v == "GREEN", f"{v}, {day}")
 
 
-def _z3_week(con: duckdb.DuckDBPyConnection, monday: date, asof: date, root: Path) -> Check:
+def _z3_monday(test_monday: date, root: Path) -> tuple[date, list[int]]:
+    """Monday of the week the Z3-Reiz is judged on, plus the skipped injury/illness week numbers."""
+    episodes = injuries.load(root)
+    skipped: list[int] = []
+    for back in range(1, Z3_LOOKBACK_WEEKS + 1):
+        monday = test_monday - timedelta(weeks=back)
+        if not injuries.explaining(episodes, monday, monday + timedelta(days=6)):
+            return monday, skipped
+        skipped.append(monday.isocalendar()[1])
+    return test_monday - timedelta(weeks=1), []  # every week in reach is affected: judge the Vorwoche
+
+
+def _z3_week(con: duckdb.DuckDBPyConnection, test_monday: date, asof: date, root: Path) -> Check:
     lo, hi = zones.band("Z3", root=root)
+    monday, skipped = _z3_monday(test_monday, root)
     end = monday + timedelta(days=6)
     secs = con.execute("""
         SELECT count(*) FROM records r JOIN activities a ON a.id = r.activity_id
@@ -68,6 +84,8 @@ def _z3_week(con: duckdb.DuckDBPyConnection, monday: date, asof: date, root: Pat
         [monday, min(end, asof), lo, hi]).fetchone()[0]
     wk = monday.isocalendar()[1]
     detail = f"W{wk}: {secs}s in Z3 {lo}–{hi}, Ziel ≥{Z3_MIN_SECS}s"
+    if skipped:
+        detail += ", " + "/".join(f"W{w}" for w in skipped) + " Verletzung/Krankheit übersprungen"
     if secs >= Z3_MIN_SECS:
         return Check(f"Z3-Reiz W{wk}", True, detail)
     return Check(f"Z3-Reiz W{wk}", None if asof < end else False, detail)
@@ -100,5 +118,5 @@ def gate(con: duckdb.DuckDBPyConnection, asof: date, root: Path = ROOT) -> Gate 
     if not (monday - timedelta(days=WINDOW_DAYS) <= asof <= monday + timedelta(days=6)):
         return None
     return Gate(year, week, [_readiness(con, asof),
-                             _z3_week(con, monday - timedelta(weeks=1), asof, root),
+                             _z3_week(con, monday, asof, root),
                              _rest_before(year, week, root)])

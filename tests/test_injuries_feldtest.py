@@ -84,3 +84,24 @@ def test_feldtest_gate(tmp_path, seed_db):
     g = feldtest.gate(con, date(2026, 12, 5), tmp_path)
     assert [c.ok for c in g.checks] == [True, True, True] and g.met == 3
     assert g.describe().startswith("Feldtest-Gate W50: 3/3 erfüllt")
+
+
+COLD = """# Injury log
+
+## 2026 — Cold
+- **Onset**: 2026-11-29
+- **Status**: **resolved** (as of 2026-12-01).
+"""
+
+
+def test_feldtest_z3_skips_injury_weeks(tmp_path, seed_db):
+    (tmp_path / "zones.md").write_text(ZONES)
+    (tmp_path / "injuries.md").write_text(COLD)  # overlaps W48 (So) and W49 (Mo, Di)
+    seed_db.add_run(1, "2026-11-18T07:00:00", 400, 156, 3.5)  # 400 s in Z3 during W47
+    z3 = feldtest.gate(seed_db.con, date(2026, 12, 6), tmp_path).checks[1]
+    assert z3.ok is True and z3.name == "Z3-Reiz W47"
+    assert z3.detail.endswith("W49/W48 Verletzung/Krankheit übersprungen")
+
+    (tmp_path / "injuries.md").write_text(COLD.replace("2026-11-29", "2026-11-01"))  # W45-W49: all in reach
+    z3 = feldtest.gate(seed_db.con, date(2026, 12, 6), tmp_path).checks[1]
+    assert z3.ok is False and z3.name == "Z3-Reiz W49" and "übersprungen" not in z3.detail
