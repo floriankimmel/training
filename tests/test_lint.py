@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from training import lint, plan
@@ -94,3 +95,40 @@ def test_workout_hr_short_sprints_allowed():
 def test_workout_hr_no_zone_in_title_skipped():
     from training.lint import check_workout_hr
     assert check_workout_hr("🚴 Rad-Pendeln — 40min", "@workout bike time:40min", "bike") == []
+
+
+TEMPLATES = Path(__file__).resolve().parents[1] / ".claude/skills/coach/strength-templates.md"
+
+
+def _week_from_templates() -> plan.Week:
+    """Every ```markdown block of the templates as one Einheit of one day."""
+    blocks = re.findall(r"```markdown\n(.*?)```", TEMPLATES.read_text(), re.S)
+    return plan.parse_week("# W51\n\n## Sunday, 2026-12-20\n\n" + "\n".join(blocks), 2026, 51)
+
+
+def test_strength_templates_pass_their_own_check():
+    week = _week_from_templates()
+    assert sum(e.kind == "strength" for d in week.days for e in d.einheiten) == 5
+    assert lint.check_strength_format(week) == []
+
+
+def test_strength_format_flags_joined_pairs_and_missing_satzform():
+    week = plan.parse_week("""# W51
+
+## Sunday, 2026-12-20
+
+### Kraft Tag 4 — Core — 25min 🏋️
+
+- 💪 **Kraft Tag 4 — Core** (First Class, **Woche 9**, Wechselblock — **Supersätze**):
+  1. Hängendes Beinheben (S.219) + Beintwist (S.217) · 2. V-Up (S.215) + Russischer Twist (S.209).
+  3a. Klappmesser (S.210)
+
+### Kraft Tag 3 — Ziehen — 20min 🏋️
+
+- 💪 **Kraft Tag 3 — Ziehen** (First Class, **Woche 9**):
+  1. Türziehen (S.141)
+""", 2026, 51)
+    out = lint.check_strength_format(week)
+    assert any("Kraft Tag 4: one exercise per line" in o for o in out)
+    assert any("Kraft Tag 3: Satzform missing" in o for o in out)
+    assert len(out) == 2

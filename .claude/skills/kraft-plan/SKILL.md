@@ -58,6 +58,8 @@ notes: |
   4. Türziehen (S.141)
 ```
 
+Notes-Format je Satzform (eine Übung pro Zeile, Supersätze als `1a.`/`1b.` pro Paar): [../coach/strength-templates.md](../coach/strength-templates.md). Die App parst genau dieses Format.
+
 ## Command Template
 
 ```bash

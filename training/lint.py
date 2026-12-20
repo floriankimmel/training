@@ -141,6 +141,43 @@ def check_strength_pointer(week: plan.Week, strength_plan_md: str, program_md: s
     return out
 
 
+# ------------------------------------------------------------------ check: strength body format
+
+# Satzformen as the todo-apps parser (StrengthWorkout) spells them. Templates and rules:
+# .claude/skills/coach/strength-templates.md.
+SATZFORMEN = ("Stufenintervalle", "Intervallsätze", "Supersätze", "Hochintensitätssätze", "Zirkelintervalle")
+_EXERCISE_RE = re.compile(r"^  (\d+)([ab]?)\. (?:\d+ Wdh\. )?[^·+]+ \(S\.\d+\)(?: — .+)?$")
+
+
+def check_strength_format(week: plan.Week) -> list[str]:
+    """Every strength Einheit names its Satzform and lists one exercise per line as in the template,
+    so the app finds every exercise and superset pair."""
+    out = []
+    for d in week.days:
+        for e in d.einheiten:
+            if e.kind != "strength" or sync.is_cancelled(e):
+                continue
+            block = _strength_bullet(e.body)
+            if not block:
+                continue
+            tag = f"{d.date} Kraft Tag {e.strength_tag}" if e.strength_tag else f"{d.date} {e.title}"
+            head, *rest = block.split("\n")
+            form = next((f for f in SATZFORMEN if f in head or f in e.title), None)
+            if not form:
+                out.append(f"{tag}: Satzform missing in the 💪 line ({', '.join(SATZFORMEN)})")
+            for ln in rest:
+                if "(S." not in ln:
+                    continue
+                m = _EXERCISE_RE.match(ln)
+                if not m or len(re.findall(r"\(S\.\d+\)", ln)) > 1:
+                    out.append(f'{tag}: one exercise per line, "  N. Name (S.123)": {ln.strip()}')
+                elif form == "Supersätze" and not m.group(2):
+                    out.append(f'{tag}: Supersätze need "Na."/"Nb." per pair: {ln.strip()}')
+                elif form and form != "Supersätze" and m.group(2):
+                    out.append(f'{tag}: "Na."/"Nb." only in Supersätze: {ln.strip()}')
+    return out
+
+
 # ------------------------------------------------------------------ check: @workout specs in the plan
 
 def check_workout_hr(title: str, spec: str, sport: str, root: Path = ROOT) -> list[str]:
@@ -237,6 +274,8 @@ def main(argv: list[str], root: Path = ROOT) -> int:
             check_strength_pointer(week, sp_md, _read(root / prog_file)) if prog_file else [],
             "strength pointer, latest plan and digitized program agree" if prog_file
             else "no digitized strength program (strength-plan.md has no strength-pointer marker)")
+    section("strength body format (coach/strength-templates.md)", check_strength_format(week),
+            "every Kraft Einheit matches its Satzform template")
     hits, n_v1, n_legacy = prediction.check_dir(root)
     section("race predictions (template v1)", hits,
             f"{n_v1} prediction file(s) match the template" + (f", {n_legacy} legacy skipped" if n_legacy else ""))
