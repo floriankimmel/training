@@ -217,6 +217,7 @@ training check
 | `training insights` | training insights |
 | `training zones` | HR zones from `athlete/zones.md` |
 | `training schedule` | to-do app mirror of the week plan: `list` · `find` · `add` · `move` · `edit` · `done` · `rm` · `sync` |
+| `training statuslog` | `archive`: moves `STATUS-log.md` entries older than 60 days to `STATUS-log-archive.md` (`scripts/lint.sh` runs it) |
 | `training lint` | plan lint findings (used by `check`) |
 | `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing, terrain effort + g KH + D′-Bilanz per section) · `cs` (fit Critical Speed + D′, stored in DuckDB) · `trend` · `lint` (template v1) |
 | `training route` | GPX route via BRouter → `athlete/routes/<name>.gpx` (import into Komoot / watch apps): waypoints (`lat,lon` or `home` = `route.home`, `--loop`), or `--auto --duration 60 --gain 150 --prefer forest` = loop from goals (OSM forest, DB pace); `route` skill |

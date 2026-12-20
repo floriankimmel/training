@@ -33,6 +33,7 @@ usage: training <command> [args]
   config       read athlete/config.toml (training config <key>; no key = list all)
   dashboard    run the dashboard (--port, --build)
   view         JSON for one dashboard screen (training view <screen>)
+  statuslog    archive: STATUS-log.md entries older than 60 d -> STATUS-log-archive.md (lint runs it)
   schedule     to-do app mirror of the week plan: list|find|add|move|edit|done|rm|sync
   lint         plan lint findings (used by check)
   race         race prediction: profile (GPX/terrain, pacing) | trend | lint

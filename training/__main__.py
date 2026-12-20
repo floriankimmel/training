@@ -15,6 +15,7 @@ COMMANDS: dict[str, str] = {
     "report": "training.report",
     "route": "training.route",
     "schedule": "training.schedule.cli",
+    "statuslog": "training.statuslog",
     "verify": "training.verify",
     "view": "training.view",
     "workout": "training.workout_fit",
