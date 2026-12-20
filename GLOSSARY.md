@@ -126,7 +126,7 @@ _Avoid_: workout line, Workout-Notiz
 
 **Schedule-Backend**:
 The to-do app that mirrors the Wochenplan as tasks (`schedule.backend` in `athlete/config.toml`: `todo` (Vikunja, default) or `markdown`). The Wochenplan is the source, the backend a mirror; only `training schedule …` talks to it.
-_Avoid_: Reminders (as the general term), task list, calendar
+_Avoid_: Reminders / Apple Reminders (retired backend), task list, calendar
 
 **Race Prediction**:
 The weekly, template-bound forecast for a target or reference race: conservative and ambitious finish time, pacing plan per course section, trend against earlier weeks. One file per week in `athlete/race-predictions/`; `training race lint` checks structure and arithmetic. Files without the template marker are legacy and skipped.

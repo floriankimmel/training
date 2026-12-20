@@ -129,7 +129,7 @@ flowchart LR
 - **🎯 Readiness gate, not vibes.** HRV (3-day median, robust z-score via median + MAD vs. 30 days), resting HR and sleep debt each raise at most one recovery flag → **GREEN / AMBER / RED**. Only the gate changes the plan. ([ADR 0002](docs/adr/0002-readiness-is-the-z-score-gate.md))
 - **⛰️ Terrain-robust fitness metric.** *Pace in Zone*: median per-second pace inside a fixed HR band. Trail and flat runs are finally comparable.
 - **✅ Ticked off ≠ trained.** `training verify` catches schedule tasks marked done with no recorded activity. A GAP counts as *not trained*.
-- **📱 Any to-do app, one plan.** The week plan holds everything; `training schedule sync` derives the tasks (title, notes, `@workout` line for the watch) and never touches completed ones. Apple Reminders is one backend behind `training/schedule/`; Todoist or Things would be one more module. ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
+- **📱 Any to-do app, one plan.** The week plan holds everything; `training schedule sync` derives the tasks (title, notes, `@workout` line for the watch) and never touches completed ones. Vikunja (via the `todo` CLI) is the default backend behind `training/schedule/`; Todoist or Things would be one more module. ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md), [ADR 0006](docs/adr/0006-vikunja-via-todo-is-the-schedule-backend.md))
 - **🔒 Single sources of truth, enforced by lint.** HR zones live only in `athlete/zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer, the `@workout` lines and that the schedule matches the weekly plan.
 - **🧾 Decisions are written down.** Architecture choices are recorded as [ADRs](docs/adr/).
 - **⏰ Can run itself.** `scripts/auto-import.sh` syncs `.fit` and metrics; schedule it and the weekly plan with any scheduler (e.g. Paperclip, see `scripts/PAPERCLIP-*.md`).
@@ -236,7 +236,7 @@ training check
 
 0. **Engine and athlete data never mix.** Personal files live only in the private `athlete/` repo; commit them there.
 1. **`.fit` files are the only data format** (HealthFit export, Garmin Personal API download). Parsed offline. ([ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md))
-2. **The plan is the source, the schedule its mirror.** `training schedule sync` writes the week to the backend in `config.toml` (Apple Reminders today). ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
+2. **The plan is the source, the schedule its mirror.** `training schedule sync` writes the week to the backend in `config.toml` (Vikunja via `todo` by default). ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md))
 3. **Living docs stay fresh.** Every file has a `Last updated` line; >30 days is flagged. See the maintenance contract in [`AGENTS.md`](AGENTS.md).
 4. **Lint before commit.** A pre-commit hook in `.githooks/` enforces it.
 
