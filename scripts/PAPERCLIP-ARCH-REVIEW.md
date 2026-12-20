@@ -18,7 +18,7 @@ Weekly codebase review of /Users/fkimmel/Documents/workspace/training. Fully aut
 Hard rules:
 - Never edit, checkout, reset or stash in REPO itself. The user and other routines use it. Work only in throwaway worktrees.
 - PR base is always `main`. Never push to main or master directly. Never force-push. Never merge anything except the PRs this run created.
-- Scope is code and tooling (training/, scripts/, tests/, dashboard/, templates/, .claude/skills/, GLOSSARY.md, docs/adr/). Never touch REPO/athlete/ (private athlete data repo: weekly plans, feedback, metrics, STATUS*, races, injuries, calendar, zones) or Apple Reminders. Never copy athlete data into the engine (public repo).
+- Scope is code and tooling (training/, scripts/, tests/, dashboard/, templates/, .claude/skills/, GLOSSARY.md, docs/adr/). Never touch REPO/athlete/ (private athlete data repo: weekly plans, feedback, metrics, STATUS*, races, injuries, calendar, zones) or the todo Tasks (Vikunja). Never copy athlete data into the engine (public repo).
 - No behavior change in architecture refactors. Keep the diff small: one focused change per PR.
 - Do not post progress comments on the issue while working. Comment only once, at the end, with the final summary.
 - WT = ~/.cache/training-review (stable, survives run restarts). Never use $TMPDIR: it is deleted when a run ends.
