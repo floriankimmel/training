@@ -17,7 +17,8 @@ from .repo import DB
 VERDICT_BAND_PCT = 1.5   # |Δ| below this = "flat"
 
 
-def _months_back(today: date, months: int) -> date:
+def months_back(today: date, months: int) -> date:
+    """First day of the month `months` calendar months before `today`."""
     y, m = divmod(today.year * 12 + today.month - 1 - months, 12)
     return date(y, m + 1, 1)
 
@@ -37,7 +38,7 @@ def verdict(values: list[float]) -> dict:
 
 def insights(con: duckdb.DuckDBPyConnection, months: int = 8, today: date | None = None) -> dict:
     today = today or date.today()
-    since = _months_back(today, months)
+    since = months_back(today, months)
     eff = [{"month": f"{p.period}-01", "value": round(60 / p.pace, 2), "n": p.secs}
            for p in pace.pace_in_zone(con, pace.AEROBIC_ZONE, since=since)]
 

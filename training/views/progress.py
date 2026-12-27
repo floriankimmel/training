@@ -83,11 +83,6 @@ def months_for(days: int) -> int:
     return max(1, math.ceil(days / 30.44))
 
 
-def _months_back(today: date, months: int) -> date:
-    y, m = divmod(today.year * 12 + today.month - 1 - months, 12)
-    return date(y, m + 1, 1)
-
-
 def view(ctx, months: str = "", **params) -> dict:
     rkey = params.get("range") or ""           # ?range= (not a named arg: would shadow builtin range)
     if rkey in RANGE_DAYS or not str(months).isdigit():
@@ -96,7 +91,7 @@ def view(ctx, months: str = "", **params) -> dict:
         days = math.floor(max(1, min(int(months), 36)) * 30.44)
     n = months_for(days)
     today, root, con = ctx.today, ctx.root, ctx.con
-    since = _months_back(today, n)
+    since = insights.months_back(today, n)
     try:
         zl = zones.zones("run", root)
     except (OSError, ValueError):   # zones.md missing/broken: render what does not need zones
