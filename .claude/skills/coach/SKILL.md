@@ -34,7 +34,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    python3 "$PARSER" --from <lastMon> --to <lastSun> --sport Laufen --no-series   # or --sport Rad
    python3 "$PARSER" --date <YYYY-MM-DD> --sport Laufen --step 1                 # key session, dense series
    ```
-   **Abgehakt ≠ trainiert**: `db/.venv/bin/python -m training verify --days 7` — every `GAP:` line = ticked off without a
+   **Abgehakt ≠ trainiert**: `db/.venv/bin/python -m training verify --days 7` — `PENDING:` = the day's `.fit` import has not run yet, not a miss; every `GAP:` line = ticked off without a
    recorded activity → counts as **not trained** in the assessment and in STATUS.
    Bike: judge by HR (and power if present), never min/km. Analyze `time_in_zone`, planned vs actual structure, pace consistency, deviations.
 6. **Load / readiness / outcome gate (MANDATORY)** — DB is synced daily by Paperclip (`scripts/auto-import.sh`); if stale (last run/metrics >2d) run `db/.venv/bin/python -m training import --all` + `db/import_metrics.py` first:
@@ -48,6 +48,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - Outcome blocks = real fitness signal; fold into assessment. More queries: [db-insights.md](db-insights.md). DB is **read-only** for coaching. Missing DB → skip, say so.
    - Two+ consecutive compromised metric days (low HRV / high RHR / poor sleep) = reduce load. Single odd day = ask context.
    - `⚠ HRV ... ungewöhnlich hoch` (z ≥ +2) = no flag, but don't read it as "extra fresh": ask/check (strap, illness onset, saturation) before a test or new stimulus.
+   - `== 5. Gate-Pfad` (only with an upcoming build-plan gate) = last long run, minutes missing per gate, LR + hm Soll vs. Ist per week → base the long-run step and any distance decision on it.
    - `Feldtest-Gate WNN: n/3` line (shown 2 wk before the test week; n/4 with the Comeback-Läufe check after an injury/illness episode) = the athlete/zones.md preconditions. Plan the test only when all can be met; else move it one week.
    - Load table `← kein Lauf: <episode>` names the athlete/injuries.md cause; `kein Grund in athlete/injuries.md` = undocumented gap → ask or log it.
 7. **Assess**: planned vs actual, zone adherence, recovery, fitness markers. Read last 6 weeks of `athlete/trainings/week-*.md` (none → fresh beginner plan).
@@ -161,7 +162,7 @@ Komplett frei.
 
 ## Update Tracking Files (MANDATORY, same commit as the plan)
 
-- **`athlete/STATUS.md`** — `Last updated` line = date + max ~10 words (lint ≤ 120 chars), detail goes to the log. **Delete resolved Watch-Items** (fixed, superseded, past date) — never mark them "gelöst" and keep them. Overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks) incl. one line `Race Prediction WNN: <Konservativ> / <Ambitioniert> (Δ <±M:SS>)` from step 12. The readiness line names the `report` run date and its `latest metrics day` (`Readiness DD.MM. (Metriken bis DD.MM.)`), never an older value; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
+- **`athlete/STATUS.md`** — `Last updated` line = date + max ~10 words (lint ≤ 120 chars), detail goes to the log. **Target ≤ 35 lines, no copied numbers**: readiness, Aerobe Effizienz, Gate-Wert and Gate-Pfad come live from `training report`; standing rules live in `athlete/athlete.md` → link, don't repeat. **Delete resolved Watch-Items** (fixed, superseded, past date) — never mark them "gelöst" and keep them. Overwrite the short snapshot (target, phase, this week, next, watch-items, last 4 weeks) incl. one line `Race Prediction WNN: <Konservativ> / <Ambitioniert> (Δ <±M:SS>)` from step 12. Readiness (`report` run date + `latest metrics day`) goes into the week-plan header, not into STATUS; **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (what, result, consequence; lint warns). Detail lives in the week file, never in the snapshot or log.
 - **`athlete/plans/build-plan-*.md`** — if a race is active: fill current week's actual-log (actual LR + vert from HealthFit ascent, Wochen-Mindestwerte ✅/❌; missed → plan it next week); adjust macro table on shifts.
 - **`athlete/injuries.md`** — new injury/illness/comeback/deload → add/append entry.
 - **`athlete/benchmarks.md`** — race/notable test result → add.

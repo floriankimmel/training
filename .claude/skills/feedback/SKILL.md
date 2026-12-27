@@ -128,8 +128,8 @@ Append the session entry to `athlete/feedback/feedback-[week]-[year].md`
 
 After writing the feedback, keep the repo's living docs current (see `AGENTS.md` → Maintenance Contract):
 
-- **`athlete/STATUS.md`** — update the short snapshot (latest session, phase/watch-items changes, `Last updated`); **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (session, grade, consequence; lint warns). Full detail stays in the feedback file; never grow the snapshot.
-- **Abgehakt ≠ trainiert**: run `db/.venv/bin/python -m training verify --days 7`; report any `GAP:` line as not trained.
+- **`athlete/STATUS.md`** — update the short snapshot (latest session, phase/watch-items changes, `Last updated`; no numbers that `training report` prints, target ≤ 35 lines); **append a dated entry on top of `athlete/STATUS-log.md`** — **max ~3 lines / 400 chars** (session, grade, consequence; lint warns). Full detail stays in the feedback file; never grow the snapshot.
+- **Abgehakt ≠ trainiert**: run `db/.venv/bin/python -m training verify --days 7`; report any `GAP:` line as not trained (`PENDING:` = import still to come, not a miss).
 - **`athlete/injuries.md`** — if the athlete reported pain/illness/injury in this session, add/append an entry
   (onset, affected, return protocol).
 - **`athlete/benchmarks.md`** — if this session was a race or a notable test/PR effort, add the result and update reference paces.
