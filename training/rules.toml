@@ -1,0 +1,157 @@
+# Lint rules as data. Evaluated by training/rules.py, run by `training lint`, `training rules` and the dashboard.
+# Athlete overrides: athlete/rules.toml, same layout, merged per key ([rule.<id>] level = "off" disables one).
+# One day only: `<!-- lint-allow: <id> — reason -->` anywhere in that day's section of the week plan.
+#
+# [select.<name>]  names a group of Einheiten: kind (run|bike|strength|footwork|rest), title (regex), tag (Kraft Tag N)
+# [rule.<id>]      level = error | warn | off, msg = shown with every hit, plus ONE type:
+#   gap      a, b + offsets: day(a) − day(b) must not be one of these (-1 = a on the day before b, 0 = same day)
+#   count    of + min / max: Einheiten per week
+#   einheit  of + minutes = [min, max] and/or body = regex that must match
+#   text     files + must / must_not (regex), max_lines, max_chars or max_age_days (both on the first line matching `line`)
+#            "engine:X" = file in the engine repo; missing files are skipped
+
+[select]
+cardio   = { kind = ["run", "bike"] }
+quality  = { kind = ["run", "bike"], title = 'Schwelle|Tempo|Interval|Hügel|Bergsprint|Feldtest|\bZ[345]\b' }
+long     = { kind = ["run", "bike"], title = 'Langer Lauf|Long Run|Lange Ausfahrt' }
+feldtest = { title = 'Feldtest' }
+recovery = { kind = ["run"], title = 'Recovery' }
+strength = { kind = ["strength"] }
+legs     = { kind = ["strength"], tag = "2" }
+training = { kind = ["run", "bike", "strength"] }
+
+# ---- week plan: spacing
+
+[rule.hard-spacing]
+level = "error"
+type = "gap"
+a = "quality"
+b = "quality"
+offsets = [-1, 0, 1]
+msg = "harte Einheiten brauchen >= 48 h Abstand"
+
+[rule.quality-near-long]
+level = "error"
+type = "gap"
+a = "quality"
+b = "long"
+offsets = [-1, 0, 1]
+msg = "Quality nicht direkt vor, nach oder am Tag des langen Laufs"
+
+[rule.legs-before-key]
+level = "error"
+type = "gap"
+a = "legs"
+b = ["quality", "long"]
+offsets = [-1]
+msg = "Beine-Kraft nicht am Tag vor Quality oder langem Lauf"
+
+[rule.legs-after-quality]
+level = "warn"
+type = "gap"
+a = "legs"
+b = "quality"
+offsets = [1]
+msg = "Beine-Kraft nicht am Tag nach Quality"
+
+[rule.strength-on-quality]
+level = "warn"
+type = "gap"
+a = "strength"
+b = "quality"
+offsets = [0]
+msg = "Quality und Kraft nicht am selben Tag"
+
+[rule.strength-before-quality]
+level = "warn"
+type = "gap"
+a = "strength"
+b = "quality"
+offsets = [-1]
+msg = "Kraft nicht am Tag vor Quality"
+
+[rule.rest-before-feldtest]
+level = "error"
+type = "gap"
+a = "training"
+b = "feldtest"
+offsets = [-1]
+msg = "vor dem Feldtest ist Ruhetag"
+
+[rule.one-cardio-per-day]
+level = "warn"
+type = "gap"
+a = "cardio"
+b = "cardio"
+offsets = [0]
+msg = "nur eine Lauf-/Rad-Einheit pro Tag"
+
+# ---- week plan: amount and content
+
+[rule.quality-per-week]
+level = "warn"
+type = "count"
+of = "quality"
+max = 2
+msg = "höchstens 2 Quality-Einheiten pro Woche"
+
+[rule.cardio-intensity]
+level = "error"
+type = "einheit"
+of = "cardio"
+body = '\*\*Intensity:\*\*'
+msg = "jede Lauf-/Rad-Einheit braucht eine **Intensity:**-Zeile"
+
+# ---- living docs
+
+[rule.zones-single-source]
+level = "error"
+type = "text"
+files = ["engine:AGENTS.md", "athlete.md", "STATUS.md"]
+must_not = '^\| *Z4 *\| *[^|]+\| *\d+ *[–-] *\d+ *\|'
+msg = "Zonenwerte stehen nur in zones.md"
+
+[rule.zones-table]
+level = "error"
+type = "text"
+files = ["zones.md"]
+must = '^## Zones — Laufen[\s\S]*?^\| *Z1 *\|[\s\S]*?^\| *Z5 *\|'
+msg = "zones.md braucht die Tabelle Z1..Z5 unter '## Zones — Laufen'"
+
+[rule.data-sources]
+level = "error"
+type = "text"
+files = ["STATUS.md", "injuries.md", "benchmarks.md", "zones.md", "strength-plan.md", "fueling.md"]
+must_not = '[Tt]redict|[Rr]unalyze|[Ss]trava'
+msg = "nur HealthFit als Datenquelle"
+
+[rule.status-length]
+level = "error"
+type = "text"
+files = ["STATUS.md"]
+max_lines = 80
+msg = "Details gehören in STATUS-log.md"
+
+[rule.status-updated-short]
+level = "error"
+type = "text"
+files = ["STATUS.md"]
+line = '(?i)last updated'
+max_chars = 120
+msg = "Details gehören in STATUS-log.md"
+
+[rule.status-log-entry-short]
+level = "warn"
+type = "text"
+files = ["STATUS-log.md"]
+line = '^- \d{4}-\d{2}-\d{2}'
+max_chars = 400
+msg = "Details gehören in Wochen- oder Feedback-Dateien"
+
+[rule.docs-fresh]
+level = "warn"
+type = "text"
+files = ["STATUS.md", "athlete.md", "injuries.md", "benchmarks.md"]
+line = '(?i)last updated'
+max_age_days = 30
+msg = "Last updated zu alt"

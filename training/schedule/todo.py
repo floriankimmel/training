@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from . import BackendError, Task
@@ -66,10 +67,12 @@ class TodoBackend:
 
     def list(self, *, done: bool = False, since: date | None = None, until: date | None = None) -> list[Task]:
         try:
-            rows = list(_json(["ls", "-l", self.list_name]))
+            calls = [["ls", "-l", self.list_name]]
             if done:
                 start = since or (date.today() - timedelta(days=DONE_LOOKBACK_DAYS))
-                rows += _json(["ls", "--done", "--since", start.isoformat(), "-l", self.list_name])
+                calls.append(["ls", "--done", "--since", start.isoformat(), "-l", self.list_name])
+            with ThreadPoolExecutor(len(calls)) as pool:    # each call waits on the network
+                rows = [d for part in pool.map(_json, calls) for d in part]
             return [to_task(d) for d in rows]
         except (KeyError, TypeError) as e:
             raise BackendError(f"todo ls: unexpected output ({type(e).__name__})") from e

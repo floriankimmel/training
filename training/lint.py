@@ -10,7 +10,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import benchmarks, config, pace, plan, prediction, schedule, workout, zones
+from . import benchmarks, config, pace, plan, prediction, rules, schedule, workout, zones
 from .repo import DB, ROOT
 from .schedule import sync
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
@@ -245,13 +245,30 @@ def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8") if p.is_file() else ""
 
 
+def print_rules(weeks: list[plan.Week], root: Path) -> None:
+    """rules.toml findings, errors and warnings in one section."""
+    print("SECTION:rules (training/rules.toml + athlete/rules.toml)")
+    try:
+        cfg = rules.load(root)
+    except rules.RuleError as e:
+        print(f"ERR:{e}")
+        return
+    hits = rules.check_plan(weeks, cfg) + rules.check_text(cfg, root)
+    for h in hits:
+        print(f"{'ERR' if h.level == 'error' else 'WARN'}:{rules.line(h, cfg)}")
+    if not hits:
+        print(f"OK:{sum(r['level'] != 'off' for r in cfg['rule'].values())} rules hold")
+
+
 def main(argv: list[str], root: Path = ROOT) -> int:
     latest = plan.latest_week(root)
     if latest is None:
+        print_rules([], root)
         print("WARN:no trainings/week-*.md found")
         return 0
     weeks = [w for w in (plan.load_week(y, k, root) for y, k in plan.list_weeks(root)) if w]
     week = weeks[-1]
+    print_rules(weeks, root)
 
     def section(title: str, hits: list[str], ok: str, prefix: str = "ERR") -> None:
         print(f"SECTION:{title}")

@@ -53,9 +53,10 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - Load table `← kein Lauf: <episode>` names the athlete/injuries.md cause; `kein Grund in athlete/injuries.md` = undocumented gap → ask or log it.
 7. **Assess**: planned vs actual, zone adherence, recovery, fitness markers. Read last 6 weeks of `athlete/trainings/week-*.md` (none → fresh beginner plan).
 8. **Design next week**: build on previous weeks, adjusted for recovery verdict, race specifics (`athlete/races/current-race-*.md`), build-plan hm/long-run targets (state the **weekly vert target** in Weekly Targets; vert > flat minutes for trail), and the weekday you start from.
-9. **Collision check (before saving)** — plan changes after the fact (moves, reverts) cost a commit each. Check the draft:
-   - Kraft Tag 2 (Beine) not on the day before or after a quality run or the long run; other Kraft days not right before a quality run.
-   - no two key loads on one day (long run + Beine-Kraft, quality + Kraft) unless the athlete asked;
+9. **Collision check (before saving)** — plan changes after the fact (moves, reverts) cost a commit each. Save the draft, then check it:
+   - **Spacing, counts, mandatory lines = `training rules --week WW-YYYY`** (data: `training/rules.toml` + `athlete/rules.toml`; no findings = fine,
+     don't re-check them by hand). `ERROR` → change the draft. `WARN` → change it, or keep it and name the reason in the plan header.
+     Deliberate one-off: `<!-- lint-allow: <rule-id> — reason -->` in that day's section. The athlete states a new lasting rule → add it to `athlete/rules.toml`;
    - calendar windows (step 4) and weekend evening check honored for the long run day.
    - **Startfenster < 19:00 for quality and long run** — skip this rule when `athlete/athlete.md` → Coaching Rules says start times are free (late starts cost sleep → readiness). Calendar/evening commitments or a known late-start pattern (STATUS-log) on that day → swap with an easy day or move to a day with a daytime window. Put the window in the Einheit body (`- **Start:** vor 19:00`). No such day exists → plan it anyway and say so in the plan header.
    Fix collisions in the draft. Later changes by the athlete go through the `reschedule` skill, not a hand edit.

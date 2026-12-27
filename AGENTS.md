@@ -31,7 +31,7 @@
 - `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md` — **Race Prediction** (race-prediction skill, every coach run): fixed template `.claude/skills/race-prediction/template.md`, `training race lint` enforces it; `training race profile` = course profile (GPX, missing elevation from terrain data) + grade-adjusted pacing. Course GPX: `athlete/races/<race>.gpx`.
 - `dashboard/` — **Training-Dashboard** (Astro + React, Board-Stil): Kalender, Woche, PMC, Erholung, Körper … Start: `make dashboard` (= `db/.venv/bin/python -m training dashboard`, Port 1600, Tailnet `https://<host>.ts.net:1600`). Read-only Kopie auf dem Pi: `make deploy` (`https://withalm.<tailnet>.ts.net:1600`). Jeder Screen = `training/views/<screen>.py` (`python -m training view <screen>`), keine Domain-Logik in TS (ADR 0001). Siehe `dashboard/README.md`.
 - **Data source**: `.fit` only — HealthFit export, opt-in Garmin pull (`training garmin pull`, [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)). No Tredict / Strava / Runalyze / MCP. Daily DB sync: `scripts/auto-import.sh` via Paperclip (`scripts/PAPERCLIP-SYNC.md`).
-- **`training` CLI** — `db/.venv/bin/python -m training <cmd> --help`: `report` (load, readiness, Aerobe Effizienz, weight), `plangate`, `decoupling`, `verify` (Abgehakt ≠ trainiert), `schedule`, `workout`, `race`, `lint`. When/how to use them → coach + feedback skill.
+- **`training` CLI** — `db/.venv/bin/python -m training <cmd> --help`: `report` (load, readiness, Aerobe Effizienz, weight), `plangate`, `decoupling`, `verify` (Abgehakt ≠ trainiert), `schedule`, `workout`, `race`, `lint`, `rules`. When/how to use them → coach + feedback skill.
 - **Nutrition**: `nutrition_daily` (Vita Fit) — queries in `db/README.md` → Nutrition. No row = not logged, never 0.
 - **Objective analysis**: query `db/training.duckdb`, never guess. Terrain-robust metric = **Pace in Zone** (GLOSSARY.md).
 
@@ -62,6 +62,8 @@ Rule: update the relevant file in the SAME change as the plan/feedback, and comm
 When unsure if something changed, re-read `athlete/STATUS.md` first and reconcile.
 
 **Consistency check**: run `scripts/lint.sh` before committing training-doc changes.
+**Lint rules are data**: spacing, counts, doc length, staleness, forbidden words → `training/rules.toml` (format documented there), athlete overrides in
+`athlete/rules.toml`. New rule = new TOML table, no code. `training rules` checks them, `training rules slots <day> <title>` finds a new day for a missed Einheit. ([ADR 0007](docs/adr/0007-lint-rules-are-data.md))
 It verifies the current-race symlink, single zone source, HealthFit-only rule, and staleness, and —
 only if the athlete uses a digitized strength program — that the Kraft pointer (`athlete/strength-plan.md` marker
 `strength-pointer`) matches the latest `athlete/trainings/week-*.md` (program, week, page refs vs. the `file=` program).

@@ -20,6 +20,9 @@ User sagt: "verschiebe", "schieb nach hinten", "tausche", "Ruhetag machen", "res
 
 ### 2. Änderung mit User klären
 
+- Zieltag offen oder Einheit verpasst → `training rules slots <YYYY-MM-DD bisheriger Tag> "<Titelteil>"`: listet die restlichen Tage der Woche,
+  beste zuerst. `OK` = kein neuer Regelverstoß → ersten `OK`-Tag vorschlagen und nur begründen, nicht selbst rechnen.
+  Kein `OK`-Tag → streichen vorschlagen statt eine Regel zu brechen. Kalender (`athlete/calendar.md`) prüft der Befehl nicht.
 - Zeige betroffene Workouts als Tabelle (Workout | Von | Nach)
 - Bestätigung holen bevor irgendwas geändert wird
 
@@ -46,7 +49,7 @@ Einzelne Uhrzeit setzen (Sync kennt nur Tage): `training schedule move <id> YYYY
 ## Regeln
 
 - Plan zuerst, dann sync. Niemals nur den Schedule ändern — der nächste sync würde es zurückdrehen.
-- Bei Verschiebungen prüfen ob Konflikte entstehen (2 Workouts am selben Tag)
+- Nach dem Edit `training rules --week KW-YEAR`: kein neuer `ERROR`
 - Long Run oder markierte Ankertage nur verschieben wenn User explizit sagt
 
 ## Fehlerfälle

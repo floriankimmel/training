@@ -15,7 +15,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from .. import benchmarks, context, injuries, lint, load, pace, plan, prediction, zones
+from .. import benchmarks, context, injuries, lint, load, pace, plan, prediction, rules, zones
 from ..view import range_days
 from .dashboard import resting_hr
 from .plan import ACTIVITY_KIND, LOCAL_DAY, NOT_FRAGMENT
@@ -415,6 +415,11 @@ def _check(group: str, name: str, status: str, msgs: list[str]) -> dict:
     return {"group": group, "name": name, "status": status, "messages": msgs}
 
 
+def _rules_check(group: str, name: str, hits: list[rules.Hit], cfg: dict) -> dict:
+    status = "err" if any(h.level == "error" for h in hits) else "warn" if hits else "ok"
+    return _check(group, name, status, [rules.line(h, cfg) for h in hits] or ["alle Regeln eingehalten"])
+
+
 def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
     """scripts/lint.sh checks, in-process. Schedule check skipped (needs the schedule backend, up to 60 s)."""
     out = []
@@ -431,17 +436,14 @@ def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
                           [f"{cr[0].name} → {cr[0].resolve().name}" + ("" if ok else " (kaputt)")]))
     else:
         out.append(_check("Repo", "current-race Symlink", "warn", [f"{cr[0].name} ist keine Symlink"]))
-    # 2. single zone source
-    dup = [f for f in ("AGENTS.md", "athlete.md", "STATUS.md")
-           if re.search(r"161-179|125-142.*Extensive|\| *Z4 *\|", (root / f).read_text(encoding="utf-8")
-                        if (root / f).is_file() else "")]
-    out.append(_check("Repo", "Zonen nur in zones.md", "err" if dup else "ok",
-                      [f"{f} enthält Zonenwerte" for f in dup] or ["keine Duplikate"]))
-    # 3. forbidden data sources
-    bad = [f for f in ("STATUS.md", "injuries.md", "benchmarks.md", "zones.md", "strength-plan.md", "fueling.md")
-           if (root / f).is_file() and re.search(r"tredict|runalyze|strava", (root / f).read_text(encoding="utf-8"), re.I)]
-    out.append(_check("Repo", "Nur HealthFit als Quelle", "err" if bad else "ok",
-                      [f"Erwähnung in {f}" for f in bad] or ["keine Tredict/Runalyze/Strava"]))
+    # 2. living-doc rules from rules.toml (staleness: section 4 covers more docs)
+    try:
+        cfg = rules.load(root)
+        hits = [h for h in rules.check_text(cfg, root, today) if h.rule != "docs-fresh"]
+        out.append(_rules_check("Doku", "Regeln Doku", hits, cfg))
+    except rules.RuleError as e:
+        cfg = None
+        out.append(_check("Doku", "Regeln Doku", "err", [str(e)]))
     # 4. staleness
     stale = [f"{d['file']} {d['ageDays']} Tage alt" for d in docs if d["stale"]]
     missing = [f"{d['file']} ohne Datum" for d in docs if d["scheduled"] and d["date"] is None]
@@ -466,6 +468,8 @@ def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
     else:
         hits = lint.check_plan_problems(week)
         out.append(_check("Plan", "Wochenplan-Format", "err" if hits else "ok", hits or [f"W{week.week:02d} sauber"]))
+        if cfg:
+            out.append(_rules_check("Plan", "Regeln Wochenplan", rules.check_plan(weeks, cfg), cfg))
         hits = lint.check_kraft_travel(weeks, read("calendar.md"))
         out.append(_check("Plan", "Kraft vs. Reisetage", "err" if hits else "ok", hits or ["keine Kraft an Reisetagen"]))
         sp_md = read("strength-plan.md")

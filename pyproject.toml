@@ -15,5 +15,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["training", "training.views", "training.schedule"]
 
+[tool.setuptools.package-data]
+training = ["rules.toml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
