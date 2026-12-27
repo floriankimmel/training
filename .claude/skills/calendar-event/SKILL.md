@@ -46,7 +46,8 @@ plans around it.
    Remove the placeholder `_(none scheduled yet)_` row once a real event is added.
    Merge/replace if an event for the same dates+location already exists.
 5. **Bump** the `Last updated:` line to today (`date +%Y-%m-%d`).
-6. **Confirm** back with a one-line summary of the row written.
+6. **Check**: `training lint | grep -A3 "calendar.md events"` (columns, ISO dates, sorting). Fix every finding.
+7. **Confirm** back with a one-line summary of the row written.
 
 ## Row format
 

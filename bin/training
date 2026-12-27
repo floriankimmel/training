@@ -34,6 +34,8 @@ usage: training <command> [args]
   dashboard    run the dashboard (--port, --build)
   view         JSON for one dashboard screen (training view <screen>)
   statuslog    archive: STATUS-log.md entries older than 60 d -> STATUS-log-archive.md (lint runs it)
+  session      planned vs recorded for one day, per interval, with grade proposal (--date YYYY-MM-DD)
+  weekend      free weekend evening for the long run (--week WW-YYYY)
   schedule     to-do app mirror of the week plan: list|find|add|move|edit|done|rm|sync
   lint         plan lint findings (used by check)
   rules        lint rules from rules.toml: check [--week WW-YYYY] | slots <day> <title> (days a missed session fits)

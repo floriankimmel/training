@@ -21,7 +21,7 @@ DEFAULTS: dict = {
     "garmin": {"pull": False, "keychain_service": "training-garmin-personal-api"},
     "workout": {"export": False, "export_dir": "workouts"},
     "schedule": {"backend": "todo", "todo_list": "Training", "todo_label": "training"},
-    "calendar": {"weekend_check": []},
+    "calendar": {"weekend_check": [], "evening": ["17:00", "22:00"]},
     "dashboard": {"deploy_host": ""},
     "route": {"brouter_url": "https://brouter.de/brouter", "home": ""},
 }

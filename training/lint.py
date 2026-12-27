@@ -66,6 +66,36 @@ def check_kraft_travel(weeks: list[plan.Week], calendar_md: str) -> list[str]:
     return sorted(set(out))
 
 
+# ------------------------------------------------------------------ check: calendar.md events table
+
+def check_calendar(calendar_md: str) -> list[str]:
+    """Rows under "## Upcoming Events": 6 columns, ISO dates, end >= start, sorted by start."""
+    section = calendar_md.partition("## Upcoming Events")[2].partition("\n## ")[0]
+    rows = [ln.strip() for ln in section.splitlines() if ln.strip().startswith("|")][2:]
+    out, last = [], ""
+    for ln in rows:
+        cols = [c.strip() for c in ln.strip("|").split("|")]
+        if cols[0].startswith("_("):    # "_(none scheduled yet)_"
+            continue
+        ds = re.findall(r"\d{4}-\d{2}-\d{2}", cols[0])
+        try:
+            for d in ds:
+                date.fromisoformat(d)
+        except ValueError:
+            ds = []
+        if not ds or len(ds) > 2:
+            out.append(f'calendar.md: "{cols[0]}" is not "YYYY-MM-DD" or "YYYY-MM-DD – YYYY-MM-DD"')
+            continue
+        if len(cols) != 6:
+            out.append(f"calendar.md: {ds[0]} has {len(cols)} columns, expected 6")
+        if ds[-1] < ds[0]:
+            out.append(f"calendar.md: {cols[0]} ends before it starts")
+        if ds[0] < last:
+            out.append(f"calendar.md: {ds[0]} stands after {last}, sort by start date")
+        last = ds[0]
+    return out
+
+
 # ------------------------------------------------------------------ check: strength pointer
 
 def _strength_bullet(body: str) -> str:
@@ -285,6 +315,7 @@ def main(argv: list[str], root: Path = ROOT) -> int:
     section("latest week plan format", check_plan_problems(week), f"W{week.week:02d} parses cleanly")
     section("strength vs. calendar travel days", check_kraft_travel(weeks, _read(root / "calendar.md")),
             "no Kraft scheduled on calendar travel days")
+    section("calendar.md events table", check_calendar(_read(root / "calendar.md")), "rows are complete and sorted")
     sp_md = _read(root / "strength-plan.md")
     prog_file = strength_program_file(sp_md)
     section("strength pointer vs. latest week plan",

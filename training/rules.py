@@ -85,7 +85,11 @@ def load(root: Path = ROOT) -> dict:
     own = root / "rules.toml"
     try:
         if own.is_file():
-            cfg = _merge(cfg, tomllib.loads(own.read_text(encoding="utf-8")))
+            over = tomllib.loads(own.read_text(encoding="utf-8"))
+            for table in set(over) - {"select", "rule"}:
+                if bad := set(over[table]) - set(cfg.get(table, {})):
+                    raise RuleError(f"{own.name}: [{table}] has unknown key {sorted(bad)}")
+            cfg = _merge(cfg, over)
     except tomllib.TOMLDecodeError as err:
         raise RuleError(f"{own.name}: {err}") from err
     return validate(cfg)

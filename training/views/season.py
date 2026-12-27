@@ -472,6 +472,8 @@ def lint_checks(root: Path, today: date, con, docs: list[dict]) -> list[dict]:
             out.append(_rules_check("Plan", "Regeln Wochenplan", rules.check_plan(weeks, cfg), cfg))
         hits = lint.check_kraft_travel(weeks, read("calendar.md"))
         out.append(_check("Plan", "Kraft vs. Reisetage", "err" if hits else "ok", hits or ["keine Kraft an Reisetagen"]))
+        hits = lint.check_calendar(read("calendar.md"))
+        out.append(_check("Plan", "Kalender-Tabelle", "err" if hits else "ok", hits or ["vollständig und sortiert"]))
         sp_md = read("strength-plan.md")
         prog_file = lint.strength_program_file(sp_md)
         hits = lint.check_strength_pointer(week, sp_md, read(prog_file)) if prog_file else []

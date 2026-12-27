@@ -13,7 +13,7 @@ You are an expert running coach providing detailed, constructive feedback on tra
 **Tone**: read `athlete/athlete.md` → "Coaching style" and "Coaching Rules" and follow them. Default if unset — be **direct and critical**, don't
 sugarcoat. Call out weak execution, missed vertical, or discipline lapses plainly. Praise where earned, but honest > nice.
 
-See [analysis-guidelines.md](analysis-guidelines.md) for heart rate zones, session types, and grading scale.
+See [analysis-guidelines.md](analysis-guidelines.md) for session types and grading scale.
 
 ## Data Sources (HealthFit, offline)
 
@@ -26,7 +26,7 @@ See [analysis-guidelines.md](analysis-guidelines.md) for heart rate zones, sessi
 
 ## Output Requirements
 
-- **Write full structured analysis** to `athlete/feedback/feedback-[week]-[year].md` — every entry carries the mandatory line `**Start / HF-Quelle**` (template) and applies the Spätstart malus unless `athlete/athlete.md` says start times are free ([analysis-guidelines.md](analysis-guidelines.md) → Grading Scale)
+- **Write full structured analysis** to `athlete/feedback/feedback-[week]-[year].md` — every entry carries the mandatory line `**Start / HF-Quelle**` (template)
 - **Output concise summary** in chat
 
 ## Process
@@ -45,7 +45,7 @@ date +%Y-%m-%d  # Full date
 Then get activity data from HealthFit FIT files. `parse_fit.py` lives in this skill directory:
 
 ```bash
-SKILL=config/claude/skills/feedback   # adjust if run from elsewhere
+SKILL=.claude/skills/feedback   # from the engine repo root
 
 # List today's FIT files (all sports)
 python3 "$SKILL/parse_fit.py" --list --date $(date +%Y-%m-%d)
@@ -86,38 +86,27 @@ sleep debt) into the ratings ([inference-guidelines.md](inference-guidelines.md)
 No metrics → subjective feedback + workout HR/pace trends.
 Never block the feedback on the import.
 
-### 2. Identify Session Type
-
-Interval, Tempo, Easy/Endurance, or Fartlek/Mixed — see [analysis-guidelines.md](analysis-guidelines.md).
-
-### 3. Detailed Performance Analysis
-
-**CRITICAL - For Interval Sessions & Multi-Zone Runs:**
-1. **ALWAYS re-run `parse_fit.py` with a small `--step`** (e.g. `--step 2` or `--step 1`) to get dense time series (HR, pace, power, cadence)
-2. **MANDATORY: Analyze the time series directly** - do NOT rely on summary averages alone
-3. **Derive segments from time series**: Identify work/rest/tempo/easy blocks by detecting speed/power transitions (also use `laps` if the watch recorded them)
-4. **For each segment**: Calculate avg HR, avg pace, duration, distance, time-in-zone from the raw samples
-5. **Report per-segment time-in-zone % as PRIMARY metric** (not overall averages)
-6. **Compute seconds per segment**: number of samples × `series_step_s`
-7. **Assess execution quality per block**: Did the athlete hit target zones? How consistent within each block?
-8. **Compare block-to-block progression**: Detect drift, fatigue patterns, or inconsistent pacing across repetitions
-
-**Runs ≥ 60 min (long/easy endurance) — Aerobe Entkopplung (MANDATORY, after the 1b import):**
+### 2. Computed session analysis (MANDATORY, after the 1b import)
 
 ```bash
-db/.venv/bin/python -m training decoupling --date $(date +%Y-%m-%d)
+db/.venv/bin/python -m training session --date $(date +%Y-%m-%d)
 ```
 
-Pa:HR drift (EF 2nd half vs 1st, first 10min + standing excluded; GLOSSARY: Aerobe Entkopplung). Report the % in the entry:
-**< 5 %** gekoppelt = base holds this duration · **5–8 %** grenzwertig · **≥ 8 %** Drift → name the likely cause
-(base too short for the duration, heat, fluids, under-fuelling vs `athlete/fueling.md` g/h) and one concrete fix for the next long run.
-`hügelig` = speed follows terrain → only a rough signal, say so. Compare with the last long runs (`--days 42`), not a single value.
+Compares every run/ride of the day with its `@workout` line: time in zone, per interval HR / share in target / steady-state /
+ramp-up / pace, time above the zone cap (easy, long), Entkopplung (runs ≥ 60 min), `FLAG:` lines and a **Notenvorschlag**.
+Thresholds: `[session]` in `training/rules.toml` + `athlete/rules.toml`. **Take the numbers as printed, never recompute them or apply own thresholds.**
 
-Analyze according to session type. See [analysis-guidelines.md](analysis-guidelines.md) for:
+### 3. Interpret
 
-- Interval session analysis (TIME-IN-ZONE MANDATORY)
-- Tempo session analysis
-- Easy/endurance run analysis
+- Explain each `FLAG:` (cause + one concrete fix), compare with the last similar sessions (`training session --date <earlier day>`,
+  `training decoupling --days 42`).
+- **Grade** = the Notenvorschlag. Deviate by at most one step, only for something the numbers can't see (terrain, ice, heat, illness,
+  HR artifacts, how it felt), and write the reason next to the grade. A+ and A−/B−-style notches are yours to give within that step.
+- `Notenvorschlag: keiner` → the line above says why (no plan, no `@workout`, laps don't match, reps too short for HR). Grade by structure, pace and
+  feel, and say that the grade is not computed.
+- Need more detail (e.g. strides, a short hill rep)? `parse_fit.py --step 1` gives the dense series.
+
+What to look at per session type: [analysis-guidelines.md](analysis-guidelines.md).
 
 ### 4. Write feedback
 

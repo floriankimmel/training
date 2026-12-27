@@ -1,0 +1,95 @@
+from datetime import date, datetime, timedelta, timezone
+
+import duckdb
+import pytest
+
+from training import rules, session, workout, zones
+
+ZS = zones.parse_zones("""## Zones — Laufen
+| – | AR | bis 124 |
+| Z1 | a | 125–142 |
+| Z2 | b | 143–152 |
+| Z3 | c | 153–160 |
+| Z4 | d | 161–179 |
+| Z5 | e | 180+ |
+""")
+CFG = rules.load()["session"]
+SPEC = "@workout run warmup=time:10min@hr:119-129 2x(work=time:5min@hr:153-160;rec=time:2min@hr:125-142) cooldown=time:5min"
+
+
+def steps(spec):
+    w = workout.parse(spec)
+    return w.flat(), session.roles(w, ZS)
+
+
+def test_roles():
+    assert steps(SPEC)[1] == ["other", "work", "other", "work", "other", "other"]
+    assert steps("@workout run time:40min@hr:125-138")[1] == ["steady"]
+    assert steps("@workout run warmup=time:10min time:20min@hr:153-160")[1] == ["other", "work"]
+
+
+def test_match_laps():
+    s = steps(SPEC)[0]
+    full = [(600, 1), (300, 1), (120, 1), (300, 1), (120, 1), (300, 1)]
+    assert session.match_laps(s, full) == 6
+    assert session.match_laps(s, full[:3] + [(100, 1)]) == 4       # stopped inside the last rep
+    assert session.match_laps(s, [(600, 1), (60, 1), (120, 1)]) == 0
+    assert session.match_laps(s, [(1740, 1)]) == 0                 # one lap says nothing about the reps
+    assert session.match_laps(s[:1], [(300, 1), (300, 1)]) == 1
+
+
+def test_segment_uses_zone_cap_for_steady_and_alert_for_work():
+    st, _ = steps("@workout run time:40min@hr:125-138")
+    x = session.segment(1, "steady", st[0], [140] * 90 + [143] * 10, 100, 300, ZS, 60, "run")
+    assert (x.target, x.over) == ([125, 142], 10.0)
+    st, _ = steps(SPEC)
+    x = session.segment(2, "work", st[1], [140] * 30 + [155] * 60 + [162] * 10, 100, 400, ZS, 60, "run")
+    assert (x.target, x.in_target, x.over, x.ramp, x.steady) == ([153, 160], 60.0, 10.0, 30, [155, 162])
+
+
+def make(shares, *, secs=300, start="12:00", minutes=50.0, kind="quality", role="work", over=0.0):
+    segs = [session.Segment(i, role, "active", secs, 5.0, 155, 160, [153, 160], v, over) for i, v in enumerate(shares)]
+    return session.Session("2026-12-01", start, "run", minutes, 8, 6.0, 140, 160, 1.0, {}, "x", 50, kind, segs)
+
+
+@pytest.mark.parametrize("s,grade", [
+    (make([85, 85]), "A"), (make([70, 70]), "B+"), (make([60]), "B"), (make([59]), "C"),
+    (make([85], start="19:00"), "B+"), (make([85], minutes=30), "B+"), (make([85], minutes=30, start="20:00"), "B"),
+    (make([85], secs=90), None),
+    (make([90], role="steady", kind="easy", over=5), "A"), (make([90], role="steady", kind="easy", over=21), "C"),
+    (make([90], role="steady", kind="easy", over=0, start="21:00"), "A"),
+])
+def test_grade(s, grade):
+    session.judge(s, CFG)
+    assert s.grade == grade
+
+
+def test_fading_is_flagged():
+    s = make([95, 70])
+    session.judge(s, CFG)
+    assert any("fällt" in f for f in s.flags)
+
+
+def test_analyse_end_to_end(tmp_path, monkeypatch):
+    (tmp_path / "zones.md").write_text("## Zones — Laufen\n" + "\n".join(
+        f"| {n} | x | {r} |" for n, r in [("–", "bis 124"), ("Z1", "125–142"), ("Z2", "143–152"), ("Z3", "153–160"), ("Z4", "161+")]))
+    (tmp_path / "trainings").mkdir()
+    (tmp_path / "trainings/week-49-2026.md").write_text(f"# W49\n\n## Tuesday, 2026-12-01\n\n### Schwelle — 29min ⚡\n\n- `{SPEC}`\n")
+    con = duckdb.connect(":memory:")
+    con.execute("""CREATE TABLE activities (id BIGINT, sport VARCHAR, start_time TIMESTAMPTZ, distance_m DOUBLE, timer_s DOUBLE, total_ascent DOUBLE);
+        CREATE TABLE laps (activity_id BIGINT, lap_index INT, start_time TIMESTAMPTZ, timer_s DOUBLE, distance_m DOUBLE);
+        CREATE TABLE records (activity_id BIGINT, ts TIMESTAMPTZ, hr INT, speed DOUBLE)""")
+    t = t0 = datetime(2026, 12, 1, 11, tzinfo=timezone.utc)
+    con.execute("INSERT INTO activities VALUES (1, 'running', ?, 5000, 1740, 0)", [t0])
+    for i, (secs, hr) in enumerate([(600, 125), (300, 155), (120, 130), (300, 156), (120, 130), (300, 120)]):
+        con.execute("INSERT INTO laps VALUES (1, ?, ?, ?, ?)", [i, t, secs, secs * 3])
+        con.executemany("INSERT INTO records VALUES (1, ?, ?, 3)", [[t + timedelta(seconds=k), hr] for k in range(secs)])
+        t += timedelta(seconds=secs + 60)      # a pause after each lap must not shift the next one
+    zones._md.cache_clear()
+    s, = session.analyse(con, "2026-12-01", tmp_path)
+    assert (s.kind, s.grade, s.in_target, s.start) == ("quality", "A", 100.0, "12:00")
+    assert [x.hr_avg for x in s.segments] == [125, 155, 130, 156, 130, 120]
+    con.execute("DELETE FROM laps WHERE lap_index > 0")
+    s, = session.analyse(con, "2026-12-01", tmp_path)
+    assert s.grade is None and "passen nicht" in s.notes[0]
+    assert session.describe(s)[-1] == "Notenvorschlag: keiner"

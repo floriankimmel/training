@@ -8,6 +8,7 @@ Sections:
                     Foster Monotonie/Strain per week (7 days to Sun or asof) + rolling 7d (training.load)
      weeks without runs name the injuries.md episode that explains them
   2. Readiness    — training.readiness gate (GLOSSARY: Readiness, Recovery-Flag) + training.weight trend
+                    + nutrition verdicts when logged (training.body)
                     + Feldtest-Gate (training.feldtest) in the 2 weeks before the planned test
   3. Outcome      — run pace at fixed HR on flat runs (fitness signal, terrain-robust)
   4. Entkopplung  — Pa:HR drift per run >= 60 min in the last DECOUPLING_DAYS (training.decoupling)
@@ -20,7 +21,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import decoupling, feldtest, gatepath, injuries, load, pace, plan, readiness, weight, zones
+from . import body, decoupling, feldtest, gatepath, injuries, load, pace, plan, readiness, rules, weight, zones
 from .repo import DB
 
 ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
@@ -106,6 +107,8 @@ def main(argv: list[str]) -> int:
         for n in g.notes:
             print(f"⚠ {n}")
         print(weight.describe(weight.trend(con, day)))
+        for line in body.lines(con, asof, rules.load()["body"]):
+            print(line)
         if (asof - day).days > 2:
             print(f"⚠ metrics stale ({(asof - day).days}d old) — run db/import_metrics.py")
     if ft := feldtest.gate(con, asof):

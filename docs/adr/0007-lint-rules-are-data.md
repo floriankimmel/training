@@ -13,5 +13,6 @@ Before, spacing rules existed only as prose in the coach skill, so nothing notic
 ## Consequences
 
 - A typo in a rule is an error, never a silently disabled rule.
+- Thresholds of the session analysis and the body checks sit in the same files (`[session]`, `[body]`), without bpm values: HR limits come from the `@workout` line and `zones.md`.
 - A new rule *type* still needs code in `rules.py`.
 - `training rules slots` reuses the same rules to rank the days a missed Einheit can move to, without an LLM.

@@ -20,6 +20,28 @@ strength = { kind = ["strength"] }
 legs     = { kind = ["strength"], tag = "2" }
 training = { kind = ["run", "bike", "strength"] }
 
+# ---- session analysis (`training session`) and body checks (`training report`): thresholds only.
+# HR limits always come from the @workout line and zones.md, never from here.
+
+[session]
+in_target = { A = 80, "B+" = 70, B = 60 }     # quality: min % of work time inside the HR target, below = C
+over_cap = { A = 5, "B+" = 10, B = 20 }       # easy/long: max % of the time above the zone cap, above = C
+min_rep_s = 120                # shorter reps: HR lags behind, reported but not graded
+ramp_s = 60                    # start of a rep left out of the steady-state HR
+completion = [0.8, 1.2]        # recorded / planned minutes, outside = one grade down
+decline_points = 20            # first to last rep: drop of the in-target share that counts as fading
+pace_spread_s = 15             # s/km between fastest and slowest rep
+hr_coverage = 0.9              # share of seconds with HR, below = judge clean parts only
+late_start = "19:00"           # quality/long run started later = one grade down, "" = off
+
+[body]
+min_logged_days = 4            # of the last 7, fewer = no verdict
+basal_kcal_per_kg = 22
+deficit_kcal = 300             # 7-day mean balance below -N = under-fuelling flag (less is noise)
+protein_g_per_kg = 1.4
+carbs_g_per_kg = 5.0           # day before a long run
+long_run_min = 90
+
 # ---- week plan: spacing
 
 [rule.hard-spacing]
@@ -110,6 +132,13 @@ type = "text"
 files = ["engine:AGENTS.md", "athlete.md", "STATUS.md"]
 must_not = '^\| *Z4 *\| *[^|]+\| *\d+ *[–-] *\d+ *\|'
 msg = "Zonenwerte stehen nur in zones.md"
+
+[rule.zones-not-in-skills]
+level = "error"
+type = "text"
+files = ["engine:.claude/skills/feedback/analysis-guidelines.md", "engine:.claude/skills/feedback/inference-guidelines.md"]
+must_not = '\d{3} *[–-] *\d{3} bpm|(above|below|über|unter) \d{3} bpm'
+msg = "HF-Grenzen stehen nur in zones.md"
 
 [rule.zones-table]
 level = "error"

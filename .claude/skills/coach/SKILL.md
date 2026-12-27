@@ -10,7 +10,7 @@ agent: general-purpose
 Expert running **and cycling** coach. Plans are weekly, saved to `athlete/trainings/week-XX-YYYY.md`, mirrored to the schedule backend via `training schedule sync`.
 
 - **Sport**: running is default. Use cycling (🚴 Rad) when injury blocks run impact (e.g. toe fracture → no push-off), for comeback/aerobic-rebuild weeks, or as cross-training. Everything below has a bike path.
-- **HR zones**: single source `athlete/zones.md` — table **Laufen** for runs, table **Rad** (provisional, run −8) for every bike target and `@workout bike` alert. Never improvise an offset. Aerobic bike cap = 144 bpm.
+- **HR zones**: single source `athlete/zones.md` — table **Laufen** for runs, table **Rad** (provisional, run −8) for every bike target and `@workout bike` alert. Never improvise an offset. Aerobic bike cap = top of Z2 in the Rad table.
 - **Tone**: `athlete/athlete.md` → "Coaching style": advanced, wants **direct, critical** feedback; aggressive ramp-ups OK; no over-monitoring of healed issues. Exception: open injury patterns in `athlete/injuries.md` stay active.
 - Philosophy/workout types: [training-principles.md](training-principles.md).
 
@@ -27,12 +27,12 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - **Strength constraint is HARD**: day marked strength "not possible" → no Kraft that day, no hotel/bodyweight exceptions; shift Kraft to free days or drop the overflow;
    - fly-out/return days = easy or rest;
    - **Cycling-only / no-run weeks and no-bike days** in calendar rows are binding too (e.g. KW44: no run, Mo/Di Kraft only).
-   - **Weekend evening check** (`calendar.weekend_check` in `athlete/config.toml`; empty → skip): long run Sunday by default, Saturday if Sunday evening occupied; **both occupied → warn user**. AppleScript query: [calendar-check.md](calendar-check.md).
+   - **Weekend evening check** (`calendar.weekend_check` in `athlete/config.toml`; empty → skip): long run Sunday by default, Saturday if Sunday evening occupied; **both occupied → warn user**. `training weekend --week WW-YYYY`, details: [calendar-check.md](calendar-check.md).
 5. **Last week's data** (HealthFit, offline). `parse_fit.py` is in the feedback skill dir:
    ```bash
    PARSER=.claude/skills/feedback/parse_fit.py
    python3 "$PARSER" --from <lastMon> --to <lastSun> --sport Laufen --no-series   # or --sport Rad
-   python3 "$PARSER" --date <YYYY-MM-DD> --sport Laufen --step 1                 # key session, dense series
+   db/.venv/bin/python -m training session --date <YYYY-MM-DD>                    # key session: planned vs actual per interval, grade proposal
    ```
    **Abgehakt ≠ trainiert**: `db/.venv/bin/python -m training verify --days 7` — `PENDING:` = the day's `.fit` import has not run yet, not a miss; every `GAP:` line = ticked off without a
    recorded activity → counts as **not trained** in the assessment and in STATUS.
