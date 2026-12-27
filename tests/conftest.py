@@ -7,7 +7,7 @@ _FIX = Path(__file__).resolve().parent / "fixtures"
 os.environ["TRAINING_ATHLETE"] = str(_FIX / "athlete")
 os.environ["TRAINING_DB"] = str(_FIX / "no-such.duckdb")
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import duckdb
@@ -27,7 +27,8 @@ def seed_db():
         t0 = datetime.fromisoformat(start).replace(tzinfo=timezone.utc)
         con.execute("INSERT INTO activities VALUES (?, 'running', ?, ?, ?, ?, ?)",
                     [aid, t0, km * 1000, secs, hr, ascent])
-        con.executemany("INSERT INTO records VALUES (?, ?, ?, ?)",
-                        [[aid, t0 + timedelta(seconds=i), hr, speed] for i in range(secs)])
+        # one statement, not executemany: row-by-row inserts made the suite take 80 s
+        con.execute("INSERT INTO records SELECT ?, ?::TIMESTAMPTZ + to_seconds(i), ?, ? FROM range(?) r(i)",
+                    [aid, t0, hr, speed, secs])
 
     return SimpleNamespace(con=con, add_run=add_run)

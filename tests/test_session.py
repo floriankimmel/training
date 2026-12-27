@@ -83,7 +83,7 @@ def test_analyse_end_to_end(tmp_path, monkeypatch):
     con.execute("INSERT INTO activities VALUES (1, 'running', ?, 5000, 1740, 0)", [t0])
     for i, (secs, hr) in enumerate([(600, 125), (300, 155), (120, 130), (300, 156), (120, 130), (300, 120)]):
         con.execute("INSERT INTO laps VALUES (1, ?, ?, ?, ?)", [i, t, secs, secs * 3])
-        con.executemany("INSERT INTO records VALUES (1, ?, ?, 3)", [[t + timedelta(seconds=k), hr] for k in range(secs)])
+        con.execute("INSERT INTO records SELECT 1, ?::TIMESTAMPTZ + to_seconds(k), ?, 3 FROM range(?) r(k)", [t, hr, secs])
         t += timedelta(seconds=secs + 60)      # a pause after each lap must not shift the next one
     zones._md.cache_clear()
     s, = session.analyse(con, "2026-12-01", tmp_path)

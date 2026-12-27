@@ -46,14 +46,15 @@ def con():
 def _run(con, aid, speeds, sub_sport=None, days_ago=5, climb=0.0):
     """speeds = [(secs, m/s)]; `climb` = metres of altitude gained per metre run."""
     t0 = datetime(2026, 12, 13, 8, tzinfo=UTC) - timedelta(days=days_ago)
-    rows, d, i = [], 0.0, 0
+    dists, d = [], 0.0          # one record per second
     for secs, v in speeds:
         for _ in range(secs):
-            rows.append([aid, t0 + timedelta(seconds=i), d, 200 + d * climb])
+            dists.append(d)
             d += v
-            i += 1
     con.execute("INSERT INTO activities VALUES (?, 'running', ?, ?, ?, 0)", [aid, sub_sport, t0, d])
-    con.executemany("INSERT INTO records VALUES (?, ?, ?, ?)", rows)
+    con.execute("""INSERT INTO records SELECT ?, ?::TIMESTAMPTZ + to_seconds(i), d, 200 + d * ?
+                   FROM (SELECT unnest(l) AS d, unnest(range(len(l))) AS i FROM (SELECT ?::DOUBLE[] AS l))""",
+                [aid, t0, climb, dists])
 
 
 def test_best_efforts_envelope_flat_outdoor_only(con):
