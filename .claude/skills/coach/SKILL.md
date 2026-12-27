@@ -41,12 +41,12 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    ```bash
    db/.venv/bin/python -m training report
    ```
-   Gives weekly TRIMP by sport, ACWR/ramp, **readiness verdict (HRV z, RHR, sleep debt)**, body-weight trend, and **Aerobe Effizienz = Pace in Zone Z1** per 4-wk block (goal gates: the `Gate-Wert` line, runs ≥ 45 min; GLOSSARY.md — the only outcome metric; never quote "Pace @ HF 140–150").
+   Gives weekly TRIMP by sport, ACWR/ramp, **readiness verdict (HRV z, RHR, sleep debt)**, body-weight trend, and **Aerobe Effizienz = Pace in Zone Z1** per 4-wk block (goal gates: the `Gate-Wert` line, runs ≥ 45 min; GLOSSARY.md — the only outcome metric; never quote pace at a fixed HR band of your own).
    - **Weight + nutrition**: weight trend every run, nutrition only if the athlete logs it (`athlete/athlete.md` → Data & Tooling; "kein Ernährungs-Logging" → skip, don't nag). Rules: [body-checks.md](body-checks.md).
    - **RED** → no quality sessions, easy/rest only. **AMBER** → no *new* hard stimulus, cap at aerobic.
-   - Weekly TRIMP > ~+40% vs prev-4 avg, or ACWR > 1.5 with healthy chronic base → flag + damp the plan. After a layoff (chronic low) ACWR is inflated: judge by absolute TRIMP.
+   - `⚠` lines (week load over the 4-week average, ACWR spike, Monotonie, low chronic load) come with their consequence: apply it, don't compute own limits.
    - Outcome blocks = real fitness signal; fold into assessment. More queries: [db-insights.md](db-insights.md). DB is **read-only** for coaching. Missing DB → skip, say so.
-   - Two+ consecutive compromised metric days (low HRV / high RHR / poor sleep) = reduce load. Single odd day = ask context.
+   - The verdict already smooths single odd days (3-day / 7-day values). No verdict of your own from one bad night; ask for context instead.
    - `⚠ HRV ... ungewöhnlich hoch` (z ≥ +2) = no flag, but don't read it as "extra fresh": ask/check (strap, illness onset, saturation) before a test or new stimulus.
    - `== 5. Gate-Pfad` (only with an upcoming build-plan gate) = last long run, minutes missing per gate, LR + hm Soll vs. Ist per week → base the long-run step and any distance decision on it.
    - `Feldtest-Gate WNN: n/3` line (shown 2 wk before the test week; n/4 with the Comeback-Läufe check after an injury/illness episode) = the athlete/zones.md preconditions. Plan the test only when all can be met; else move it one week.
@@ -66,9 +66,13 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
     ```
     Hard caps (approved by athlete 2026-11-29): planned **run minutes ≤ +10 %** vs last week's recorded run minutes, **projected ACWR ≤ 1.3**.
     - `FAIL` (exit 1) → damp the draft (shorten easy runs first, never the long-run step alone if it's the build target) and re-run until PASS. Never output/mirror a FAIL plan.
-    - `WARN` = no baseline (break) or low chronic load (ACWR inflated) → judge by absolute TRIMP, state it in the plan header.
-    - After a deload/illness week the baseline is artificially low → `--baseline <min of last normal week>` and say so in the header.
-    - Also check **Monotonie** from the `report` (step 6): > 2.0 → easy days too hard/no rest day → make Z1 days stricter or add a rest day.
+    - `WARN` on volume/ACWR = no baseline (break) or low chronic load (ACWR inflated) → judge by absolute TRIMP, state it in the plan header.
+    - The baseline week is picked by the command (last week, or the latest normal one after illness/deload). Only when it can't know the cause (e.g. family ill):
+      `<!-- plangate-baseline: WW-YYYY — Grund -->` in the plan header. Never type minutes.
+    - **Readiness**: RED + Quality = FAIL, AMBER + Z3 or harder = WARN (keep only if it is no *new* stimulus, reason in the header), Feldtest needs GREEN.
+    - **Build-Plan**: long run, hm and weekly minimums vs. the macro table → `WARN`: change the draft, or keep it, give the reason in the header and move the macro table.
+      hm counts from the `- **Vert:** N hm` line of each run, so write it on every run with planned climb.
+    - Monotonie warning in the `report` (step 6) → make Z1 days stricter or add a rest day.
     - Note the gate line (`Plan-Gate: PASS — Lauf X min (+Y %), ACWR proj Z`) in the plan header.
 11. **Schedule sync** (below), only after the gate passed; then complete the recurring "Training Planen" task.
 12. **Race Prediction (MANDATORY, every run)** — follow [race-prediction](../race-prediction/SKILL.md) end to end:
@@ -104,10 +108,10 @@ The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is gene
   ```
   - Segments, space-separated: `warmup=<goal>[@<alert>]` · `cooldown=<goal>[@<alert>]` · `<goal>[@<alert>]` · `<N>x(work=<goal>[@<alert>];rec=<goal>[@<alert>])` (no spaces inside `Nx(...)`, steps separated by `;`).
   - `goal`: `time:35min` | `time:4:30` | `time:90s` | `dist:1km` | `dist:400m` | `open`. ⚠️ **Every goal needs the `time:`/`dist:` prefix (or `open`)** — a bare `55min@...` makes the watch reject the whole line and the day silently drops out of "N Trainings geplant".
-  - `alert`: `hr:125-142` | `pace:6:30-7:00`. HR is primary. **Bike: HR alerts only** (no pace), bands from the `athlete/zones.md` Rad table.
+  - `alert`: `hr:<lo>-<hi>` | `pace:6:30-7:00`. HR is primary. **Bike: HR alerts only** (no pace), bands from the `athlete/zones.md` Rad table.
   - Derive the spec from the day's segment/Intensity/Pace fields so the Apple Workout matches the plan.
-  - *Example values* (derive every bpm from `athlete/zones.md` + Coaching Rules, never copy these): Run: recovery `@workout run time:30min@hr:125-138` · easy/long `@workout run time:65min@hr:125-142` · `@workout run warmup=time:12min@hr:119-129 5x(work=time:4min@hr:161-174;rec=time:3min@hr:119-129) cooldown=time:10min@hr:119-129` · `@workout run time:55min@hr:143-152 6x(work=time:15s@hr:150-170;rec=time:60s@hr:125-142) cooldown=time:10min@hr:125-142`
-  - Bike: aerobic `@workout bike time:55min@hr:117-144` · recovery commute `@workout bike time:20min@hr:100-125 time:20min@hr:100-125` · intervals (later) `@workout bike warmup=time:12min@hr:100-125 5x(work=time:4min@hr:153-166;rec=time:3min@hr:100-125) cooldown=time:10min@hr:100-125`
+  - Examples. `<Z1>` stands for the absolute range of that zone (`lo-hi`), from `training zones` (bike: `--sport bike`) + the buffers in Coaching Rules / Workout Target Rules: recovery, easy, long `@workout run time:30min@hr:<Z1>` · intervals `@workout run warmup=time:12min@hr:<warmup> 5x(work=time:4min@hr:<Z4>;rec=time:3min@hr:<warmup>) cooldown=time:10min@hr:<warmup>` · strides `@workout run time:55min@hr:<Z1> 6x(work=time:15s;rec=time:60s@hr:<Z1>) cooldown=time:10min@hr:<Z1>`
+  - Bike: aerobic `@workout bike time:55min@hr:<Z1 lo>-<Z2 hi>` · recovery commute `@workout bike time:20min@hr:<recovery> time:20min@hr:<recovery>`
   - ⚠️ **MANDATORY on every running AND cycling Einheit, no exceptions** (user decision 2026-11-09, W46). Never omit the line on bike tasks — a bike spec the watch app ignores is harmless, a missing one is a bug.
 - **Sync (MANDATORY, after writing/editing the plan)**:
   ```bash
@@ -127,9 +131,10 @@ The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is gene
 
 - Day header: `## Dayname, YYYY-MM-DD` (ISO, no translations). Session: `### Workout Name — Duration emoji` (em-dash; 🏃 🚴 🛌 🏋️). Details as bullets below. Strength/evening info = bullet inside the day, never a separate h3.
 - Rest: `### Ruhetag — - 🛌` (+ "Komplett frei."). Unscheduled: `### Unscheduled — - 🛌`. Do NOT use `- **Lunch**: **Title**` bullets.
+- `<lo>-<hi>` below = absolute bpm from `athlete/zones.md`; the plan file always holds real numbers. Runs with planned climb also get `- **Vert:** N hm`.
 - **Every non-rest workout**: `**Intensity:**` (zone + HR range + warning if strict cap) · `**Pace:**` (runs only; not for bike) · `**Fokus:**` · `**⌚ BRUSTGURT!**`.
 - **Structured workouts** (intervals/tempo): segment lines BEFORE the meta fields (parsed to colored zone bars), and **no `**Dauer:**`** line:
-  - `- 12min Warmup @ Z1 (119-129 bpm)` · `- 5x 4min @ Z4 (161-174 bpm) mit 3min Z1 Trabpause` · `- 10min Cooldown @ Z1 (119-129 bpm)`
+  - `- 12min Warmup @ Z1 (<lo>-<hi> bpm)` · `- 5x 4min @ Z4 (<lo>-<hi> bpm) mit 3min Z1 Trabpause` · `- 10min Cooldown @ Z1 (<lo>-<hi> bpm)`
   - Simple runs/rides (Recovery, Easy, Long, aerobic bike) need no segment lines — single zone block from **Intensity**, plus `**Dauer:**`. Bike uses the Rad band, no `Pace:`.
 
 ```markdown
@@ -137,10 +142,10 @@ The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is gene
 
 ### Intervalle 5x4min Z4 — 50min 🏃
 
-- 12min Warmup @ Z1 (119-129 bpm)
-- 5x 4min @ Z4 (161-174 bpm) mit 3min Z1 Trabpause
-- 10min Cooldown @ Z1 (119-129 bpm)
-- **Intensity:** Z4 Intervalle (161-174 bpm)
+- 12min Warmup @ Z1 (<lo>-<hi> bpm)
+- 5x 4min @ Z4 (<lo>-<hi> bpm) mit 3min Z1 Trabpause
+- 10min Cooldown @ Z1 (<lo>-<hi> bpm)
+- **Intensity:** Z4 Intervalle (<lo>-<hi> bpm)
 - **Pace:** 4:40-5:00/km (Intervalle)
 - **Fokus:** VO2max Entwicklung
 - **⌚ BRUSTGURT!**
@@ -149,7 +154,7 @@ The week plan is the source; the schedule (todo/Vikunja today, ADR 0006) is gene
 
 ### Radtraining aerob — 55min 🚴
 
-- **Intensity:** Z1–Z2 aerob (117–144 bpm am Rad, Deckel 144)
+- **Intensity:** Z1–Z2 aerob (<lo>–<hi> bpm am Rad, Deckel <hi>)
 - **Dauer:** 55min
 - **Fokus:** Aerober Umfang, locker-stetig. Kein harter Reiz.
 - **⌚ BRUSTGURT!**

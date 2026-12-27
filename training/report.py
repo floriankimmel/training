@@ -21,11 +21,12 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import body, decoupling, feldtest, gatepath, injuries, load, pace, plan, readiness, rules, weight, zones
+from . import body, decoupling, feldtest, gatepath, injuries, load, pace, plan, plangate, readiness, rules, weight, zones
 from .repo import DB
 
 ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
 ACWR_SPIKE = 1.5          # above = load spike
+RAMP_HIGH = 40            # % over the average of the 4 weeks before
 DECOUPLING_DAYS = 28      # look-back for section 4
 
 
@@ -82,13 +83,18 @@ def main(argv: list[str]) -> int:
     print(f"\nAcute 7d {acute:.0f} | chronic 28d/wk {chronic:.0f} | ACWR "
           f"{'n/a' if acwr is None else f'{acwr:.2f}'} | this wk vs prev-4 avg "
           f"{'n/a' if ramp is None else f'{ramp:+.0f}%'}  (sweet spot ACWR {ACWR_SWEET[0]}–{ACWR_SWEET[1]}; >{ACWR_SPIKE} = spike)")
+    if chronic >= plangate.CHRONIC_LOW:     # below, both are inflated: see the rebuild line
+        if ramp is not None and ramp > RAMP_HIGH:
+            print(f"⚠ Wochenlast {ramp:+.0f}% über dem 4-Wochen-Schnitt (Grenze +{RAMP_HIGH}%) → nächste Woche dämpfen.")
+        if acwr is not None and acwr > ACWR_SPIKE:
+            print(f"⚠ ACWR {acwr:.2f} > {ACWR_SPIKE} → nächste Woche dämpfen.")
     mono, strain = load.monotony(daily, asof)
     if mono is not None:
         print(f"Monotonie 7d {mono:.2f} | Strain {strain:.0f}  (Foster: mean/SD daily TRIMP, rest = 0; "
               f">{load.MONOTONY_HIGH:.1f} = all days alike → easy days too hard or no rest day)")
         if mono > load.MONOTONY_HIGH:
             print("⚠ Monotonie high → make easy days easier (strict Z1) or add a real rest day.")
-    if chronic < 100:
+    if chronic < plangate.CHRONIC_LOW:
         print("⚠ chronic load low (rebuild after break) → ACWR inflated; judge ramp by absolute weekly TRIMP, cap +30%/wk.")
 
     # ---- 2. readiness ---------------------------------------------------

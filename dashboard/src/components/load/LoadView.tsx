@@ -246,7 +246,7 @@ export default function LoadView({ data }: { data: LoadData }) {
 
       <ZoneRow data={data} labels={labels} cur={cur} />
 
-      <Row id="load-plan" title="Plan-Gate & Progression" hint="geplante Laufminuten ≤ +10 % vs. Vorwoche · projiziertes ACWR ≤ Cap">
+      <Row id="load-plan" title="Plan-Gate & Progression" hint="geplante Laufminuten ≤ +10 % vs. letzte normale Woche · projiziertes ACWR ≤ Cap">
         <PlanGatePanels gates={data.plangate} w={data.plangate.length === 1 && data.progression ? 4 : 6} />
         {data.progression && <ProgressionPanels prog={data.progression} w={data.plangate.length === 1 ? 4 : 6} />}
       </Row>
@@ -321,7 +321,7 @@ function PlanGatePanels({ gates, w }: { gates: PlanGate[]; w: number }) {
     <>
       {gates.map(g => (
         <Panel key={`${g.year}-${g.week}`} w={w} title={`Plan-Gate · KW ${g.week} ${g.current ? '· diese Woche' : '· nächste Woche'}`}
-          info="training/plangate.py: geplante Laufminuten ≤ Basis (Vorwoche) + 10 % · projiziertes ACWR ≤ Cap · exit FAIL blockiert den Plan"
+          info="training/plangate.py: geplante Laufminuten ≤ Basis (letzte normale Woche) + 10 % · projiziertes ACWR ≤ Cap · exit FAIL blockiert den Plan"
           tools={g.verdict ? <Chip tone={GATE_TONE[g.verdict]}>{g.verdict}</Chip> : undefined}>
           <div>
             <div className="flex justify-between text-xs text-tx2 mb-1">

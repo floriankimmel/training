@@ -18,7 +18,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
-from . import plan
+from . import intensity, plan
 from .config import _merge
 from .repo import ENGINE, ROOT
 
@@ -57,8 +57,10 @@ def validate(cfg: dict) -> dict:
     """A typo in a rule must fail loudly, never switch the rule off."""
     names = set(cfg.get("select", {}))
     for name, s in cfg.get("select", {}).items():
-        if bad := set(s) - {"kind", "title", "tag"}:
+        if bad := set(s) - {"kind", "title", "tag", "zone"}:
             raise RuleError(f"select.{name}: unknown key {sorted(bad)}")
+        if not re.fullmatch(r"Z[1-5]", s.get("zone", "Z1")):
+            raise RuleError(f"select.{name}: zone must be Z1..Z5")
     for rid, r in cfg.get("rule", {}).items():
         if r.get("level") not in LEVELS:
             raise RuleError(f"rule.{rid}: level must be one of {'|'.join(LEVELS)}")
@@ -110,10 +112,17 @@ def pick(cfg: dict, names: str | list[str], its: list[Item]) -> list[Item]:
     sel = [cfg["select"][n] for n in _names(names)]
     return [i for i in its if any(
         ("kind" not in s or i.e.kind in s["kind"]) and ("tag" not in s or i.e.strength_tag == s["tag"])
-        and ("title" not in s or re.search(s["title"], i.e.title)) for s in sel)]
+        and _title_or_zone(s, i.e) for s in sel)]
 
 
-def _allowed(rid: str, *its: Item) -> bool:
+def _title_or_zone(s: dict, e: plan.Einheit) -> bool:
+    if "title" not in s and "zone" not in s:
+        return True
+    return bool("title" in s and re.search(s["title"], e.title)
+                or "zone" in s and e.kind in ("run", "bike") and intensity.reaches(e, s["zone"]))
+
+
+def allowed(rid: str, *its: Item) -> bool:
     return any(re.search(rf"lint-allow: {re.escape(rid)}\b(?!-)", i.allow) for i in its)
 
 
@@ -124,7 +133,7 @@ def _gap(rid, r, cfg, its, week) -> Iterator[str]:
     for a in pick(cfg, r["a"], its):
         for b in pick(cfg, r["b"], its):
             pair = frozenset((id(a.e), id(b.e)))
-            if len(pair) < 2 or pair in seen or (a.day - b.day).days not in r["offsets"] or _allowed(rid, a, b):
+            if len(pair) < 2 or pair in seen or (a.day - b.day).days not in r["offsets"] or allowed(rid, a, b):
                 continue
             seen.add(pair)
             if week.monday <= max(a.day, b.day):    # last week's pairs were judged last week
@@ -132,14 +141,14 @@ def _gap(rid, r, cfg, its, week) -> Iterator[str]:
 
 
 def _count(rid, r, cfg, its, week) -> Iterator[str]:
-    got = [i for i in pick(cfg, r["of"], its) if i.day >= week.monday and not _allowed(rid, i)]
+    got = [i for i in pick(cfg, r["of"], its) if i.day >= week.monday and not allowed(rid, i)]
     if len(got) > r.get("max", len(got)) or len(got) < r.get("min", 0):
         yield f"{len(got)}x {'/'.join(_names(r['of']))}"
 
 
 def _einheit(rid, r, cfg, its, week) -> Iterator[str]:
     for i in pick(cfg, r["of"], its):
-        if i.day < week.monday or _allowed(rid, i):
+        if i.day < week.monday or allowed(rid, i):
             continue
         lo, hi = r.get("minutes", (0, 10_000))
         if "minutes" in r and i.e.minutes is not None and not lo <= i.e.minutes <= hi:
@@ -197,10 +206,12 @@ def check_text(cfg: dict, root: Path = ROOT, today: date | None = None) -> list[
         if r["level"] == "off" or r["type"] != "text":
             continue
         for f in r["files"]:
-            p = ENGINE / f.removeprefix("engine:") if f.startswith("engine:") else root / f
-            if p.is_file():
-                out += [Hit(rid, r["level"], f"{p.name}: {t}")
-                        for t in _text(r, p.read_text(encoding="utf-8"), today or date.today())]
+            base, rel = (ENGINE, f.removeprefix("engine:")) if f.startswith("engine:") else (root, f)
+            glob = "*" in rel
+            for p in sorted(base.glob(rel)) if glob else [base / rel]:
+                if p.is_file():
+                    out += [Hit(rid, r["level"], f"{p.relative_to(base) if glob else p.name}: {t}")
+                            for t in _text(r, p.read_text(encoding="utf-8"), today or date.today())]
     return out
 
 

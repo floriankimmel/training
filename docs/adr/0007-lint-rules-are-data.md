@@ -16,3 +16,5 @@ Before, spacing rules existed only as prose in the coach skill, so nothing notic
 - Thresholds of the session analysis and the body checks sit in the same files (`[session]`, `[body]`), without bpm values: HR limits come from the `@workout` line and `zones.md`.
 - A new rule *type* still needs code in `rules.py`.
 - `training rules slots` reuses the same rules to rank the days a missed Einheit can move to, without an LLM.
+- A select matches by title or by the HR target of the `@workout` line (`zone`), so a hard session with a new name is not missed.
+- `training plangate` reads its readiness, baseline and build-plan settings from `[plangate]`. The baseline week is picked from `injuries.md` and the build plan; a manual one needs a marker with a reason in the plan.

@@ -19,7 +19,7 @@
 
 | Szenario | Zielzeit | Ø Pace | HF-Deckel |
 |---|---|---|---|
-| Konservativ | <H:MM:SS> | <M:SS>/km | <Zone + bpm, z. B. Z2 (≤152)> |
+| Konservativ | <H:MM:SS> | <M:SS>/km | <Zone + bpm, z. B. Z2 (≤Obergrenze)> |
 | Ambitioniert | <H:MM:SS> | <M:SS>/km | <Zone + bpm> |
 
 **Empfehlung:** <welches Szenario starten und warum, 1–2 Sätze>

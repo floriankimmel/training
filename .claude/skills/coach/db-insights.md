@@ -8,7 +8,7 @@ last ~week of HealthFit files) with **multi-year trends**.
 Run from the training repo root. DuckDB CLI is installed (`duckdb`).
 
 > All timestamps are UTC (`TIMESTAMPTZ`); DuckDB prints them in local tz. Zone
-> thresholds live in `athlete/zones.md` — keep zone buckets below in sync with it.
+> thresholds live in `athlete/zones.md`; never write bpm into a query, `training pace` reads them from there.
 
 ## Weekly running volume (last 12 weeks)
 
@@ -23,20 +23,13 @@ FROM activities WHERE sport='running' AND start_time > now() - INTERVAL 12 WEEK
 GROUP BY week ORDER BY week;"
 ```
 
-## Aerobic efficiency trend (pace at easy HR, monthly)
+## Pace and time per zone
 
-Falling pace at the same easy HR (130–150) = improving aerobic fitness. Rising
-pace = fatigue/detraining. The single best fitness signal in the DB.
+`training report` section 3 is the outcome metric. For more history:
 
 ```bash
-duckdb db/training.duckdb "
-SELECT strftime(date_trunc('month', start_time),'%Y-%m') AS month, count(*) runs,
-       printf('%d:%02d', (1000/avg(avg_speed))::INT//60, (1000/avg(avg_speed))::INT%60) AS pace_per_km,
-       round(avg(avg_hr)) hr
-FROM activities
-WHERE sport='running' AND avg_speed>0 AND avg_hr BETWEEN 130 AND 150
-  AND start_time > now() - INTERVAL 6 MONTH
-GROUP BY month ORDER BY month;"
+training pace --monthly --days 365   # pace per zone and month, flat runs
+training pace --days 56              # one value per zone + "Zeit in Zone" = is easy volume actually easy?
 ```
 
 ## Long-run progression (runs ≥ 60 min)
@@ -49,25 +42,6 @@ SELECT start_time::DATE d, round(distance_m/1000,1) km, round(timer_s/60) min,
        avg_hr, round(total_ascent) vert
 FROM activities WHERE sport='running' AND timer_s>=3600
 ORDER BY d DESC LIMIT 10;"
-```
-
-## HR zone distribution (last 8 weeks, running)
-
-Polarization check — is easy volume actually easy? Uses per-second `records`.
-Only ~1/4 of records carry HR (interleaved stream), so this is a *proportion*,
-not absolute hours.
-
-```bash
-duckdb db/training.duckdb "
-SELECT CASE
-    -- example buckets: take the bpm bounds from athlete/zones.md
-    WHEN hr<=124 THEN 'Recovery <=124' WHEN hr<=142 THEN 'Z1 125-142'
-    WHEN hr<=152 THEN 'Z2 143-152'     WHEN hr<=160 THEN 'Z3 153-160'
-    WHEN hr<=179 THEN 'Z4 161-179'     ELSE 'Z5 180+' END AS zone,
-    printf('%.1f%%', 100.0*count(*)/sum(count(*)) OVER ()) AS pct
-FROM records r JOIN activities a ON a.id=r.activity_id
-WHERE a.sport='running' AND hr IS NOT NULL AND a.start_time > now() - INTERVAL 8 WEEK
-GROUP BY zone ORDER BY zone;"
 ```
 
 ## Compare a session to similar past efforts

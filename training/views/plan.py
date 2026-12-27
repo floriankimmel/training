@@ -314,7 +314,7 @@ def _plangate(ctx, week: plan.Week, mon: date) -> dict | None:
     if ctx.con is None:
         return None
     try:
-        g = plangate.from_db(ctx.con, mon, plangate.planned_minutes(week))
+        g = plangate.evaluate(ctx.con, week, ctx.root)
     except Exception:  # noqa: BLE001
         return None
     return {"verdict": g.verdict, "checks": [{"level": lvl, "text": t} for lvl, t in g.checks],

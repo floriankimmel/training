@@ -102,3 +102,32 @@ def test_slots_rank_days_without_new_findings_first():
         ("26", ["quality-near-long"]), ("27", ["quality-near-long", "one-cardio-per-day"])]
     with pytest.raises(rules.RuleError):
         rules.slots([w], rules.load(), "2026-12-22", "Rad", TODAY)
+
+
+def test_quality_is_found_by_hr_target_when_the_title_is_unknown():
+    w = week("Tue Schwelle Z3 — 45min ⚡", "Wed Spaßrunde — 45min 🏃")
+    assert ids(w) == []
+    w.days[1].einheiten[0].body += "\n- `@workout run time:15min@hr:125-142 5x(work=time:3min@hr:161-174;rec=time:3min@hr:119-142)`"
+    assert ids(w) == ["hard-spacing"]
+
+
+@pytest.mark.parametrize("title", ["Fahrtspiel", "VO2max 5×3", "Bergläufe 6×", "Wettkampf 10 km"])
+def test_quality_titles(title):
+    assert ids(week("Tue Schwelle Z3 — 45min ⚡", f"Wed {title} — 45min 🏃")) == ["hard-spacing"]
+
+
+def test_text_rule_glob(tmp_path):
+    (tmp_path / "a/b").mkdir(parents=True)
+    (tmp_path / "a/b/x.md").write_text("ok\nbad")
+    (tmp_path / "a/y.md").write_text("ok")
+    cfg = {"rule": {"g": {"level": "error", "type": "text", "files": ["a/**/*.md"], "must_not": "bad"}}}
+    assert [h.text for h in rules.check_text(cfg, tmp_path, TODAY)] == ['a/b/x.md: Zeile 2: "bad"']
+
+
+@pytest.mark.parametrize("text,bad", [
+    ("r.hr BETWEEN 140 AND 150", True), ("WHEN hr<131", True), ("hr:125-138", True), ("Z2 (≤152)", True), ("avg_hr > 165", True),
+    ("HF 140–150", True), ("161-174 bpm", True), ("week-49-2026, 2026-12-27, S.108, 120 g KH", False), ("hr > 90", False),
+])
+def test_zone_values_in_skills_are_found(text, bad):
+    import re
+    assert bool(re.search(rules.load()["rule"]["zones-not-in-skills"]["must_not"], text)) is bad

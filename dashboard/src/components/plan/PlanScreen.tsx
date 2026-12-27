@@ -194,7 +194,7 @@ export default function PlanScreen({ data, vars = '' }: { data: PlanData; vars?:
             sub={`${totals!.done} erledigt · ${totals!.missed} verpasst · ${p.sessions} geplant`} info="Lauf/Rad/Kraft-Einheiten mit passender Aktivität oder Feedback" />
           <Stat w={2} title="Plan-Gate" value={plangate?.verdict ?? '–'} tone={plangate ? GATE_TONE[plangate.verdict] : 'n'} bg={!!plangate}
             sub={plangate ? (plangate.acwr != null ? `ACWR proj. ${fmt.num(plangate.acwr, 2)}` : 'Umfang/ACWR') : 'kein Gate (keine DB/kein Plan)'}
-            info="Lauf-Min ≤ +10 % vs. Vorwoche, projizierte ACWR ≤ 1,3 (training/plangate.py)" />
+            info="Lauf-Min ≤ +10 % vs. letzte normale Woche, projizierte ACWR ≤ 1,3, Readiness, Build-Plan (training/plangate.py)" />
         </> : null}
 
         <Panel w={12} title="Plan vs. Ist" tools={<><ComplianceLegend />{nav}</>}
@@ -234,7 +234,7 @@ export default function PlanScreen({ data, vars = '' }: { data: PlanData; vars?:
           </div>
         </Panel>
 
-        <Panel w={3} title="Plan-Gate" info="Umfang ≤ +10 % · ACWR ≤ 1,3 (training/plangate.py)"
+        <Panel w={3} title="Plan-Gate" info="Umfang ≤ +10 % · ACWR ≤ 1,3 · Readiness · Build-Plan (training/plangate.py)"
           tools={plangate ? <Chip tone={GATE_TONE[plangate.verdict]}>{plangate.verdict}</Chip> : undefined}>
           {plangate ? (
             <table className="w-full text-[13px]">

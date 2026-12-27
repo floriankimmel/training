@@ -24,7 +24,8 @@ usage: training <command> [args]
 
   report       load, readiness and outcome report
   verify       ticked-off schedule Tasks without a recorded activity (--days N)
-  plangate     drafted week vs. caps (--week WW-YYYY; exit 1 = FAIL)
+  plangate     drafted week vs. caps, readiness and build plan (--week WW-YYYY; exit 1 = FAIL)
+  pace         pace per HR zone on flat runs + share of time per zone (--days N, --monthly)
   decoupling   aerobic decoupling for runs >= 60 min (--days N | --date YYYY-MM-DD)
   readiness    readiness gate (GREEN / AMBER / RED)
   insights     training insights

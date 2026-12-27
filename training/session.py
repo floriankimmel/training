@@ -22,7 +22,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import decoupling, plan, rules, workout, zones
+from . import decoupling, plan, readiness, rules, workout, zones
 from .config import TZ
 from .pace import fmt
 from .repo import DB, ROOT
@@ -72,6 +72,7 @@ class Session:
     notes: list[str] = field(default_factory=list)
     grade: str | None = None
     why: list[str] = field(default_factory=list)
+    felt: dict[str, str] = field(default_factory=dict)   # estimates, only for what the athlete did not say
 
 
 # ------------------------------------------------------------------ pure parts
@@ -170,6 +171,26 @@ def judge(s: Session, cfg: dict) -> None:
         s.why.append(f"eine Stufe tiefer: {reason}")
 
 
+EFFORT = {"Z3": "Moderate", "Z4": "Hard", "Z5": "Very Hard"}
+
+
+def estimate(s: Session, r: readiness.Readiness | None, fading: bool, cfg: dict) -> dict[str, str]:
+    """Feel, Energy, Legs, Effort from grade, zones and Readiness. No basis for one = it is left out, never guessed."""
+    out = {}
+    if s.grade:
+        out["Feel"] = str(cfg["feel"][s.grade])
+    if r and r.verdict:
+        out["Energy"] = ("Low" if r.verdict == "RED" or r.sleep_flag else "Moderate" if r.verdict == "AMBER" or fading
+                         else "High" if s.grade == "A" else "Good")
+        if r.rhr_flag is not None:
+            fresh = r.verdict == "GREEN" and r.rhr_7d <= r.rhr_base and not fading
+            out["Legs"] = "Dead" if r.rhr_flag and r.hrv_flag else "Heavy" if r.rhr_flag else "Fresh" if fresh else "Good"
+    if s.zones:
+        top = max((z for z, p in s.zones.items() if p >= cfg["effort_share"]), default="Z0")
+        out["Effort"] = EFFORT.get(top, "Easy")
+    return out
+
+
 # ------------------------------------------------------------------ database
 
 def _kind(e: plan.Einheit, day: str, hard: bool, cfg: dict) -> str:
@@ -180,6 +201,17 @@ def _kind(e: plan.Einheit, day: str, hard: bool, cfg: dict) -> str:
 
 
 def analyse(con: duckdb.DuckDBPyConnection, day: str, root: Path = ROOT) -> list[Session]:
+    out = _sessions(con, day, root)
+    try:
+        r = next(iter(readiness.for_days(con, [date.fromisoformat(day)], root)), None)
+    except duckdb.Error:      # no daily_metrics table: nothing to estimate from
+        r = None
+    for s in out:
+        s.felt = estimate(s, r, any(f.startswith(("Zeit im Ziel fällt", "Entkopplung")) for f in s.flags), rules.load(root)["felt"])
+    return out
+
+
+def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Session]:
     cfg = rules.load(root)
     acts = con.execute(f"""
         SELECT id, strftime(start_time AT TIME ZONE '{TZ}', '%H:%M'), sport, timer_s, distance_m FROM activities
@@ -273,6 +305,8 @@ def describe(s: Session) -> list[str]:
         out.append(s.decoupling)
     out += [f"FLAG: {f}" for f in s.flags] + [f"Hinweis: {n}" for n in s.notes]
     out.append(f"Notenvorschlag: {s.grade} ({'; '.join(s.why)})" if s.grade else "Notenvorschlag: keiner")
+    if s.felt:
+        out.append("Geschätzt (nur ohne Angabe des Athleten): " + " · ".join(f"{k} {v}" for k, v in s.felt.items()))
     return out
 
 

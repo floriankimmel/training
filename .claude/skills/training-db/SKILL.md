@@ -46,16 +46,12 @@ Filter noise: `avg_speed BETWEEN 1.5 AND 6.5`, `hr > 90`, `distance_m > 1500`, d
 
 ## Query patterns
 
-**1. Pace at fixed HR band, monthly (THE trend metric):**
-```sql
-SELECT date_trunc('month', a.start_time)::date AS mon, count(*) secs,
-  round(1000.0/60.0/median(r.speed),2) AS pace_at_hr
-FROM records r JOIN activities a ON a.id=r.activity_id
-WHERE a.sport='running' AND a.start_time >= DATE '2025-08-01'
-  AND r.hr BETWEEN 140 AND 150 AND r.speed BETWEEN 1.5 AND 5
-GROUP BY 1 HAVING count(*) > 300 ORDER BY 1;
+**1. Pace per zone (THE trend metric) and time per zone, no SQL:**
+```bash
+training pace --monthly --days 365   # trend, flat runs only
+training pace --days 90              # one value per zone, e.g. for the reference paces in athlete/benchmarks.md
 ```
-Bands: Z1 easy 130–140 · Z2 140–150 · Tempo/Schwelle **160–170** (clearest fitness signal).
+The bpm ranges come from `athlete/zones.md`. Never write zone limits into a query. Clearest fitness signal: Z3 and Z4.
 
 **2. Aerobic drift — avg HR per month at easy effort:**
 ```sql
@@ -65,26 +61,15 @@ FROM activities WHERE sport='running' AND avg_speed BETWEEN 1.5 AND 4
   AND start_time >= DATE '2025-08-01' GROUP BY 1 ORDER BY 1;
 ```
 
-**3. Reference paces per zone (last 3 months, for athlete/benchmarks.md):**
-```sql
-SELECT CASE WHEN r.hr<131 THEN 'Z1' WHEN r.hr<146 THEN 'Z2'
-            WHEN r.hr<160 THEN 'Z3' WHEN r.hr<171 THEN 'Z4' ELSE 'Z5' END zone,
-  count(*) secs, round(1000.0/60.0/median(r.speed),2) pace
-FROM records r JOIN activities a ON a.id=r.activity_id
-WHERE a.sport='running' AND a.start_time>=DATE '2026-06-01'
-  AND r.speed BETWEEN 1.5 AND 6.5 GROUP BY 1 ORDER BY 1;
-```
-Note: Z3/Z5 paces are polluted by hill intervals (high HR uphill, low pace). Trust Z1/Z2/Z4.
-
-**4. Find a race / hard effort (high avg HR, sustained):**
+**3. Find a race / hard effort (high avg HR, sustained):**
 ```sql
 SELECT start_time::date d, round(distance_m/1000,1) km, avg_hr, max_hr,
   round(1000.0/60.0/avg_speed,2) pace, total_ascent hm
-FROM activities WHERE sport='running' AND avg_hr > 165 AND distance_m > 5000
+FROM activities WHERE sport='running' AND avg_hr >= <Z4 lo, from `training zones`> AND distance_m > 5000
 ORDER BY start_time DESC LIMIT 20;
 ```
 
-**5. Vertical / trail load per month (Vienna prep):**
+**4. Vertical / trail load per month (Vienna prep):**
 ```sql
 SELECT date_trunc('month',start_time)::date mon, round(sum(total_ascent),0) hm,
   round(sum(distance_m)/1000,1) km
@@ -94,7 +79,7 @@ GROUP BY 1 ORDER BY 1;
 
 Swap `sport='running'` for `'cycling'` etc. for other sports.
 
-**6. Recovery trend (sleep / HRV / resting HR, last 14 days):**
+**5. Recovery trend (sleep / HRV / resting HR, last 14 days):**
 ```sql
 SELECT day, weekday, sleep_min, deep_min, rem_min, efficiency_pct,
   hrv_night_avg, hrv_day_avg, resting_hr

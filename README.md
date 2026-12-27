@@ -211,7 +211,8 @@ training check
 | `training test` | tests only (args go to pytest) |
 | `training report` | load, readiness and outcome report |
 | `training readiness` | readiness gate (GREEN / AMBER / RED) |
-| `training plangate` | drafted week vs. caps |
+| `training plangate` | drafted week vs. volume and ACWR caps, readiness, build-plan long run, hm and weekly minimums |
+| `training pace` | pace per HR zone on flat runs + share of time per zone (`--days N`, `--monthly`) |
 | `training decoupling` | aerobic decoupling for runs ≥ 60 min |
 | `training verify` | ticked-off tasks without a recorded activity |
 | `training insights` | training insights |
@@ -219,7 +220,7 @@ training check
 | `training schedule` | to-do app mirror of the week plan: `list` · `find` · `add` · `move` · `edit` · `done` · `rm` · `sync` |
 | `training statuslog` | `archive`: moves `STATUS-log.md` entries older than 60 days to `STATUS-log-archive.md` (`scripts/lint.sh` runs it) |
 | `training lint` | plan lint findings (used by `check`) |
-| `training session` | planned vs. recorded for one day: per interval HR in target, steady state, ramp-up, pace, flags and a grade proposal (`--date`) |
+| `training session` | planned vs. recorded for one day: per interval HR in target, steady state, ramp-up, pace, flags, a grade proposal and estimated Feel/Energy/Legs/Effort (`--date`) |
 | `training weekend` | which weekend evening is free for the long run, from Calendar.app (`--week WW-YYYY`) |
 | `training rules` | lint rules from `training/rules.toml` + `athlete/rules.toml`: check a week, or `slots <day> <title>` for days a missed session can move to |
 | `training race` | race prediction helpers: `profile` (GPX + terrain elevation, grade-adjusted pacing, terrain effort + g KH + D′-Bilanz per section) · `cs` (fit Critical Speed + D′, stored in DuckDB) · `trend` · `lint` (template v1) |

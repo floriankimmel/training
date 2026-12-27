@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 import duckdb
 import pytest
 
-from training import rules, session, workout, zones
+from training import readiness, rules, session, workout, zones
 
 ZS = zones.parse_zones("""## Zones — Laufen
 | – | AR | bis 124 |
@@ -92,4 +92,23 @@ def test_analyse_end_to_end(tmp_path, monkeypatch):
     con.execute("DELETE FROM laps WHERE lap_index > 0")
     s, = session.analyse(con, "2026-12-01", tmp_path)
     assert s.grade is None and "passen nicht" in s.notes[0]
-    assert session.describe(s)[-1] == "Notenvorschlag: keiner"
+    assert session.describe(s)[-2] == "Notenvorschlag: keiner"
+    assert "Feel" not in s.felt and "Energy" not in s.felt      # no grade, no metrics: nothing invented
+
+
+def ready(verdict, hrv=False, rhr=False, sleep=False, delta=0.0):
+    return readiness.Readiness("2026-12-01", verdict, hrv, rhr, sleep, 40, 40, 0, 55 + delta, 55, 400, 400)
+
+
+@pytest.mark.parametrize("r,fading,want", [
+    (ready("GREEN"), False, {"Energy": "High", "Legs": "Fresh"}),
+    (ready("GREEN", delta=1), True, {"Energy": "Moderate", "Legs": "Good"}),
+    (ready("AMBER", sleep=True), False, {"Energy": "Low", "Legs": "Good"}),
+    (ready("AMBER", rhr=True), False, {"Energy": "Moderate", "Legs": "Heavy"}),
+    (ready("RED", hrv=True, rhr=True), False, {"Energy": "Low", "Legs": "Dead"}),
+    (None, False, {}),
+])
+def test_estimate(r, fading, want):
+    s = make([85])
+    s.grade, s.zones = "A", {"Z1": 60.0, "Z3": 38.0, "Z4": 2.0}
+    assert session.estimate(s, r, fading, rules.load()["felt"]) == {"Feel": "8", "Effort": "Moderate", **want}

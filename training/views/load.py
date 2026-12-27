@@ -143,7 +143,7 @@ def _plangate(ctx, this_monday: date) -> list[dict]:
                 "projectedTrimp": None, "chronic": None, "acwrCap": plangate.ACWR_CAP, "current": m == this_monday}
         if ctx.con is not None:
             try:
-                g = plangate.from_db(ctx.con, m, planned)
+                g = plangate.evaluate(ctx.con, week, ctx.root)
                 item.update(verdict=g.verdict, checks=[{"level": lv, "text": t} for lv, t in g.checks],
                             baselineRun=g.baseline_run, acwr=g.acwr, projectedTrimp=g.projected_trimp, chronic=g.chronic,
                             capRun=g.baseline_run * (1 + plangate.MAX_VOLUME_INCREASE) if g.baseline_run else None)

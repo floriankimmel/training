@@ -31,7 +31,7 @@
 - `athlete/race-predictions/race-prediction-<slug>-week-WW-YYYY.md` — **Race Prediction** (race-prediction skill, every coach run): fixed template `.claude/skills/race-prediction/template.md`, `training race lint` enforces it; `training race profile` = course profile (GPX, missing elevation from terrain data) + grade-adjusted pacing. Course GPX: `athlete/races/<race>.gpx`.
 - `dashboard/` — **Training-Dashboard** (Astro + React, Board-Stil): Kalender, Woche, PMC, Erholung, Körper … Start: `make dashboard` (= `db/.venv/bin/python -m training dashboard`, Port 1600, Tailnet `https://<host>.ts.net:1600`). Read-only Kopie auf dem Pi: `make deploy` (`https://withalm.<tailnet>.ts.net:1600`). Jeder Screen = `training/views/<screen>.py` (`python -m training view <screen>`), keine Domain-Logik in TS (ADR 0001). Siehe `dashboard/README.md`.
 - **Data source**: `.fit` only — HealthFit export, opt-in Garmin pull (`training garmin pull`, [ADR 0005](docs/adr/0005-garmin-speaks-fit-both-ways.md)). No Tredict / Strava / Runalyze / MCP. DB sync `scripts/auto-import.sh`: on every new `.fit` via Hazel (`scripts/HAZEL-SYNC.md`), daily via Paperclip (`scripts/PAPERCLIP-SYNC.md`).
-- **`training` CLI** — `db/.venv/bin/python -m training <cmd> --help`: `report` (load, readiness, Aerobe Effizienz, weight), `plangate`, `decoupling`, `verify` (Abgehakt ≠ trainiert), `schedule`, `workout`, `race`, `lint`, `rules`, `session` (Soll/Ist + Notenvorschlag), `weekend`. When/how to use them → coach + feedback skill.
+- **`training` CLI** — `db/.venv/bin/python -m training <cmd> --help`: `report` (load, readiness, Aerobe Effizienz, weight), `plangate` (caps, readiness, build plan), `pace` (pace + time per zone), `decoupling`, `verify` (Abgehakt ≠ trainiert), `schedule`, `workout`, `race`, `lint`, `rules`, `session` (Soll/Ist + Notenvorschlag), `weekend`. When/how to use them → coach + feedback skill.
 - **Nutrition**: `nutrition_daily` (Vita Fit) — queries in `db/README.md` → Nutrition. No row = not logged, never 0.
 - **Objective analysis**: query `db/training.duckdb`, never guess. Terrain-robust metric = **Pace in Zone** (GLOSSARY.md).
 
@@ -47,7 +47,7 @@ Each carries a `Last updated` line — treat >30 days stale as a flag.
 | `athlete/race-predictions/` | Every coach run (one template file per week; legacy files untouched) | coach skill step 12 → race-prediction skill |
 | `athlete/injuries.md` | Any pain/illness/injury reported, or comeback/deload week | feedback (on report) · coach (on reaction) |
 | `athlete/benchmarks.md` | After a race, time trial, or notable test/PR run | feedback (race/test session) |
-| `athlete/benchmarks.md` reference paces | After a training block — refresh from DuckDB (median-per-second pace in HR bands) | manual/coach |
+| `athlete/benchmarks.md` reference paces | After a training block — refresh with `training pace` | manual/coach |
 | `athlete/athlete.md` | Goal / equipment / target-race change | manual or coach when race changes |
 | `athlete/zones.md` | New lactate test / zone change | manual — edit ONLY this file |
 | **Schedule** (`schedule.backend`, e.g. todo/Vikunja List `Training`, label `training`) | **ANY change to a `athlete/trainings/week-*` plan** (new plan, reschedule, cancel, illness/injury edit) | coach/reschedule skill: `training schedule sync` |

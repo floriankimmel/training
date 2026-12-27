@@ -73,7 +73,7 @@ Copy [template.md](template.md) to the target file and replace every `<…>`:
 - **Eckdaten**: rows from the profile output + Erstellt/Rennen/Renndatum/Tage bis Rennen/Modus.
   Readiness from `training report` (verdict + `Metriken bis DD.MM.`), `—` without metrics.
 - **Prognose**: the two rows from the profile output; **HF-Deckel** = zone + upper bpm of the
-  scenario's zone from `athlete/zones.md` (`training zones`), e.g. `Z2 (≤152)`. **Empfehlung**: which
+  scenario's zone from `athlete/zones.md` (`training zones`), e.g. `Z2 (≤<hi>)`. **Empfehlung**: which
   scenario to start and the switch condition (HR, km, how the climbs feel), honest per
   `athlete/athlete.md` → Coaching style.
 - **Fitness-Basis**: Pace-in-Zone bullets + longest run and weekly vert (last 4 weeks) vs. race

@@ -67,7 +67,7 @@ Reason: provisional grades got revised after the import (W49/W50) — one commit
 Then:
 
 - **Check training plan**: read `athlete/trainings/week-[WW]-[YYYY].md`, find today's weekday section (e.g. `## Wednesday, 2026-08-12`). Compare planned vs. actual; integrate personal feedback from arguments.
-- **ALWAYS fill missing details**: no personal feedback → infer Feel/Energy/Legs/Effort from objective metrics ([inference-guidelines.md](inference-guidelines.md)).
+- **ALWAYS fill missing details**: no personal feedback → take Feel/Energy/Legs/Effort from the `Geschätzt` line of step 2 ([inference-guidelines.md](inference-guidelines.md)).
 - This skill analyzes **running (`Laufen`) and cycling (`Radfahren`)**. Cycling: Rad HR zones from `athlete/zones.md` (differ from run zones), judge by HR/power, never min/km.
 
 ### 1b. Import session into the DB (MANDATORY) · 1c. Recovery metrics + Readiness (recommended)

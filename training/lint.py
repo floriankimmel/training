@@ -10,7 +10,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import benchmarks, config, pace, plan, prediction, rules, schedule, workout, zones
+from . import benchmarks, config, pace, plan, plangate, prediction, rules, schedule, workout, zones
 from .repo import DB, ROOT
 from .schedule import sync
 ALLOW_KRAFT_TRAVEL = "lint-allow: kraft-travel"
@@ -230,7 +230,7 @@ def check_workout_hr(title: str, spec: str, sport: str, root: Path = ROOT) -> li
                                        and not (s.goal == "time" and s.amount < 60))]
     out = []
     if top == "Z1" and not ranges:
-        out.append(f'"{title}": Z1 @workout has no hr alert (zones.md: Recovery hr:125-138)')
+        out.append(f'"{title}": Z1 @workout has no hr alert (Recovery alert: zones.md)')
     for a, b in ranges:
         if b > ceiling:
             out.append(f'"{title}": @workout hr:{a}-{b} exceeds {top} ceiling {ceiling} (zones.md)')
@@ -328,6 +328,17 @@ def main(argv: list[str], root: Path = ROOT) -> int:
     section("race predictions (template v1)", hits,
             f"{n_v1} prediction file(s) match the template" + (f", {n_legacy} legacy skipped" if n_legacy else ""))
     db = DB
+    print("SECTION:Plan-Gate of the latest week plan (training plangate)")
+    try:
+        import duckdb
+        g = plangate.evaluate(duckdb.connect(str(db), read_only=True), week, root)
+        for lvl, text in g.checks:      # WARN, not ERR: readiness changes daily and must not block a commit
+            if lvl != "PASS":
+                print(f"WARN:{lvl} {text}")
+        if g.verdict == "PASS":
+            print(f"OK:{len(g.checks)} checks pass")
+    except Exception as e:  # noqa: BLE001 — missing/locked DB means skip, not fail
+        print(f"WARN:Plan-Gate skipped — {type(e).__name__}: {e}")
     print("SECTION:threshold trend (benchmarks.md) vs. DuckDB")
     try:
         import duckdb

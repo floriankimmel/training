@@ -37,6 +37,21 @@ def parse_gates(md: str) -> list[Gate]:
     return sorted(out, key=lambda g: g.day)
 
 
+def points(md: str, year: int) -> list[tuple[date, context.LongRunPoint]]:
+    """(Monday, macro-table row) per build-plan week. `year` = race year from the file name."""
+    seen: set[int] = set()   # the Actual Log repeats the week rows after the macro table: first one wins
+    pts = [p for p in context.parse_progression(md) if not (p.week in seen or seen.add(p.week))]
+    years = context.week_years([p.week for p in pts], year)
+    return [(date.fromisocalendar(y, p.week, 1), p) for p, y in zip(pts, years, strict=True)]
+
+
+def load_points(root: Path = ROOT) -> dict[date, context.LongRunPoint]:
+    """Macro rows by Monday; empty without a build plan."""
+    path = root / context.build_plan(root)
+    year = re.search(r"(\d{4})", path.name)
+    return dict(points(path.read_text(encoding="utf-8"), int(year.group(1)))) if path.is_file() and year else {}
+
+
 def lines(con: duckdb.DuckDBPyConnection, asof: date, root: Path = ROOT) -> list[str]:
     """Report lines; empty without an upcoming gate."""
     path = root / context.build_plan(root)
@@ -56,13 +71,9 @@ def lines(con: duckdb.DuckDBPyConnection, asof: date, root: Path = ROOT) -> list
         gap = "erreicht" if round(best) >= g.lr_min else f"fehlen {g.lr_min - round(best)} min"
         out.append(f"  Gate {g.day} (in {(g.day - asof).days} T): LR >= {g.lr_min} min, längster LR 6 Wo {best:.0f} min -> {gap}")
 
-    seen: set[int] = set()   # the Actual Log repeats the week rows after the macro table: first one wins
-    points = [p for p in context.parse_progression(md) if not (p.week in seen or seen.add(p.week))]
     year = re.search(r"(\d{4})", path.name)
-    years = context.week_years([p.week for p in points], int(year.group(1)) if year else asof.year)
     out.append(f"  {'Woche':<7}{'LR Soll':>8}{'Ist':>5}{'hm Soll':>9}{'Ist':>5}")
-    for p, y in zip(points, years, strict=True):
-        mon = date.fromisocalendar(y, p.week, 1)
+    for mon, p in points(md, int(year.group(1)) if year else asof.year):
         if mon < asof - timedelta(days=asof.weekday(), weeks=WEEKS_BACK) or mon > gates[-1].day:
             continue
         week = [(m or 0, hm) for d, m, hm in runs if mon <= d <= mon + timedelta(days=6)]

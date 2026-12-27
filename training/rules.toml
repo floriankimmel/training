@@ -2,17 +2,19 @@
 # Athlete overrides: athlete/rules.toml, same layout, merged per key ([rule.<id>] level = "off" disables one).
 # One day only: `<!-- lint-allow: <id> — reason -->` anywhere in that day's section of the week plan.
 #
-# [select.<name>]  names a group of Einheiten: kind (run|bike|strength|footwork|rest), title (regex), tag (Kraft Tag N)
+# [select.<name>]  names a group of Einheiten: kind (run|bike|strength|footwork|rest), title (regex), tag (Kraft Tag N),
+#                  zone (a work step >= 60 s of the @workout line aims at this zone or higher). title OR zone is enough.
 # [rule.<id>]      level = error | warn | off, msg = shown with every hit, plus ONE type:
 #   gap      a, b + offsets: day(a) − day(b) must not be one of these (-1 = a on the day before b, 0 = same day)
 #   count    of + min / max: Einheiten per week
 #   einheit  of + minutes = [min, max] and/or body = regex that must match
 #   text     files + must / must_not (regex), max_lines, max_chars or max_age_days (both on the first line matching `line`)
-#            "engine:X" = file in the engine repo; missing files are skipped
+#            "engine:X" = file in the engine repo, "*" = glob; missing files are skipped
 
 [select]
 cardio   = { kind = ["run", "bike"] }
-quality  = { kind = ["run", "bike"], title = 'Schwelle|Tempo|Interval|Hügel|Bergsprint|Feldtest|\bZ[345]\b' }
+quality  = { kind = ["run", "bike"], title = 'Schwelle|Threshold|Tempo|[Ii]nterval|Hügel|\bHill|Berg(sprint|l[aä]uf)|Fahrtspiel|Fartlek|VO2|Wettkampf|\bRennen\b|Feldtest|\bZ[345]\b', zone = "Z3" }
+hard     = { kind = ["run", "bike"], title = 'Schwelle|Threshold|VO2|Wettkampf|\bRennen\b|Feldtest|\bZ[345]\b', zone = "Z3" }   # above aerobic
 long     = { kind = ["run", "bike"], title = 'Langer Lauf|Long Run|Lange Ausfahrt' }
 feldtest = { title = 'Feldtest' }
 recovery = { kind = ["run"], title = 'Recovery' }
@@ -41,6 +43,19 @@ deficit_kcal = 300             # 7-day mean balance below -N = under-fuelling fl
 protein_g_per_kg = 1.4
 carbs_g_per_kg = 5.0           # day before a long run
 long_run_min = 90
+
+[plangate]                     # `training plangate`, on top of the volume and ACWR caps in plangate.py
+amber = "WARN"                 # AMBER readiness + a "hard" Einheit: WARN = keep only with a reason, FAIL = never. RED + "quality" is always FAIL
+max_metrics_age = 2            # days, older = readiness not checked
+baseline_weeks = 4             # how far back the last normal week may lie
+baseline_skip = 'Deload|Comeback'              # build-plan phases that are no volume baseline (injury/illness weeks never are)
+min_z3_min = 0                 # weekly minimum: minutes in Z3 or higher (a Feldtest counts), 0 = off
+min_hill_hm = 0                # weekly minimum: one run with at least N hm (its **Vert:** line), 0 = off
+minimums_skip = 'Deload|Taper|Race|Comeback'   # build-plan phases without weekly minimums
+
+[felt]                         # estimates in `training session` when the athlete said nothing
+effort_share = 5               # % of the time a zone needs to count as the hardest one
+feel = { A = 8, "B+" = 7, B = 6, C = 4 }
 
 # ---- week plan: spacing
 
@@ -136,8 +151,8 @@ msg = "Zonenwerte stehen nur in zones.md"
 [rule.zones-not-in-skills]
 level = "error"
 type = "text"
-files = ["engine:.claude/skills/feedback/analysis-guidelines.md", "engine:.claude/skills/feedback/inference-guidelines.md"]
-must_not = '\d{3} *[–-] *\d{3} bpm|(above|below|über|unter) \d{3} bpm'
+files = ["engine:.claude/skills/**/*.md", "engine:scripts/PAPERCLIP-PLAN.md"]
+must_not = '\b1\d\d *bpm|(\b|_)(hr|HR|HF|alert|cap|Deckel)\b[ :<>=≤≥]*(BETWEEN +)?1\d\d\b|≤ ?1\d\d\)|\b1[1-8]\d *[–-] *1[1-8]\d\b'
 msg = "HF-Grenzen stehen nur in zones.md"
 
 [rule.zones-table]
@@ -146,6 +161,13 @@ type = "text"
 files = ["zones.md"]
 must = '^## Zones — Laufen[\s\S]*?^\| *Z1 *\|[\s\S]*?^\| *Z5 *\|'
 msg = "zones.md braucht die Tabelle Z1..Z5 unter '## Zones — Laufen'"
+
+[rule.schedule-interface]
+level = "error"
+type = "text"
+files = ["engine:.claude/skills/**/*.md", "engine:scripts/PAPERCLIP-*.md"]
+must_not = '`todo (search|done|add|edit|move|rm)\b'
+msg = "nur `training schedule`, nie `todo` direkt (AGENTS.md)"
 
 [rule.data-sources]
 level = "error"

@@ -36,8 +36,8 @@ Jeder Kraft-Task **MUSS** mit `💪 ` (Emoji + Leerzeichen) im `title` beginnen.
    - Woche/Phase (z.B. "Woche 1, Muskuläre Ausdauer/Stufenintervalle")
    - Pro Tag: Bezeichnung (z.B. "Drücken/Ziehen") + Übungen mit Seitenverweisen
 3. **Startdatum berechnen** – "nächsten Donnerstag" → konkretes Datum
-4. **Intensive Lauftage ermitteln** – Bestehende Tasks in der Liste `$LIST` für den geplanten Zeitraum abrufen und harte Lauftage identifizieren (siehe unten)
-5. **Tasks erstellen** – Pro Trainingstag ein Schedule-Task, intensive Lauftage überspringen:
+4. **Harte Lauftage** – `training rules` prüfen lassen (siehe unten)
+5. **Tasks erstellen** – Pro Trainingstag ein Schedule-Task:
    - `title`: "💪 Kraft Tag X: [Bezeichnung]" (immer mit 💪 Prefix)
    - `-n` notes: Erste Zeile = Quelle/Programm + Woche. Dann Übungsliste nummeriert mit Seitenverweisen
    - `-d`: YYYY-MM-DD
@@ -80,51 +80,15 @@ ID=$(training schedule find "Plan Strength for next week" --json | jq -r '.[0].i
 [ -n "$ID" ] && training schedule done "$ID"
 ```
 
-## Konfliktvermeidung: Intensive Lauftage
+## Konfliktvermeidung: harte Lauftage
 
-### Ablauf
+Nicht selbst nach Titeln suchen, die Regeln kennt `training rules` (`quality` in `training/rules.toml`, auch über das HF-Ziel der `@workout`-Zeile):
 
-Vor dem Erstellen der Kraft-Tasks: bestehende Trainings-Tasks für den geplanten Zeitraum laden:
-
-```bash
-# Offene Trainings-Tasks (nach Datum filtern client-seitig)
-training schedule list --json | jq '.[] | {id, title, date, notes}'
-```
-
-### Intensive Workouts erkennen
-
-Ein Tag gilt als **intensiv** wenn der Task-Content oder die Description eines dieser Muster enthält (case-insensitive):
-
-- Intervall / Intervalle / intervals
-- Tempo / Tempodauerlauf / tempo run
-- Schwellenbereich / threshold
-- Bergläufe / Bergsprints / hill repeats / hill sprints
-- Fahrtspiel / fartlek
-- Wettkampf / race / Rennen
-- VO2max / VO2
-- Steigerungsläufe (wenn als Haupteinheit, nicht als Zusatz)
-
-Easy runs, Dauerlauf, recovery, long run (langer Lauf) gelten als **kompatibel** mit Kraft.
-
-### Logik
-
-1. Für jeden geplanten Kraft-Tag: prüfe ob an dem Datum bereits ein intensiver Lauf-Task existiert
-2. Falls ja → diesen Tag überspringen, nächsten verfügbaren Tag nehmen
-3. **Reihenfolge immer beibehalten**: Tag 1 → Tag 2 → Tag 3 → Tag 4 chronologisch. Nie die Reihenfolge tauschen beim Verschieben.
-4. Am Ende dem User zeigen welche Tage übersprungen wurden und warum
-
-### Beispiel-Output
-
-```
-⚠️ Übersprungen:
-- Mo 24.06: "Intervalle 5x1000m" (intensiv)
-- Mi 26.06: "Tempodauerlauf 40min" (intensiv)
-
-✅ Eingeplant:
-- Di 25.06: 💪 Kraft Tag 1: Drücken/Ziehen
-- Do 27.06: 💪 Kraft Tag 2: Beine
-- Fr 28.06: 💪 Kraft Tag 3: Ganzkörper
-```
+1. Wochenplan existiert → Kraft-Einheiten eintragen, dann `training rules --week KW-YYYY`.
+2. `strength-on-quality`, `strength-before-quality`, `legs-…` → Einheit auf den nächsten Tag ohne Meldung legen und nochmal prüfen.
+   Die **Reihenfolge Tag 1 → 2 → 3 → 4 bleibt** immer erhalten. Kein freier Tag → Rest-Einheiten streichen und dem User sagen.
+3. Kein Wochenplan → es ist noch kein Lauf geplant, nichts zu prüfen. Der Coach prüft beim Übernehmen in den Plan.
+4. Am Ende zeigen, welche Tage übersprungen wurden und welche Regel der Grund war.
 
 ## Source of Truth
 

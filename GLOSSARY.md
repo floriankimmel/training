@@ -63,8 +63,12 @@ Pa:HR drift of one run of at least 60 min: Efficiency (speed per heartbeat) of t
 _Avoid_: cardiac drift (for the %), HR drift
 
 **Plan-Gate**:
-Hard caps a drafted weekly plan must pass before the coach outputs it (`python -m training plangate`): planned run minutes at most +10 % over last week's recorded run minutes, projected ACWR at most 1.3. FAIL = damp the plan.
+Hard caps a drafted weekly plan must pass before the coach outputs it (`python -m training plangate`): planned run minutes at most +10 % over the recorded run minutes of the Basiswoche, projected ACWR at most 1.3, no Quality on RED Readiness. FAIL = damp the plan. It also compares the draft with the build plan (long run, hm, weekly minimums); a gap there is a WARN.
 _Avoid_: plan check, sanity check
+
+**Basiswoche**:
+The week whose recorded run minutes the Plan-Gate compares with: last week, or the latest normal week when an injury/illness episode or a Deload/Comeback phase lies in between.
+_Avoid_: baseline (in minutes typed by hand)
 
 ## Readiness
 
