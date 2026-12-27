@@ -110,6 +110,10 @@ _Avoid_: old format, v1 plan
 One of the numbered strength Einheiten of the current Strength-Pointer week.
 _Avoid_: Krafttag, strength day, Tag N (on its own)
 
+**Satzform**:
+The set structure of a Kraft Tag (e.g. straight sets or Supersätze `1a.`/`1b.`). Each Satzform has one note template in `.claude/skills/coach/strength-templates.md` and a duration in `athlete/strength-plan.md`; `scripts/lint.sh` checks the Kraft Tag body against its template because the app parses it.
+_Avoid_: Format, Methode (the athlete's method is in `strength-plan.md`)
+
 **Strength-Pointer**:
 The record of where the athlete currently stands in the strength program: which program, which program week, and the calendar week it is being trained in.
 _Avoid_: Kraft-Pointer, Kraft marker, strength marker

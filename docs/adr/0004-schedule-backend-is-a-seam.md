@@ -2,7 +2,7 @@
 
 Supersedes [ADR 0003](0003-apple-reminders-holds-the-active-schedule.md). Amended by [ADR 0006](0006-vikunja-via-todo-is-the-schedule-backend.md): the Apple Reminders backend (`remctl.py`) is gone, `todo.py` is the default. The athlete still trains off a to-do app, but `trainings/week-WW-YYYY.md` now holds *everything* a task needs — including the `@workout run|bike …` line the watch reads — and `training schedule sync` derives the tasks from it: title = header emoji + title + duration, notes = Einheit body without markdown, `@workout` line last. Rest days and ~~cancelled~~ Einheiten get no task; completed tasks are never changed. Lint reports the same diff the sync would apply, so "schedule matches plan" is one function, not two hand-kept descriptions.
 
-The app behind it is `schedule.backend` in `athlete/config.toml`. `training/schedule/` defines `Task` and a `Backend` protocol (`list`, `add`, `update`, `complete`, `delete`); `remctl.py` is the only module that knows Apple Reminders exists, `markdown.py` means "no app". Skills, lint, verify and the Paperclip sync call `training schedule …` or the Python seam, never `remctl`.
+The app behind it is `schedule.backend` in `athlete/config.toml`. `training/schedule/` defines `Task` and a `Backend` protocol (`list`, `add`, `update`, `complete`, `delete`); `todo.py` is the only module that knows the to-do app exists (originally `remctl.py` for Apple Reminders, deleted per ADR 0006), `markdown.py` means "no app". Skills, lint, verify and the Paperclip sync call `training schedule …` or the Python seam, never the app's CLI directly.
 
 ## Considered Options
 
