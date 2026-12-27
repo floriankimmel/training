@@ -159,7 +159,7 @@ Average HR is misleading because:
 - **C**: Adequate but significant improvements needed
 
 **Malus (apply after grading, name it in the Bewertung):**
-- **Spätstart**: quality session or long run started **≥ 19:00 local** (time from the `.fit` file name `YYYY-MM-DD-HHMMSS`, not UTC `start_time`) → **one notch down** (A → A−, B+ → B). Reason: sleep debt hits readiness (coach plans these with a start window < 19:00). Easy/recovery runs: name it, no malus.
+- **Spätstart**: quality session or long run started **≥ 19:00 local** (time from the `.fit` file name `YYYY-MM-DD-HHMMSS`, not UTC `start_time`) → **one notch down** (A → A−, B+ → B). Reason: sleep debt hits readiness (coach plans these with a start window < 19:00). Easy/recovery runs: name it, no malus. **No malus and no criticism at all** when `athlete/athlete.md` → Coaching Rules says start times are free.
 - **HF nur Handgelenk** (Verity Sense empty/not paired, artifacts per the HR-source rule): no malus, but grade zone discipline only on clean segments and say which ones.
 
 ## Feedback Tone & Style

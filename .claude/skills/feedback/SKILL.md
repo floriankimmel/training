@@ -26,7 +26,7 @@ See [analysis-guidelines.md](analysis-guidelines.md) for heart rate zones, sessi
 
 ## Output Requirements
 
-- **Write full structured analysis** to `athlete/feedback/feedback-[week]-[year].md` — every entry carries the mandatory line `**Start / HF-Quelle**` (template) and applies the Spätstart malus ([analysis-guidelines.md](analysis-guidelines.md) → Grading Scale)
+- **Write full structured analysis** to `athlete/feedback/feedback-[week]-[year].md` — every entry carries the mandatory line `**Start / HF-Quelle**` (template) and applies the Spätstart malus unless `athlete/athlete.md` says start times are free ([analysis-guidelines.md](analysis-guidelines.md) → Grading Scale)
 - **Output concise summary** in chat
 
 ## Process

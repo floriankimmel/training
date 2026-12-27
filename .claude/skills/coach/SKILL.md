@@ -41,7 +41,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    ```bash
    db/.venv/bin/python -m training report
    ```
-   Gives weekly TRIMP by sport, ACWR/ramp, **readiness verdict (HRV z, RHR, sleep debt)**, body-weight trend, and **Aerobe Effizienz = Pace in Zone Z1** per 4-wk block (GLOSSARY.md — the only outcome metric; never quote "Pace @ HF 140–150").
+   Gives weekly TRIMP by sport, ACWR/ramp, **readiness verdict (HRV z, RHR, sleep debt)**, body-weight trend, and **Aerobe Effizienz = Pace in Zone Z1** per 4-wk block (goal gates: the `Gate-Wert` line, runs ≥ 45 min; GLOSSARY.md — the only outcome metric; never quote "Pace @ HF 140–150").
    - **Weight + nutrition**: weight trend every run, nutrition only if the athlete logs it (`athlete/athlete.md` → Data & Tooling; "kein Ernährungs-Logging" → skip, don't nag). Rules: [body-checks.md](body-checks.md).
    - **RED** → no quality sessions, easy/rest only. **AMBER** → no *new* hard stimulus, cap at aerobic.
    - Weekly TRIMP > ~+40% vs prev-4 avg, or ACWR > 1.5 with healthy chronic base → flag + damp the plan. After a layoff (chronic low) ACWR is inflated: judge by absolute TRIMP.
@@ -56,7 +56,7 @@ Expert running **and cycling** coach. Plans are weekly, saved to `athlete/traini
    - Kraft Tag 2 (Beine) not on the day before or after a quality run or the long run; other Kraft days not right before a quality run.
    - no two key loads on one day (long run + Beine-Kraft, quality + Kraft) unless the athlete asked;
    - calendar windows (step 4) and weekend evening check honored for the long run day.
-   - **Startfenster < 19:00 for quality and long run** (late starts cost sleep → readiness). Calendar/evening commitments or a known late-start pattern (STATUS-log) on that day → swap with an easy day or move to a day with a daytime window. Put the window in the Einheit body (`- **Start:** vor 19:00`). No such day exists → plan it anyway and say so in the plan header.
+   - **Startfenster < 19:00 for quality and long run** — skip this rule when `athlete/athlete.md` → Coaching Rules says start times are free (late starts cost sleep → readiness). Calendar/evening commitments or a known late-start pattern (STATUS-log) on that day → swap with an easy day or move to a day with a daytime window. Put the window in the Einheit body (`- **Start:** vor 19:00`). No such day exists → plan it anyway and say so in the plan header.
    Fix collisions in the draft. Later changes by the athlete go through the `reschedule` skill, not a hand edit.
 10. **Save** `athlete/trainings/week-XX-YYYY.md`, then run the **Plan-Gate (MANDATORY, before schedule sync/output)**:
     ```bash
