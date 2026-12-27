@@ -1,5 +1,12 @@
+import importlib.util
 import os
+import sys
 from pathlib import Path
+
+# DuckDB looks for pandas on every parameterized execute. When it is not installed, Python searches the
+# disk each time (~1 ms, tens of thousands of times per suite); None makes the import fail at once.
+if importlib.util.find_spec("pandas") is None:
+    sys.modules["pandas"] = None
 
 # Tests run against a committed fixture athlete, never the private athlete repo or the real DB.
 # Must happen before any `training` import (training.repo resolves ROOT/DB at import time).

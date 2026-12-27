@@ -9,10 +9,10 @@ D0 = date(2026, 11, 1)
 
 def seed(con, days=40, hrv=50.0, rhr=55, sleep=420, last=None):
     """`days` normal days ending the day before D0 + optional overrides for the last 7 days."""
-    for i in range(days):
-        d = D0 - timedelta(days=days - i)
-        h = hrv + (i % 3 - 1) * 3   # 47 / 50 / 53: median 50, MAD 3
-        con.execute("INSERT INTO daily_metrics VALUES (?, ?, ?, ?)", [d, sleep, h, rhr])
+    # HRV 47 / 50 / 53: median 50, MAD 3
+    con.execute("""INSERT INTO daily_metrics
+                   SELECT ?::DATE - (? - i)::INTEGER, ?, ? + (i % 3 - 1) * 3, ? FROM range(?) r(i)""",
+                [D0, days, sleep, hrv, rhr, days])
     for d, s, h, r in last or []:
         con.execute("DELETE FROM daily_metrics WHERE day = ?", [d])
         con.execute("INSERT INTO daily_metrics VALUES (?, ?, ?, ?)", [d, s, h, r])

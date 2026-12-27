@@ -9,6 +9,16 @@ lint="$repo_root/scripts/lint.sh"
 
 [ -x "$lint" ] || { echo "pre-commit: $lint not found/executable, skipping"; exit 0; }
 
+# Tests run in the background while lint runs; the result is checked at the end.
+py="$repo_root/db/.venv/bin/python"
+test_pid=""
+if [ -x "$py" ] && "$py" -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("pytest") is None)'; then
+  test_log=$(mktemp)
+  trap 'rm -f "$test_log"' EXIT
+  "$repo_root/scripts/test.sh" > "$test_log" 2>&1 &
+  test_pid=$!
+fi
+
 echo "pre-commit: running scripts/lint.sh ..."
 if ! "$lint"; then
   echo
@@ -30,10 +40,11 @@ if git diff --cached --name-only | grep -q '^dashboard/'; then
   fi
 fi
 
-py="$repo_root/db/.venv/bin/python"
-if [ -x "$py" ] && "$py" -c 'import pytest' 2>/dev/null; then
-  echo "pre-commit: running pytest ..."
-  if ! (cd "$repo_root" && "$py" -m pytest -q); then
+if [ -n "$test_pid" ]; then
+  echo "pre-commit: tests (scripts/test.sh) ..."
+  wait "$test_pid"; test_rc=$?
+  cat "$test_log"
+  if [ "$test_rc" -ne 0 ]; then
     echo
     echo "pre-commit: tests FAILED — commit blocked."
     exit 1
