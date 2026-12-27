@@ -7,6 +7,7 @@ dump/
 
 auto-import.log
 .last-backup
+.last-fit-import
 *.parquet
 .venv
 

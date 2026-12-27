@@ -16,13 +16,14 @@ import stat
 import subprocess
 import sys
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from . import config
 from .repo import DB, ENGINE
 
 IMPORTER = ENGINE / "db" / "import_fit.py"
+STAMP = DB.parent / ".last-fit-import"   # local time of the last complete --all import (read by training.verify)
 
 
 def is_dataless(p: Path) -> bool:
@@ -81,6 +82,7 @@ def main(argv: list[str]) -> int:
     if not files:
         print(f"no .fit for {day} in {folders[0]} — open HealthFit on the iPhone to export, then rerun")
         return 0
+    started = datetime.now()
     if still := materialize(files, a.wait):
         print("iCloud: still dataless: " + ", ".join(f.name for f in still), file=sys.stderr)
 
@@ -90,6 +92,8 @@ def main(argv: list[str]) -> int:
         if targets:
             tag = ["--source", "healthfit"] if i == 0 else []
             rc |= subprocess.run([sys.executable, str(IMPORTER), *targets, "--db", str(DB), *tag]).returncode
+    if a.all and rc == 0 and not still:
+        STAMP.write_text(started.isoformat(timespec="seconds") + "\n")
     if day and rc == 0:
         show_day(day)
     return rc
