@@ -11,6 +11,7 @@ Sections:
                     + Feldtest-Gate (training.feldtest) in the 2 weeks before the planned test
   3. Outcome      — run pace at fixed HR on flat runs (fitness signal, terrain-robust)
   4. Entkopplung  — Pa:HR drift per run >= 60 min in the last DECOUPLING_DAYS (training.decoupling)
+  5. Gate-Pfad    — last long run, gap to each upcoming gate, LR + vert Soll vs. Ist per week (training.gatepath)
 
 TRIMP assumes 1 Hz records (HealthFit). hrMax + zones from zones.md (training.zones);\noutcome uses training.pace (GLOSSARY: Pace in Zone). resting HR = 30d median from daily_metrics.
 """
@@ -19,7 +20,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from . import decoupling, feldtest, injuries, load, pace, plan, readiness, weight, zones
+from . import decoupling, feldtest, gatepath, injuries, load, pace, plan, readiness, weight, zones
 from .repo import DB
 
 ACWR_SWEET = (0.8, 1.3)   # sweet spot (GLOSSARY: ACWR)
@@ -128,6 +129,12 @@ def main(argv: list[str]) -> int:
     print(f"\n== 4. Aerobe Entkopplung (Pa:HR), runs >= {decoupling.MIN_MINUTES} min, last {DECOUPLING_DAYS}d ==")
     for line in decoupling_lines(con, asof):
         print(line)
+
+    # ---- 5. gate path ---------------------------------------------------
+    if path := gatepath.lines(con, asof):
+        print("\n== 5. Gate-Pfad (Build-Plan: Soll vs. Ist, hm = Untergrenze) ==")
+        for line in path:
+            print(line)
     return 0
 
 
