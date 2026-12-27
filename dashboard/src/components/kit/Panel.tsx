@@ -44,6 +44,13 @@ export function Row({ id, title, hint, defaultOpen = true, children }: {
   );
 }
 
+/** Shift a tooltip left when it would run past the right viewport edge. Module-level ref callback: runs once per mount, before paint. */
+function keepInViewport(el: HTMLElement | null) {
+  if (!el) return;
+  const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+  if (over > 0) el.style.left = `${-over}px`;
+}
+
 /** Info badge: click/tap toggles the explanation, hover previews it; Esc or outside click closes. */
 function Info({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -63,7 +70,7 @@ function Info({ text }: { text: string }) {
         onClick={e => { e.stopPropagation(); e.preventDefault(); setOpen(o => !o); }}
         className={`cursor-help text-[11px] border rounded-full w-4 h-4 grid place-items-center ${open ? 'text-tx border-tx2' : 'text-tx3 border-ln2 hover:text-tx'}`}>i</button>
       {(open || hover) && (
-        <span role="tooltip" className="absolute left-0 top-6 z-40 w-64 max-w-[80vw] rounded-md border border-ln2 bg-s2 px-3 py-2 text-xs font-normal normal-case leading-relaxed text-tx2 shadow-[var(--sh)] whitespace-normal">
+        <span ref={keepInViewport} role="tooltip" className="absolute left-0 top-6 z-40 w-64 max-w-[80vw] rounded-md border border-ln2 bg-s2 px-3 py-2 text-xs font-normal normal-case leading-relaxed text-tx2 shadow-[var(--sh)] whitespace-normal">
           {text}
         </span>
       )}
