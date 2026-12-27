@@ -3,6 +3,7 @@
 One rule set for every caller (lint, report, dashboard insights):
   flat run      = total_ascent / km < FLAT_HM_PER_KM (missing ascent counts as flat)
   counted run   = at least MIN_SECS_PER_RUN seconds inside the zone (filters HR spikes)
+  gate value    = only runs >= GATE_MIN_MINUTES (min_minutes=…), so floored recovery runs do not count
   bucket        = local (config timezone) month, or 28-day block back from `asof`
 """
 from __future__ import annotations
@@ -18,6 +19,7 @@ FLAT_HM_PER_KM = 15
 MIN_SECS_PER_RUN = 300
 MIN_SPEED = 1.5          # m/s; below = walking/standing
 AEROBIC_ZONE = "Z1"      # Aerobe Effizienz (GLOSSARY.md): easy runs reach it every week, Z2 only 1–2×/block
+GATE_MIN_MINUTES = 45    # goal gates: longer Z1 runs only, short recovery runs have a deliberate pace floor
 from .config import TZ  # noqa: E402  (athlete/config.toml → timezone)
 
 
@@ -36,8 +38,9 @@ def fmt(pace: float) -> str:
 
 def pace_in_zone(con: duckdb.DuckDBPyConnection, zone: str, *, since: date | None = None,
                  bucket: str = "month", asof: date | None = None, min_secs: int = 180,
-                 sport: str = "run") -> list[PacePoint]:
-    """Pace in `zone` per bucket ('month' | 'block28'), oldest first. Buckets under `min_secs` are dropped."""
+                 sport: str = "run", min_minutes: float = 0) -> list[PacePoint]:
+    """Pace in `zone` per bucket ('month' | 'block28'), oldest first. Buckets under `min_secs` are dropped.
+    `min_minutes` keeps only runs of at least that timer time, rounded to full minutes."""
     lo, hi = zones.band(zone, sport)
     local = f"(r.ts AT TIME ZONE '{TZ}')"
     if bucket == "month":
@@ -55,6 +58,7 @@ def pace_in_zone(con: duckdb.DuckDBPyConnection, zone: str, *, since: date | Non
         WITH runs AS (
           SELECT id FROM activities
           WHERE sport = 'running' AND coalesce(total_ascent, 0) / nullif(distance_m / 1000, 0) < ?
+            AND round(coalesce(timer_s, 0) / 60) >= ?
             AND start_time >= CAST(? AS TIMESTAMPTZ) - INTERVAL 2 DAY
             AND start_time < CAST(? AS TIMESTAMPTZ) + INTERVAL 2 DAY),
         z AS (
@@ -66,7 +70,7 @@ def pace_in_zone(con: duckdb.DuckDBPyConnection, zone: str, *, since: date | Non
         SELECT k, count(*) AS secs, count(DISTINCT activity_id) AS runs, median(1000 / speed) / 60 AS pace
         FROM z WHERE activity_id IN (SELECT activity_id FROM z GROUP BY 1 HAVING count(*) >= ?)
         GROUP BY k HAVING count(*) >= ? ORDER BY k""",
-        [FLAT_HM_PER_KM, lo_day, hi_day, lo, hi, MIN_SPEED, lo_day, hi_day, lo_day, hi_day,
+        [FLAT_HM_PER_KM, min_minutes, lo_day, hi_day, lo, hi, MIN_SPEED, lo_day, hi_day, lo_day, hi_day,
          MIN_SECS_PER_RUN, min_secs]).fetchall()
     out = []
     for k, secs, runs, pace in rows:

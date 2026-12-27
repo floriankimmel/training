@@ -121,6 +121,7 @@ def main(argv: list[str]) -> int:
     for p in reversed(out):
         print(f"  {p.period.replace('..', ' → ')}: {pace.fmt(p.pace)} /km  ({p.secs} s, {p.runs} runs)"
               + ("  ⚠ <3 runs, noisy" if p.runs < 3 else ""))
+    print(gate_line(con, asof))
     print("Faster pace at same HR = fitness up; slower = fatigue/detraining/illness. Compare blocks, not single runs.")
 
     # ---- 4. aerobic decoupling ------------------------------------------
@@ -128,6 +129,17 @@ def main(argv: list[str]) -> int:
     for line in decoupling_lines(con, asof):
         print(line)
     return 0
+
+
+def gate_line(con: duckdb.DuckDBPyConnection, asof: date) -> str:
+    """Section 3: Aerobe Effizienz of the current block from runs >= pace.GATE_MIN_MINUTES, the value for goal gates."""
+    head = f"  Gate-Wert (nur Läufe >= {pace.GATE_MIN_MINUTES} min, aktueller Block): "
+    pts = pace.pace_in_zone(con, pace.AEROBIC_ZONE, bucket="block28", asof=asof, since=asof - timedelta(days=27),
+                            min_secs=300, min_minutes=pace.GATE_MIN_MINUTES)
+    if not pts:
+        return head + "keine passenden Läufe"
+    p = pts[-1]
+    return head + f"{pace.fmt(p.pace)} /km  ({p.secs} s, {p.runs} runs)" + ("  ⚠ <3 runs, noisy" if p.runs < 3 else "")
 
 
 def decoupling_lines(con: duckdb.DuckDBPyConnection, asof: date, days: int = DECOUPLING_DAYS) -> list[str]:

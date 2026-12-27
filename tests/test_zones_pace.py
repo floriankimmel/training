@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from training import pace, zones
+from training import pace, report, zones
 
 MD = """**hrMax**: 180 bpm
 
@@ -43,6 +43,18 @@ def test_pace_in_zone_rules(seed_db):
     seed_db.add_run(5, "2026-08-02 06:00", 600, 156, 1000 / (4.5 * 60), ascent=None)  # missing ascent = flat
     got = pace.pace_in_zone(seed_db.con, "Z3")
     assert [(p.period, p.runs, pace.fmt(p.pace)) for p in got] == [("2026-07", 1, "5:00"), ("2026-08", 1, "4:30")]
+
+
+def test_pace_in_zone_min_minutes_drops_short_runs(seed_db):
+    seed_db.add_run(1, "2026-11-20 06:00", 45 * 60, 130, 1000 / 360)   # 6:00, long enough
+    seed_db.add_run(2, "2026-11-21 06:00", 25 * 60, 130, 1000 / 400)   # recovery run with pace floor
+    asof = date(2026, 11, 23)
+    kw = dict(bucket="block28", asof=asof)
+    assert pace.pace_in_zone(seed_db.con, "Z1", **kw)[0].runs == 2
+    got = pace.pace_in_zone(seed_db.con, "Z1", min_minutes=pace.GATE_MIN_MINUTES, **kw)
+    assert [(p.runs, pace.fmt(p.pace)) for p in got] == [(1, "6:00")]
+    assert "6:00 /km" in report.gate_line(seed_db.con, asof)
+    assert "keine passenden" in report.gate_line(seed_db.con, date(2027, 6, 1))
 
 
 def test_pace_in_zone_uses_local_month(seed_db):

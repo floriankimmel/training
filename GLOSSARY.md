@@ -29,7 +29,7 @@ Median running pace on flat runs while heart rate is inside one named zone, coun
 _Avoid_: pace @ HF x–y (raw bpm bands)
 
 **Aerobe Effizienz**:
-Pace in Zone for Z1. The one outcome metric for aerobic fitness in plans, STATUS and reports (`python -m training report`, section 3), compared per 28-day block. Z1 because easy runs reach it every week; Z2 has only 1–2 qualifying runs per block. Running easy runs near the Z1 cap flatters it, so judge it together with the share of time above the cap.
+Pace in Zone for Z1. The one outcome metric for aerobic fitness in plans, STATUS and reports (`python -m training report`, section 3), compared per 28-day block. Z1 because easy runs reach it every week; Z2 has only 1–2 qualifying runs per block. Running easy runs near the Z1 cap flatters it, so judge it together with the share of time above the cap. Goal gates use the **Gate-Wert**: the same metric from runs of at least 45 minutes only, because short recovery runs have a deliberate pace floor.
 _Avoid_: efficiency @140–150, Pace @ HF 140–150, Aerobe Effizienz for Z2
 
 **Efficiency Factor**:
