@@ -132,7 +132,7 @@ flowchart LR
 - **📱 Any to-do app, one plan.** The week plan holds everything; `training schedule sync` derives the tasks (title, notes, `@workout` line for the watch) and never touches completed ones. Vikunja (via the `todo` CLI) is the default backend behind `training/schedule/`; Todoist or Things would be one more module. ([ADR 0004](docs/adr/0004-schedule-backend-is-a-seam.md), [ADR 0006](docs/adr/0006-vikunja-via-todo-is-the-schedule-backend.md))
 - **🔒 Single sources of truth, enforced by lint.** HR zones live only in `athlete/zones.md`. `scripts/lint.sh` checks symlinks, zone duplication, stale docs, the strength pointer, the `@workout` lines and that the schedule matches the weekly plan.
 - **🧾 Decisions are written down.** Architecture choices are recorded as [ADRs](docs/adr/).
-- **⏰ Can run itself.** `scripts/auto-import.sh` syncs `.fit` and metrics; schedule it and the weekly plan with any scheduler (e.g. Paperclip, see `scripts/PAPERCLIP-*.md`).
+- **⏰ Can run itself.** `scripts/auto-import.sh` syncs `.fit` and metrics; trigger it on every new `.fit` with Hazel (`scripts/HAZEL-SYNC.md`), and schedule it and the weekly plan with any scheduler (e.g. Paperclip, see `scripts/PAPERCLIP-*.md`).
 - **🗣️ Coached the way you ask for.** Tone, rules and strength approach come from your own `athlete.md` and `strength-plan.md`.
 
 ---

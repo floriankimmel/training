@@ -1,5 +1,8 @@
 # Daily DB sync (Paperclip)
 
+Safety net for the Hazel trigger ([HAZEL-SYNC.md](HAZEL-SYNC.md)), which imports new `.fit` files within minutes.
+Still needed for `athlete/metrics/*.md` (arrives via git, Hazel cannot see it) and the gap/lint checks below.
+
 `scripts/auto-import.sh` runs once per day via Paperclip (launchd was dropped: TCC blocks
 `~/Documents` + iCloud for launchd jobs). It does `git pull --rebase --autostash` (new `athlete/metrics/*.md`),
 imports HealthFit `.fit` + metrics into `db/training.duckdb`, checks ticked-off schedule Tasks against recorded

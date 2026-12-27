@@ -12,3 +12,5 @@ auto-import.log
 .venv
 
 deploy-last.log
+.auto-import.lock
+.hazel-queue.lock
