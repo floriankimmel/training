@@ -46,6 +46,12 @@ db/.venv/bin/python db/import_fit.py \
 db/.venv/bin/python db/import_fit.py path/to/x.fit.gz --force
 ```
 
+Runs imported before the ascent reconciliation existed keep a missing or ~0 `total_ascent` and then
+count as flat runs. Repair them from the stored records (idempotent, runs only):
+```bash
+db/.venv/bin/python db/import_fit.py --backfill-ascent --since 2025-01-01 --dry-run   # list, then without --dry-run
+```
+
 TrainingPeaks exports come as yearly `.zip` — unzip first:
 ```bash
 unzip -o WorkoutFileExport-*.zip -d /tmp/tp && \

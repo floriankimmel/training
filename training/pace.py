@@ -1,7 +1,8 @@
 """Pace in Zone (GLOSSARY.md): median flat-run pace while HR sits in one named zone.
 
 One rule set for every caller (lint, report, dashboard insights):
-  flat run      = total_ascent / km < FLAT_HM_PER_KM (missing ascent counts as flat)
+  flat run      = total_ascent / km < FLAT_HM_PER_KM (missing ascent counts as flat; the importer fills it from
+                  altitude, so only runs without altitude data lack it. Old rows: import_fit.py --backfill-ascent)
   counted run   = at least MIN_SECS_PER_RUN seconds inside the zone (filters HR spikes)
   gate value    = only runs >= GATE_MIN_MINUTES (min_minutes=…), so floored recovery runs do not count
   bucket        = local (config timezone) month, 28-day block back from `asof`, or everything since `since`

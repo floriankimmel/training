@@ -16,12 +16,13 @@ single row.
 Usage:
   db/.venv/bin/python db/import_fit.py <folder-or-file> [<more> ...] \
       [--db db/training.duckdb] [--force]
+  db/.venv/bin/python db/import_fit.py --backfill-ascent [--since YYYY-MM-DD] [--dry-run]
 """
 import argparse
 import gzip
 import os
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
 import duckdb
@@ -117,6 +118,28 @@ def reconcile_ascent(summary_ascent, records):
     if diff > 20 and diff > 0.3 * max(rec, 1):
         return rec, True
     return summary_ascent, False
+
+
+def backfill_ascent(con, since="2000-01-01", dry_run=False):
+    """Apply reconcile_ascent to runs already in the database, from their stored
+    records. Runs imported before the reconciliation existed keep a missing or
+    ~0 total_ascent, so hill runs pass the flat-run filter. Idempotent.
+    Returns [(id, start_time, old, new)] of the changed runs."""
+    changed = []
+    runs = con.execute("""SELECT id, start_time, total_ascent FROM activities
+                          WHERE sport = 'running' AND start_time >= CAST(? AS TIMESTAMPTZ)
+                          ORDER BY start_time""", [str(since)]).fetchall()
+    for aid, start, old in runs:
+        records = [{"altitude": a} for (a,) in con.execute(
+            "SELECT altitude FROM records WHERE activity_id = ? AND altitude IS NOT NULL ORDER BY ts", [aid]).fetchall()]
+        new, fixed = reconcile_ascent(old, records)
+        if fixed:
+            changed.append((aid, start, old, new))
+    if changed and not dry_run:
+        con.execute("BEGIN")
+        con.executemany("UPDATE activities SET total_ascent = ? WHERE id = ?", [[new, aid] for aid, _, _, new in changed])
+        con.execute("COMMIT")
+    return changed
 
 
 def parse_activity(msgs, path, source, aid, start_utc, rec_count, records=None):
@@ -287,11 +310,31 @@ def iter_files(target: Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("targets", nargs="+", help="folders and/or .fit/.fit.gz files")
+    ap.add_argument("targets", nargs="*", help="folders and/or .fit/.fit.gz files")
     ap.add_argument("--db", default=str(Path(__file__).with_name("training.duckdb")))
     ap.add_argument("--force", action="store_true", help="reimport/replace even if not richer")
     ap.add_argument("--source", default=None, help="override provenance tag, e.g. tredict")
+    ap.add_argument("--backfill-ascent", action="store_true",
+                    help="reconcile total_ascent of runs already in the database, no import")
+    ap.add_argument("--since", type=date.fromisoformat, default=date(2000, 1, 1), metavar="YYYY-MM-DD",
+                    help="with --backfill-ascent: only runs from this day on")
+    ap.add_argument("--dry-run", action="store_true", help="with --backfill-ascent: only list the changes")
     args = ap.parse_args()
+    if not args.targets and not args.backfill_ascent:
+        ap.error("targets required (or --backfill-ascent)")
+    if args.targets and args.backfill_ascent:
+        ap.error("--backfill-ascent takes no targets")
+    if args.dry_run and not args.backfill_ascent:
+        ap.error("--dry-run needs --backfill-ascent")
+
+    if args.backfill_ascent:
+        con = duckdb.connect(args.db, read_only=args.dry_run)
+        changed = backfill_ascent(con, args.since, args.dry_run)
+        con.close()
+        for _, start, old, new in changed:
+            print(f"{start:%Y-%m-%d}  {old} -> {new} hm")
+        print(f"\n{len(changed)} run(s) {'would change' if args.dry_run else 'changed'}")
+        return
 
     con = duckdb.connect(args.db)
     ensure_schema(con)
