@@ -23,6 +23,7 @@
 - `athlete/injuries.md` — injury/illness log + return protocols
 - `athlete/benchmarks.md` — PRs, test runs, reference paces
 - `db/` — **DuckDB (`db/training.duckdb`, local + git-ignored, regenerable from `.fit`)** from HealthFit `.fit`. Query for objective pace/HF/vert trends. See `db/README.md`. Trend-Fragen → **`training-db` skill**.
+- `athlete/overrides.toml` — manual corrections of imported activity data (`[ascent]`: `.fit` file name → hm). Wins over the importer, survives re-import. Never `UPDATE` the DB by hand.
 - `athlete/strength-plan.md` — **the athlete decides how they train strength** (method, days, rules). Optional digitized program: marker `strength-pointer … file=plans/<program>.md`, coach advances 1 program week/week.
 - `athlete/fueling.md` — carb-intake strategy (g/h per session type), optional
 - `athlete/races/current-race-*.md` — current target race symlink (absent = no active race; archive files in `athlete/races/`)

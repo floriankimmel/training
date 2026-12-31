@@ -1,0 +1,6 @@
+# Manual corrections of imported activity data. They win over every computed
+# value and survive a re-import and a rebuild of the database (db/import_fit.py).
+
+[ascent]
+# .fit file name = total ascent in m
+# "2026-01-31-120000-Laufen outdoor.fit" = 192

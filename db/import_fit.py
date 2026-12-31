@@ -17,11 +17,18 @@ Usage:
   db/.venv/bin/python db/import_fit.py <folder-or-file> [<more> ...] \
       [--db db/training.duckdb] [--force]
   db/.venv/bin/python db/import_fit.py --backfill-ascent [--since YYYY-MM-DD] [--dry-run]
+
+Manual corrections live in <athlete>/overrides.toml and win over every computed
+value, so they survive a re-import and a rebuild of the database:
+
+  [ascent]                      # .fit file name -> total ascent in m
+  "2026-12-31-122452-Laufen outdoor-UTMB.fit" = 192
 """
 import argparse
 import gzip
 import os
 import sys
+import tomllib
 from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
@@ -120,16 +127,72 @@ def reconcile_ascent(summary_ascent, records):
     return summary_ascent, False
 
 
-def backfill_ascent(con, since="2000-01-01", dry_run=False):
+def overrides_file() -> Path:
+    from training.repo import ROOT  # athlete data dir
+    return ROOT / "overrides.toml"
+
+
+_ASCENT_OVERRIDES = None
+
+
+def ascent_overrides(path=None) -> dict:
+    """Manual total_ascent per .fit file name, from the [ascent] table of
+    <athlete>/overrides.toml. Missing file = no overrides. Without `path` the
+    athlete's file is read once per process."""
+    global _ASCENT_OVERRIDES
+    if path is None and _ASCENT_OVERRIDES is not None:
+        return _ASCENT_OVERRIDES
+    f = Path(path) if path else overrides_file()
+    table = {}
+    if f.is_file():
+        with f.open("rb") as fh:
+            table = tomllib.load(fh).get("ascent", {})
+        for name, hm in table.items():
+            if isinstance(hm, bool) or not isinstance(hm, (int, float)) or hm < 0:
+                raise ValueError(f"{f}: [ascent] \"{name}\" must be a number >= 0, got {hm!r}")
+    table = {name: round(hm) for name, hm in table.items()}
+    if path is None:
+        _ASCENT_OVERRIDES = table
+    return table
+
+
+def apply_ascent_overrides(con, overrides, dry_run=False):
+    """Write the overrides onto activities already in the database, so a new
+    override needs no re-import. Idempotent. Returns ([(source_file, old, new)]
+    of the changed rows, [file names without an activity])."""
+    changed, unknown = [], []
+    for name, hm in overrides.items():
+        rows = con.execute("SELECT id, total_ascent FROM activities WHERE source_file = ?", [name]).fetchall()
+        if not rows:
+            unknown.append(name)
+        changed += [(name, old, hm) for _, old in rows if old != hm]
+        if not dry_run:
+            con.execute("UPDATE activities SET total_ascent = ? WHERE source_file = ? "
+                        "AND total_ascent IS DISTINCT FROM ?", [hm, name, hm])
+    return changed, unknown
+
+
+def report_ascent_overrides(con, dry_run=False):
+    changed, unknown = apply_ascent_overrides(con, ascent_overrides(), dry_run)
+    for name, old, new in changed:
+        print(f"  ~ ascent override {name}: {old} -> {new} hm")
+    for name in unknown:
+        print(f"  ! ascent override without activity: {name} ({overrides_file()})", file=sys.stderr)
+
+
+def backfill_ascent(con, since="2000-01-01", dry_run=False, overrides=None):
     """Apply reconcile_ascent to runs already in the database, from their stored
     records. Runs imported before the reconciliation existed keep a missing or
     ~0 total_ascent, so hill runs pass the flat-run filter. Idempotent.
+    Runs with a manual override (`overrides`: .fit file name -> hm) are left alone.
     Returns [(id, start_time, old, new)] of the changed runs."""
     changed = []
-    runs = con.execute("""SELECT id, start_time, total_ascent FROM activities
+    runs = con.execute("""SELECT id, start_time, total_ascent, source_file FROM activities
                           WHERE sport = 'running' AND start_time >= CAST(? AS TIMESTAMPTZ)
                           ORDER BY start_time""", [str(since)]).fetchall()
-    for aid, start, old in runs:
+    for aid, start, old, source_file in runs:
+        if source_file in (overrides or {}):
+            continue
         records = [{"altitude": a} for (a,) in con.execute(
             "SELECT altitude FROM records WHERE activity_id = ? AND altitude IS NOT NULL ORDER BY ts", [aid]).fetchall()]
         new, fixed = reconcile_ascent(old, records)
@@ -147,7 +210,10 @@ def parse_activity(msgs, path, source, aid, start_utc, rec_count, records=None):
     sport = (msgs.get("sport_mesgs") or [{}])[0]
     fid = (msgs.get("file_id_mesgs") or [{}])[0]
     total_ascent, ascent_fixed = reconcile_ascent(g(sess, "total_ascent"), records or [])
-    if ascent_fixed:
+    override = ascent_overrides().get(path.name)
+    if override is not None:
+        total_ascent = override
+    elif ascent_fixed:
         print(f"  ~ ascent from records for {path.name}: "
               f"summary={g(sess, 'total_ascent')} -> {total_ascent}", file=sys.stderr)
     return {
@@ -329,7 +395,8 @@ def main():
 
     if args.backfill_ascent:
         con = duckdb.connect(args.db, read_only=args.dry_run)
-        changed = backfill_ascent(con, args.since, args.dry_run)
+        changed = backfill_ascent(con, args.since, args.dry_run, ascent_overrides())
+        report_ascent_overrides(con, args.dry_run)
         con.close()
         for _, start, old, new in changed:
             print(f"{start:%Y-%m-%d}  {old} -> {new} hm")
@@ -346,6 +413,7 @@ def main():
             counts[status] = counts.get(status, 0) + 1
             if status not in ("skip",):
                 print(f"[{status:8}] {p.name}")
+    report_ascent_overrides(con)
     con.close()
     print("\nSummary:", ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
 

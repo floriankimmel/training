@@ -52,6 +52,14 @@ count as flat runs. Repair them from the stored records (idempotent, runs only):
 db/.venv/bin/python db/import_fit.py --backfill-ascent --since 2025-01-01 --dry-run   # list, then without --dry-run
 ```
 
+A value you know better than the file goes into `athlete/overrides.toml`. It wins over the FIT
+summary, the reconciliation and the backfill, and every import run writes it onto the activity again,
+so it survives `--force` and a rebuilt database. An entry without a matching activity is reported.
+```toml
+[ascent]                                             # .fit file name = total ascent in m
+"2026-12-31-122452-Laufen outdoor-UTMB.fit" = 192
+```
+
 TrainingPeaks exports come as yearly `.zip` — unzip first:
 ```bash
 unzip -o WorkoutFileExport-*.zip -d /tmp/tp && \
