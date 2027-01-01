@@ -74,7 +74,7 @@ def test_analyse_end_to_end(tmp_path, monkeypatch):
     (tmp_path / "zones.md").write_text("## Zones — Laufen\n" + "\n".join(
         f"| {n} | x | {r} |" for n, r in [("–", "bis 124"), ("Z1", "125–142"), ("Z2", "143–152"), ("Z3", "153–160"), ("Z4", "161+")]))
     (tmp_path / "trainings").mkdir()
-    (tmp_path / "trainings/week-49-2026.md").write_text(f"# W49\n\n## Tuesday, 2026-12-01\n\n### Schwelle — 29min ⚡\n\n- `{SPEC}`\n")
+    (tmp_path / "trainings/week-49-2026.md").write_text(f"# W49\n\n## Tuesday, 2026-12-01\n\n### Schwelle — 29min ⚡\n\n- `{SPEC}`\n- **Vert:** ~190 hm\n")
     con = duckdb.connect(":memory:")
     con.execute("""CREATE TABLE activities (id BIGINT, sport VARCHAR, start_time TIMESTAMPTZ, distance_m DOUBLE, timer_s DOUBLE, total_ascent DOUBLE);
         CREATE TABLE laps (activity_id BIGINT, lap_index INT, start_time TIMESTAMPTZ, timer_s DOUBLE, distance_m DOUBLE);
@@ -89,11 +89,23 @@ def test_analyse_end_to_end(tmp_path, monkeypatch):
     s, = session.analyse(con, "2026-12-01", tmp_path)
     assert (s.kind, s.grade, s.in_target, s.start) == ("quality", "A", 100.0, "12:00")
     assert [x.hr_avg for x in s.segments] == [125, 155, 130, 156, 130, 120]
+    assert (s.vert, s.vert_planned) == (0, 190) and "Vert: 0 hm (Soll 190)" in session.describe(s)
+    assert "Vert 0 von 190 hm (0 %)" in s.flags
     con.execute("DELETE FROM laps WHERE lap_index > 0")
     s, = session.analyse(con, "2026-12-01", tmp_path)
     assert s.grade is None and "passen nicht" in s.notes[0]
     assert session.describe(s)[-2] == "Notenvorschlag: keiner"
     assert "Feel" not in s.felt and "Energy" not in s.felt      # no grade, no metrics: nothing invented
+
+
+@pytest.mark.parametrize("vert, planned, flag", [
+    (192, 190, None), (171, 190, None), (162, 190, "Vert 162 von 190 hm (85 %)"),
+    (None, 190, "Vert nicht messbar: keine Höhendaten in der .fit (Soll 190 hm)"), (0, None, None)])
+def test_check_vert(vert, planned, flag):
+    s = make([90])
+    s.vert, s.vert_planned = vert, planned
+    session.check_vert(s, CFG)
+    assert s.flags == ([flag] if flag else [])
 
 
 def ready(verdict, hrv=False, rhr=False, sleep=False, delta=0.0):

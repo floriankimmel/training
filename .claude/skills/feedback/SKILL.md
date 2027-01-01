@@ -93,7 +93,11 @@ db/.venv/bin/python -m training session --date $(date +%Y-%m-%d)
 ```
 
 Compares every run/ride of the day with its `@workout` line: time in zone, per interval HR / share in target / steady-state /
-ramp-up / pace, time above the zone cap (easy, long), Entkopplung (runs ≥ 60 min), `FLAG:` lines and a **Notenvorschlag**.
+ramp-up / pace, time above the zone cap (easy, long), Entkopplung (runs ≥ 60 min), `Vert:` (Ist from the `.fit` vs. the plan's
+`**Vert:**` line), `FLAG:` lines and a **Notenvorschlag**.
+**Vert = the `Vert:` line, nothing else.** Never flights climbed (HealthKit, undercounts steady climbs), never the `parse_fit.py`
+summary, never own sums over the altitude series. You know the `.fit` value is wrong → entry in `athlete/overrides.toml` (`[ascent]`),
+rerun `training import`, then take the printed value; no number in the feedback that the DB does not hold.
 Thresholds: `[session]` in `training/rules.toml` + `athlete/rules.toml`. **Take the numbers as printed, never recompute them or apply own thresholds.**
 
 ### 3. Interpret

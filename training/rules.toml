@@ -35,6 +35,7 @@ decline_points = 20            # first to last rep: drop of the in-target share 
 pace_spread_s = 15             # s/km between fastest and slowest rep
 hr_coverage = 0.9              # share of seconds with HR, below = judge clean parts only
 late_start = "19:00"           # quality/long run started later = one grade down, "" = off
+vert_min = 0.9                 # recorded / planned hm (**Vert:** line), below = flag, no effect on the grade
 
 [body]
 min_logged_days = 4            # of the last 7, fewer = no verdict

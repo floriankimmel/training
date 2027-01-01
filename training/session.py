@@ -9,6 +9,9 @@ guessed: the interval part is reported as not comparable.
   work step   inside a repeat, or HR target above Z1 → share of seconds inside the target
   steady step every other step with an HR target     → share of seconds above the cap of its zone (zones.md)
 
+Vert = the activity's total_ascent as imported from the .fit (db/import_fit.py: session summary checked against the
+barometer track, athlete/overrides.toml wins), next to the Einheit's `**Vert:**` line. Never from flights climbed.
+
 The grade is a proposal from [session] in rules.toml. Feeling, terrain and weather are not in it.
 """
 from __future__ import annotations
@@ -22,7 +25,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import decoupling, plan, readiness, rules, workout, zones
+from . import decoupling, intensity, plan, readiness, rules, workout, zones
 from .config import TZ
 from .pace import fmt
 from .repo import DB, ROOT
@@ -68,6 +71,8 @@ class Session:
     in_target: float | None = None
     over_cap: float | None = None
     decoupling: str | None = None
+    vert: int | None = None      # hm from the .fit (activities.total_ascent), None = no altitude data
+    vert_planned: int | None = None   # hm of the Einheit's **Vert:** line
     flags: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     grade: str | None = None
@@ -193,6 +198,16 @@ def estimate(s: Session, r: readiness.Readiness | None, fading: bool, cfg: dict)
 
 # ------------------------------------------------------------------ database
 
+def check_vert(s: Session, cfg: dict) -> None:
+    """Flag a planned climb that was missed or cannot be measured. Not part of the grade."""
+    if not s.vert_planned:
+        return
+    if s.vert is None:
+        s.flags.append(f"Vert nicht messbar: keine Höhendaten in der .fit (Soll {s.vert_planned} hm)")
+    elif s.vert < cfg["vert_min"] * s.vert_planned:
+        s.flags.append(f"Vert {s.vert} von {s.vert_planned} hm ({100 * s.vert / s.vert_planned:.0f} %)")
+
+
 def _kind(e: plan.Einheit, day: str, hard: bool, cfg: dict) -> str:
     item = [rules.Item(date.fromisoformat(day), "", e)]
     if rules.pick(cfg, "long", item):
@@ -214,7 +229,7 @@ def analyse(con: duckdb.DuckDBPyConnection, day: str, root: Path = ROOT) -> list
 def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Session]:
     cfg = rules.load(root)
     acts = con.execute(f"""
-        SELECT id, strftime(start_time AT TIME ZONE '{TZ}', '%H:%M'), sport, timer_s, distance_m FROM activities
+        SELECT id, strftime(start_time AT TIME ZONE '{TZ}', '%H:%M'), sport, timer_s, distance_m, total_ascent FROM activities
         WHERE sport IN ('running', 'cycling') AND (start_time AT TIME ZONE '{TZ}')::date = ?::date
         ORDER BY start_time""", [day]).fetchall()
     y, k, _ = date.fromisoformat(day).isocalendar()
@@ -222,7 +237,7 @@ def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Sess
     d = week.day(day) if week and not week.legacy else None
     todo = [e for e in (d.einheiten if d else []) if e.kind in ("run", "bike") and not sync.is_cancelled(e)]
     out = []
-    for aid, start, sport, timer, dist in acts:
+    for aid, start, sport, timer, dist, ascent in acts:
         sport = SPORT[sport]
         zs = zones.zones(sport, root)
         recs = con.execute("SELECT epoch(ts), hr FROM records WHERE activity_id = ? ORDER BY ts", [aid]).fetchall()
@@ -232,6 +247,7 @@ def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Sess
                     round(st.mean(hrs)) if hrs else None, max(hrs, default=None),
                     round(len(hrs) / len(recs), 3) if recs else 0.0,
                     {z.name: round(100 * n / len(hrs), 1) for z in zs if (n := sum(z.lo <= h <= z.hi for h in hrs))})
+        s.vert = None if ascent is None else round(ascent)
         out.append(s)
         e = min((e for e in todo if e.kind == sport), default=None,
                 key=lambda e: abs((e.minutes or 0) - s.minutes))
@@ -240,6 +256,8 @@ def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Sess
             continue
         todo.remove(e)
         s.planned, s.planned_min = e.title, e.minutes
+        s.vert_planned = intensity.vert(e) or None
+        check_vert(s, cfg["session"])
         spec = sync.workout_spec(e.body)
         try:
             w = workout.parse(spec or "")
@@ -290,6 +308,9 @@ def describe(s: Session) -> list[str]:
            f"Ist: {s.minutes:.1f} min" + (f" (Soll {s.planned_min})" if s.planned_min else "") + f" · {s.km:.2f} km"
            + (f" · {fmt(s.pace)}/km" if s.pace else "") + f" · HF Ø {s.hr_avg or '–'} max {s.hr_max or '–'}",
            "Zeit in Zone: " + " · ".join(f"{z} {p:.0f} %" for z, p in s.zones.items())]
+    if s.vert is not None or s.vert_planned:
+        out.append(f"Vert: {'keine Höhendaten' if s.vert is None else f'{s.vert} hm'}"
+                   + (f" (Soll {s.vert_planned})" if s.vert_planned else ""))
     shown = [x for x in s.segments if len(s.segments) == 1 or x.role != "other"]
     if len(s.segments) > 1 and shown:
         out += ["", "| Schritt | Dauer | Pace | HF Ø/max | Ziel | im Ziel | darüber | Steady | Ramp-up |",
