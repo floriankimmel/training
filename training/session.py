@@ -11,6 +11,8 @@ guessed: the interval part is reported as not comparable.
 
 Vert = the activity's total_ascent as imported from the .fit (db/import_fit.py: session summary checked against the
 barometer track, athlete/overrides.toml wins), next to the Einheit's `**Vert:**` line. Never from flights climbed.
+hm per step = rises of the smoothed barometer track inside the step (training.ascent, same algorithm as the importer).
+The steps need not add up to Vert: Vert may be the .fit summary or an override.
 
 The grade is a proposal from [session] in rules.toml. Feeling, terrain and weather are not in it.
 """
@@ -25,7 +27,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import decoupling, intensity, plan, readiness, rules, workout, zones
+from . import ascent, decoupling, intensity, plan, readiness, rules, workout, zones
 from .config import TZ
 from .pace import fmt
 from .repo import DB, ROOT
@@ -50,6 +52,7 @@ class Segment:
     over: float | None           # % of HR seconds above target
     steady: list[int] | None = None   # HR range after ramp_s
     ramp: int | None = None      # seconds until HR first reached the lower target
+    ascent: int | None = None    # hm climbed inside the step (training.ascent), None = no altitude data
 
 
 @dataclass
@@ -237,17 +240,20 @@ def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Sess
     d = week.day(day) if week and not week.legacy else None
     todo = [e for e in (d.einheiten if d else []) if e.kind in ("run", "bike") and not sync.is_cancelled(e)]
     out = []
-    for aid, start, sport, timer, dist, ascent in acts:
+    for aid, start, sport, timer, dist, total_hm in acts:
         sport = SPORT[sport]
         zs = zones.zones(sport, root)
-        recs = con.execute("SELECT epoch(ts), hr FROM records WHERE activity_id = ? ORDER BY ts", [aid]).fetchall()
+        recs = con.execute("SELECT epoch(ts), hr, altitude FROM records WHERE activity_id = ? ORDER BY ts", [aid]).fetchall()
+        alts = [(t, a) for t, _, a in recs if a is not None]
+        track = list(zip((t for t, _ in alts), ascent.smooth([a for _, a in alts]))) if ascent.enough(alts) else []
+        recs = [(t, h) for t, h, _ in recs]
         hrs = [h for _, h in recs if h]
         pace = timer / 60 / (dist / 1000) if sport == "run" and dist else None
         s = Session(day, start, sport, round(timer / 60, 1), round((dist or 0) / 1000, 2), pace,
                     round(st.mean(hrs)) if hrs else None, max(hrs, default=None),
                     round(len(hrs) / len(recs), 3) if recs else 0.0,
                     {z.name: round(100 * n / len(hrs), 1) for z in zs if (n := sum(z.lo <= h <= z.hi for h in hrs))})
-        s.vert = None if ascent is None else round(ascent)
+        s.vert = None if total_hm is None else round(total_hm)
         out.append(s)
         e = min((e for e in todo if e.kind == sport), default=None,
                 key=lambda e: abs((e.minutes or 0) - s.minutes))
@@ -286,6 +292,9 @@ def _sessions(con: duckdb.DuckDBPyConnection, day: str, root: Path) -> list[Sess
             if len(steps) > 1:
                 part = part[:round(secs)]
             s.segments.append(segment(i + 1, rs[i], steps[i], part, secs, meters or 0, zs, cfg["session"]["ramp_s"], sport))
+            if track:
+                stop = end if len(steps) == 1 else min(end, t0 + round(secs))
+                s.segments[-1].ascent = round(ascent.climb([a for t, a in track if t0 <= t < stop]))
         judge(s, cfg["session"])
         if sport == "run":
             day_d = date.fromisoformat(day)
@@ -313,12 +322,12 @@ def describe(s: Session) -> list[str]:
                    + (f" (Soll {s.vert_planned})" if s.vert_planned else ""))
     shown = [x for x in s.segments if len(s.segments) == 1 or x.role != "other"]
     if len(s.segments) > 1 and shown:
-        out += ["", "| Schritt | Dauer | Pace | HF Ø/max | Ziel | im Ziel | darüber | Steady | Ramp-up |",
-                "|---|---|---|---|---|---|---|---|---|"]
+        out += ["", "| Schritt | Dauer | Pace | hm | HF Ø/max | Ziel | im Ziel | darüber | Steady | Ramp-up |",
+                "|---|---|---|---|---|---|---|---|---|---|"]
         for x in shown:
             rng = f"{x.steady[0]}–{x.steady[1]}" if x.steady else "–"
             p = lambda v: "–" if v is None else f"{v:.0f} %"  # noqa: E731
-            out.append(f"| {x.n} {x.role} | {_mmss(x.seconds)} | {fmt(x.pace) if x.pace else '–'} | {x.hr_avg or '–'}/{x.hr_max or '–'} | "
+            out.append(f"| {x.n} {x.role} | {_mmss(x.seconds)} | {fmt(x.pace) if x.pace else '–'} | {'–' if x.ascent is None else x.ascent} | {x.hr_avg or '–'}/{x.hr_max or '–'} | "
                        f"{f'{x.target[0]}–{x.target[1]}' if x.target else '–'} | {p(x.in_target)} | {p(x.over)} | {rng} | "
                        f"{f'{x.ramp} s' if x.ramp is not None else '–'} |")
         out.append("")

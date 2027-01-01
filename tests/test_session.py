@@ -78,17 +78,21 @@ def test_analyse_end_to_end(tmp_path, monkeypatch):
     con = duckdb.connect(":memory:")
     con.execute("""CREATE TABLE activities (id BIGINT, sport VARCHAR, start_time TIMESTAMPTZ, distance_m DOUBLE, timer_s DOUBLE, total_ascent DOUBLE);
         CREATE TABLE laps (activity_id BIGINT, lap_index INT, start_time TIMESTAMPTZ, timer_s DOUBLE, distance_m DOUBLE);
-        CREATE TABLE records (activity_id BIGINT, ts TIMESTAMPTZ, hr INT, speed DOUBLE)""")
+        CREATE TABLE records (activity_id BIGINT, ts TIMESTAMPTZ, hr INT, speed DOUBLE, altitude DOUBLE)""")
     t = t0 = datetime(2026, 12, 1, 11, tzinfo=timezone.utc)
     con.execute("INSERT INTO activities VALUES (1, 'running', ?, 5000, 1740, 0)", [t0])
-    for i, (secs, hr) in enumerate([(600, 125), (300, 155), (120, 130), (300, 156), (120, 130), (300, 120)]):
+    # the two work laps climb 0.1 m/s, every other lap is flat
+    for i, (secs, hr, rise) in enumerate([(600, 125, 0), (300, 155, .1), (120, 130, 0), (300, 156, .1), (120, 130, 0), (300, 120, 0)]):
         con.execute("INSERT INTO laps VALUES (1, ?, ?, ?, ?)", [i, t, secs, secs * 3])
-        con.execute("INSERT INTO records SELECT 1, ?::TIMESTAMPTZ + to_seconds(k), ?, 3 FROM range(?) r(k)", [t, hr, secs])
+        con.execute("INSERT INTO records SELECT 1, ?::TIMESTAMPTZ + to_seconds(k), ?, 3, 200 + ? * k FROM range(?) r(k)",
+                    [t, hr, rise, secs])
         t += timedelta(seconds=secs + 60)      # a pause after each lap must not shift the next one
     zones._md.cache_clear()
     s, = session.analyse(con, "2026-12-01", tmp_path)
     assert (s.kind, s.grade, s.in_target, s.start) == ("quality", "A", 100.0, "12:00")
     assert [x.hr_avg for x in s.segments] == [125, 155, 130, 156, 130, 120]
+    assert [x.ascent for x in s.segments] == [0, 28, 0, 28, 0, 0]
+    assert "| 2 work | 5:00 | 5:33 | 28 |" in "\n".join(session.describe(s))
     assert (s.vert, s.vert_planned) == (0, 190) and "Vert: 0 hm (Soll 190)" in session.describe(s)
     assert "Vert 0 von 190 hm (0 %)" in s.flags
     con.execute("DELETE FROM laps WHERE lap_index > 0")

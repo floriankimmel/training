@@ -95,20 +95,11 @@ def ascent_from_records(records, win=15):
     """Cumulative ascent from per-second altitude, smoothed with a centered
     moving average (+/- win samples) to reject barometric noise. Returns None
     when there is not enough altitude data."""
+    from training import ascent  # shared with `training session` (hm per step)
     alts = [r["altitude"] for r in records if r.get("altitude") is not None]
-    if len(alts) < 2 * win + 2:
+    if not ascent.enough(alts, win):
         return None
-    n = len(alts)
-    prev = None
-    total = 0.0
-    for i in range(n):
-        lo = max(0, i - win)
-        hi = min(n, i + win + 1)
-        sm = sum(alts[lo:hi]) / (hi - lo)
-        if prev is not None and sm > prev:
-            total += sm - prev
-        prev = sm
-    return round(total)
+    return round(ascent.climb(ascent.smooth(alts, win)))
 
 
 def reconcile_ascent(summary_ascent, records):
